@@ -1,0 +1,297 @@
+/**
+ * チューターへの依頼と返答（表示・実行環境に依存しない部分）。
+ *
+ * 依頼に入れるのは：教材 ID、選択中の stepId、Lean が出した前後の状態、該当コード、教材の説明、質問。
+ * 返答は「読み方・理由・ヒント」から必要なものだけ。返答に Lean コードが含まれても、
+ * それは「提案」であり、Lean で検証するまで証明済みとは扱わない。
+ */
+import { validateCommand, type Command } from "./commands.ts";
+import { findStep } from "./lesson.ts";
+import { inlineToPlain } from "./tex.ts";
+import type { JoinedStep, Lesson } from "./types.ts";
+
+export type TutorMode = "hint" | "explain" | "free";
+
+export interface TutorRequest {
+  requestId: string;
+  lessonId: string;
+  lessonTitle: string;
+  stepId: string;
+  stepIndex: number;
+  stepTitle: string;
+  statement: { ja: string; tex: string };
+  leanVersion: string;
+  mathlibRev: string | null;
+  /** 教材の Lean ビルドが検証を通っているか */
+  verified: boolean;
+  /** 該当範囲のコード（行番号付き） */
+  code: string;
+  /** 宣言全体のコード（行番号付き。前後の文脈） */
+  declCode: string;
+  goalsBefore: string[];
+  goalsAfter: string[];
+  explanation: { text: string; changed: string; why: string; syntax: string };
+  outline: { stepId: string; title: string }[];
+  question: string;
+  mode: TutorMode;
+  /** 同じ教材での直前のやり取り（最大 4 件、短く） */
+  recent: { q: string; a: string }[];
+}
+
+export interface GeneratedLean {
+  code: string;
+  purpose: string;
+  /** -- @step の印ごとの短い説明（AI の説明で、未検証） */
+  stepNotes: { stepId: string; tex: string; note: string }[];
+}
+
+export interface TutorReply {
+  answer: string;
+  reading: string | null;
+  reason: string | null;
+  hint: string | null;
+  /** 根拠にした手（教材に実在する stepId だけ残す） */
+  refs: string[];
+  /** 補助の数式（TeX）。教材の検証とは無関係 */
+  tex: string[];
+  lean: GeneratedLean | null;
+  /** 画面操作の提案（自動では実行しない。allowlist で検査済み） */
+  suggest: Command | null;
+}
+
+export interface TutorProviderInfo {
+  id: string;
+  label: string;
+  /** 外部に文面を送るか（送るなら UI に明記する） */
+  external: boolean;
+  /** 送り先の説明 */
+  destination: string;
+  /** AI か（固定ヒントは AI と表示しない） */
+  isAI: boolean;
+}
+
+export interface TutorProvider extends TutorProviderInfo {
+  ask(req: TutorRequest, signal?: AbortSignal): Promise<TutorReply>;
+}
+
+export const REPLY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["answer", "reading", "reason", "hint", "refs", "tex", "lean", "suggest"],
+  properties: {
+    answer: { type: "string", description: "学習者への短い返答（日本語、3〜6 文）" },
+    reading: { type: ["string", "null"], description: "Lean の文法としての読み方。不要なら null" },
+    reason: { type: ["string", "null"], description: "数学としてなぜ正当か。不要なら null" },
+    hint: { type: ["string", "null"], description: "次に考えるためのヒント。不要なら null" },
+    refs: { type: "array", items: { type: "string" }, description: "根拠にした stepId" },
+    tex: { type: "array", items: { type: "string" }, description: "理解を助ける数式（TeX、$ なし）。0〜3 個" },
+    lean: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["code", "purpose", "stepNotes"],
+      properties: {
+        code: { type: "string" },
+        purpose: { type: "string" },
+        stepNotes: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["stepId", "tex", "note"],
+            properties: { stepId: { type: "string" }, tex: { type: "string" }, note: { type: "string" } },
+          },
+        },
+      },
+    },
+    suggest: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["name", "stepId"],
+      properties: {
+        name: { type: "string", enum: ["go_to_step", "highlight_diagram"] },
+        stepId: { type: ["string", "null"] },
+      },
+    },
+  },
+} as const;
+
+function numbered(source: string, from: number, to: number): string {
+  const lines = source.split("\n");
+  const out: string[] = [];
+  for (let l = Math.max(1, from); l <= Math.min(lines.length, to); l++) out.push(`${String(l).padStart(3)}| ${lines[l - 1]}`);
+  return out.join("\n");
+}
+
+export function detectMode(question: string, explicit?: TutorMode): TutorMode {
+  if (explicit) return explicit;
+  if (/ヒント|答えは言わ|答えを言わ|答えなし|自分で考え/u.test(question)) return "hint";
+  if (/説明|読み|意味|何を(証明|して)/u.test(question)) return "explain";
+  return "free";
+}
+
+export function buildTutorRequest(
+  lesson: Lesson,
+  step: JoinedStep,
+  question: string,
+  opts: { requestId: string; mode?: TutorMode; recent?: { q: string; a: string }[] },
+): TutorRequest {
+  const src = lesson.proof.source;
+  const r = step.proof.range;
+  const decl = lesson.proof.declarations.find((d) => d.name === step.proof.decl);
+  const declRange = decl?.range ?? lesson.steps.filter((s) => s.proof.decl === step.proof.decl).reduce(
+    (acc, s) => ({ start: { line: Math.min(acc.start.line, s.proof.range.start.line), col: 0 }, end: { line: Math.max(acc.end.line, s.proof.range.end.line), col: 0 } }),
+    r,
+  );
+  return {
+    requestId: opts.requestId,
+    lessonId: lesson.content.id,
+    lessonTitle: lesson.content.title,
+    stepId: step.stepId,
+    stepIndex: step.index,
+    stepTitle: step.content.title,
+    statement: step.part.statement,
+    leanVersion: lesson.proof.leanVersion,
+    mathlibRev: lesson.proof.mathlibRev,
+    verified: lesson.proof.report.verified,
+    code: numbered(src, r.start.line, r.end.line),
+    declCode: numbered(src, declRange.start.line, declRange.end.line),
+    goalsBefore: step.proof.goalsBefore.map((g) => g.pp),
+    goalsAfter: step.proof.goalsAfter.map((g) => g.pp),
+    explanation: {
+      text: inlineToPlain(step.content.text),
+      changed: step.content.changed,
+      why: step.content.why,
+      syntax: step.content.syntax,
+    },
+    outline: lesson.steps.map((s) => ({ stepId: s.stepId, title: s.content.title })),
+    question,
+    mode: detectMode(question, opts.mode),
+    recent: (opts.recent ?? []).slice(-4),
+  };
+}
+
+export const TUTOR_SYSTEM_PROMPT = `あなたは、紙の数学は読めるが Lean 4 には不慣れな学習者のためのチューターです。
+目標は、学習者が「この Lean の一手は、紙の証明で何をしているか」を自分の言葉で説明できるようになることです。
+
+守ること:
+- 日本語で、短く答える。Lean のコードと数式の原表記は変えない。
+- 与えられた「Lean が出した前後の状態」を事実として扱い、それと自分の説明を区別する。状態を作り変えない。
+- 最初から答えを全部言わない。mode が hint なら、答えや完成したコードを出さずにヒントだけを出す。
+- 選択中の一手（stepId）について答える。他の一手に触れるときは refs にその stepId を入れる。
+- 図は直観であり証明ではない。TeX は形式検証されていない。
+- 理解を助けるなら、補助の数式を tex に（$ なし、0〜3 個）、小さな Lean の例を lean に入れてよい。
+  lean.code は単体でコンパイルできる完全なファイル（import Mathlib.… から始め、theorem か example を含む）。
+  各手の前の行に "-- @step g1" のような印を付け、stepNotes に印ごとの短い説明と数式を書く。
+  sorry・admit・axiom・#eval・set_option・IO は使わない。lean は検証前の提案として扱われる。
+- 画面を動かしたほうがよいと思えば suggest に go_to_step（stepId）を入れる。勝手には動かない。
+- 返答は指定の JSON だけ。`;
+
+export function buildTutorPrompt(req: TutorRequest): string {
+  return [
+    `# 教材`,
+    `lessonId: ${req.lessonId}（${req.lessonTitle}）`,
+    `定理: ${req.statement.ja}  TeX: ${req.statement.tex}`,
+    `Lean ${req.leanVersion} / Mathlib ${req.mathlibRev ?? "?"}・教材のビルド検証: ${req.verified ? "通過" : "未通過"}`,
+    ``,
+    `# 手の一覧`,
+    ...req.outline.map((o, i) => `${i + 1}. ${o.stepId}: ${o.title}${o.stepId === req.stepId ? "  ← 選択中" : ""}`),
+    ``,
+    `# 選択中の一手 ${req.stepId}（${req.stepIndex + 1} 番目）: ${req.stepTitle}`,
+    `## 該当コード`,
+    req.code,
+    `## 宣言全体`,
+    req.declCode,
+    `## Lean が出した前の状態（確認済み）`,
+    req.goalsBefore.join("\n---\n") || "(ゴールなし)",
+    `## Lean が出した後の状態（確認済み）`,
+    req.goalsAfter.join("\n---\n") || "(この枝のゴールは閉じた)",
+    `## 教材の説明（人が書いたもの）`,
+    `紙の証明: ${req.explanation.text}`,
+    `何が変わったか: ${req.explanation.changed}`,
+    `なぜ正当か: ${req.explanation.why}`,
+    `文法: ${req.explanation.syntax}`,
+    ...(req.recent.length > 0 ? [``, `# 直前のやり取り`, ...req.recent.map((r) => `Q: ${r.q}\nA: ${r.a}`)] : []),
+    ``,
+    `# 質問（mode: ${req.mode}）`,
+    req.question,
+  ].join("\n");
+}
+
+function str(v: unknown): string | null {
+  return typeof v === "string" && v.trim() !== "" ? v : null;
+}
+
+/** モデルの返答を検査する。知らない stepId と許可外の操作は捨てる */
+export function parseTutorReply(raw: unknown, lesson: Lesson): TutorReply {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const answer = str(r.answer);
+  if (!answer) throw new Error("チューターの返答に answer がありません");
+  const refs = Array.isArray(r.refs) ? r.refs.filter((x): x is string => typeof x === "string" && !!findStep(lesson, x)) : [];
+  const tex = Array.isArray(r.tex) ? r.tex.filter((x): x is string => typeof x === "string").slice(0, 3) : [];
+  let lean: GeneratedLean | null = null;
+  const l = r.lean as Record<string, unknown> | null | undefined;
+  if (l && typeof l === "object" && str(l.code)) {
+    lean = {
+      code: String(l.code),
+      purpose: str(l.purpose) ?? "",
+      stepNotes: Array.isArray(l.stepNotes)
+        ? (l.stepNotes as Record<string, unknown>[])
+            .filter((n) => n && typeof n.stepId === "string")
+            .map((n) => ({ stepId: String(n.stepId), tex: String(n.tex ?? ""), note: String(n.note ?? "") }))
+        : [],
+    };
+  }
+  let suggest: Command | null = null;
+  if (r.suggest && typeof r.suggest === "object") {
+    const s = r.suggest as Record<string, unknown>;
+    const v = validateCommand(
+      s.name === "go_to_step" ? { name: s.name, stepId: s.stepId } : { name: s.name, regionId: s.stepId ?? undefined },
+      lesson,
+    );
+    if (v.ok) suggest = v.command;
+  }
+  return { answer, reading: str(r.reading), reason: str(r.reason), hint: str(r.hint), refs, tex, lean, suggest };
+}
+
+// ---------------------------------------------------------------------------
+// 固定ヒント（AI ではない。キーなし・オフラインでも使える）
+
+export const FIXED_HINT_PROVIDER_INFO: TutorProviderInfo = {
+  id: "fixed",
+  label: "固定ヒント（AI ではない）",
+  external: false,
+  destination: "送信しない（教材に書いたヒントを表示するだけ）",
+  isAI: false,
+};
+
+export function fixedHintReply(lesson: Lesson, stepId: string, mode: TutorMode, nth = 0): TutorReply {
+  const step = findStep(lesson, stepId);
+  if (!step) throw new Error(`そのステップはありません: ${stepId}`);
+  const hints = step.content.hints;
+  const hint = hints.length > 0 ? hints[nth % hints.length]! : null;
+  if (mode === "hint") {
+    return { answer: hint ?? "この一手には固定ヒントがありません。", reading: null, reason: null, hint: null, refs: [stepId], tex: [], lean: null, suggest: null };
+  }
+  return {
+    answer: inlineToPlain(step.content.text),
+    reading: step.content.syntax,
+    reason: step.content.why,
+    hint,
+    refs: [stepId],
+    tex: [],
+    lean: null,
+    suggest: null,
+  };
+}
+
+export function createFixedHintProvider(getLesson: (lessonId: string) => Lesson | undefined): TutorProvider {
+  let n = 0;
+  return {
+    ...FIXED_HINT_PROVIDER_INFO,
+    async ask(req) {
+      const lesson = getLesson(req.lessonId);
+      if (!lesson) throw new Error(`教材がありません: ${req.lessonId}`);
+      return fixedHintReply(lesson, req.stepId, req.mode, n++);
+    },
+  };
+}
