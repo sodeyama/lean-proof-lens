@@ -31,6 +31,13 @@ export function inline(text: string, width: number, base: Omit<Seg, "text"> = {}
   });
 }
 
+/** チャットの文：`…` は Lean の言葉として青で（バッククォートは外す）、$…$ は数式 */
+export function prose(text: string, width: number, base: Omit<Seg, "text"> = {}): Seg[] {
+  return text.split(/(`[^`\n]+`)/).flatMap((part) =>
+    /^`[^`]+`$/.test(part) ? [{ text: part.slice(1, -1), color: "#8fc1ff", bold: true }] : part ? inline(part, width, base) : [],
+  );
+}
+
 /** 別行立ての数式の行。画像が使えて原表記を見ていなければ画像、だめなら Unicode の文字 */
 export function displayMath(tex: string, state: ViewState, width: number, suffix: Seg[] = []): Line[] {
   const img = state.showTexSource ? undefined : displayMathLines(tex, width, [{ text: "  " }], suffix);
@@ -362,14 +369,24 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
     // 案内は見出しを付けず、目立たない一行で
     return wrapSegs([{ text: "· ", dim: true }, { text: e.text, dim: true }], width, "  ");
   }
-  lines.push([sourceSeg(e), { text: ` ${about}${otherLesson}`, dim: true }]);
-  lines.push(...wrapSegs(inline(e.text, width), width, " "));
+  // 読みやすく：発言者の行の下に、本文を 2 字下げで。節（読み方・理由・ヒント）は見出しを 1 行にして、本文をそろえる
+  const IND = "  ";
+  const W = Math.max(20, width - 1); // 右端にも 1 桁の余白
+  lines.push([e.role === "user" ? { text: "▍", color: "white" } : { text: "▍", color: e.isAI ? C.ai : C.fixed }, sourceSeg(e), { text: ` ${about}${otherLesson}`, dim: true }]);
+  lines.push(...wrapSegs([{ text: IND }, ...prose(e.text, W - 2)], W, IND));
   const r = e.reply;
   if (r) {
-    if (r.reading) lines.push(...wrapSegs([{ text: "読み方 ", bold: true, color: C.accent }, ...inline(r.reading, width)], width, "  "));
-    if (r.reason) lines.push(...wrapSegs([{ text: "理由 ", bold: true, color: C.accent }, ...inline(r.reason, width)], width, "  "));
-    if (r.hint) lines.push(...wrapSegs([{ text: "ヒント ", bold: true, color: C.accent }, ...inline(r.hint, width)], width, "  "));
-    for (const t of r.tex) lines.push(...displayMath(t, state, width));
+    const section = (label: string, text: string) => {
+      lines.push([]);
+      lines.push([{ text: IND }, { text: label, bold: true, color: C.accent }]);
+      lines.push(...wrapSegs([{ text: `${IND}  ` }, ...prose(text, W - 4)], W, `${IND}  `));
+    };
+    if (r.reading) section("読み方", r.reading);
+    if (r.reason) section("理由", r.reason);
+    if (r.hint) section("ヒント", r.hint);
+    if (r.tex.length) lines.push([]);
+    for (const t of r.tex) lines.push(...displayMath(t, state, W));
+    if (r.tour || r.refs.length || r.suggest) lines.push([]);
     if (r.tour) {
       const open = state.tour?.requestId === e.requestId;
       lines.push(...wrapSegs([{ text: open ? "  ▶ 真ん中で解説中：" : "  解説（r で開く）：", color: C.accent, bold: true }, { text: r.tour.steps.map((s, i) => `${open && i === state.tour!.index ? "●" : `${i + 1}.`}${s.title}`).join("  ") }], width, "    "));
@@ -394,7 +411,7 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
       const waiting = state.check?.requestId === e.requestId;
       lines.push([]);
       lines.push(plain("┌ 確認の質問", { color: C.hl, bold: true }));
-      lines.push(...wrapSegs([{ text: "│ ", color: C.hl }, ...inline(r.check, width - 2, { bold: true })], width, "│ ").map((l) => l.map((sg, i) => (i === 0 && sg.text === "│ " ? { ...sg, color: C.hl } : sg))));
+      lines.push(...wrapSegs([{ text: "│ ", color: C.hl }, ...prose(r.check, width - 2, { bold: true })], width, "│ ").map((l) => l.map((sg, i) => (i === 0 && sg.text === "│ " ? { ...sg, color: C.hl } : sg))));
       lines.push(plain(waiting ? "└ 声か文字で答えると、チューターが見る（Esc でとばす）" : "└ （答えた／とばした）", { color: C.hl, dim: !waiting }));
     }
     if (e.isAI) lines.push(plain("  ※ AI の説明。Lean が確認したのは「前後の状態」だけ", { dim: true }));
