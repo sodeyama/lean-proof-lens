@@ -30,6 +30,12 @@ export interface Services {
   voice?: VoiceService;
   speak?: (text: string, onDone?: () => void) => void;
   stopSpeaking?: () => void;
+  /** 次に読む文を先に作っておく（Gemini のとき） */
+  prefetchSpeech?: (text: string) => void;
+  /** 読み上げの名前（表示用） */
+  speakLabel?: string;
+  /** 読み上げの失敗を受け取る */
+  onSpeakError?: (fn: (message: string) => void) => () => void;
   verifyGenerated?: (gen: NonNullable<import("../core/tutor.ts").TutorReply["lean"]>, meta: { title: string; question: string }) => Promise<VerifyResult>;
   newRequestId?: () => string;
   /** 自分で書いた Lean の検査（常駐の Lean） */
@@ -319,6 +325,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     [ask, services, system],
   );
 
+  // 読み上げの失敗（Gemini の鍵・回数の上限など）は短い知らせに出す
+  useEffect(() => services.onSpeakError?.((m) => dispatch({ type: "notice", text: `${m}（読み上げは s で止められます）` })), [services]);
+
   // 短い知らせは 3 秒で消す
   useEffect(() => {
     if (!state.notice) return;
@@ -335,6 +344,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const st = e?.reply?.tour?.steps[state.tour.index];
     if (!st || !speakOn || !services.speak) return;
     const last = state.tour.index >= (e?.reply?.tour?.steps.length ?? 0) - 1;
+    const next = e?.reply?.tour?.steps[state.tour.index + 1];
+    if (next) services.prefetchSpeech?.(speechText(`${next.title}。${next.explain}`));
     services.speak(speechText(`${st.title}。${st.explain}`), () => {
       if (!last && stateRef.current.tour && `${stateRef.current.tour.requestId}:${stateRef.current.tour.index}` === tourKey) dispatch({ type: "tour_move", delta: 1 });
     });
@@ -617,7 +628,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const layout: "wide" | "medium" | "narrow" = columns >= 170 ? "wide" : columns >= 110 ? "medium" : "narrow";
   const view = {
     provider,
-    voiceText: services.voice?.description ?? "未設定",
+    voiceText: `${services.voice?.description ?? "未設定"}${services.speakLabel ? `・読み上げ: ${services.speakLabel}` : ""}`,
     speakOn,
     recording,
   };
