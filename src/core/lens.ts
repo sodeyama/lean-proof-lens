@@ -6,7 +6,7 @@
  */
 import { DEFINITIONS, definitionsIn, type Definition } from "./definitions.ts";
 import { glossForCode, LEMMA_GLOSS, TACTIC_GLOSS } from "./leanGloss.ts";
-import { findFactor, pageFormula, pageOf } from "./lesson.ts";
+import { findFactor, formulaRows, pageFormula, pageOf } from "./lesson.ts";
 import type { Evidence, FormulaFactor, Lesson } from "./types.ts";
 
 export type Focus =
@@ -28,7 +28,7 @@ export type LensItem =
 export type LensTag = "手" | "補題" | "定義" | "仮定" | "タクティク" | "状態" | "名前" | "部品";
 
 /** 確かさの印の言葉 */
-export const EVIDENCE_LABEL: Record<Evidence, string> = { proved: "Lean で証明", sampled: "乱数で確認", definition: "定義", explained: "説明のみ" };
+export const EVIDENCE_LABEL: Record<Evidence, string> = { proved: "Lean で証明", sampled: "数値で確認", definition: "定義", explained: "説明のみ" };
 
 export interface LensEntry {
   focus: Focus;
@@ -228,14 +228,14 @@ export function factorItem(x: FormulaFactor): LensItem {
 /** 全容の行の数（定理のページなら手の数、式のページなら部品の数） */
 export function overviewCount(lesson: Lesson, stepIndex: number): number {
   const f = pageFormula(lesson, stepIndex);
-  return f ? f.factors.length : pageOf(lesson, stepIndex).count;
+  return f ? formulaRows(f).length : pageOf(lesson, stepIndex).count;
 }
 
 /** 全容の k 行目を選んだときの、いまの手（式の部品で Lean の証明が無ければ undefined） */
 export function overviewStep(lesson: Lesson, k: number, stepIndex: number): number | undefined {
   const f = pageFormula(lesson, stepIndex);
   if (!f) return pageOf(lesson, stepIndex).first + k;
-  const d = f.factors[k]?.decls?.[0];
+  const d = formulaRows(f)[k]?.decls?.[0];
   return d === undefined ? undefined : lesson.steps.find((s) => s.proof.decl === d)?.index;
 }
 
@@ -244,7 +244,7 @@ export function overviewRow(lesson: Lesson, stepIndex: number): number | null {
   const f = pageFormula(lesson, stepIndex);
   if (!f) return pageOf(lesson, stepIndex).inPage;
   const decl = lesson.steps[stepIndex]?.proof.decl;
-  const k = f.factors.findIndex((x) => x.decls?.includes(decl ?? ""));
+  const k = formulaRows(f).findIndex((x) => x.decls?.includes(decl ?? ""));
   return k >= 0 ? k : null;
 }
 
@@ -375,7 +375,7 @@ export function activate(ctx: LensContext, chain: OpenLevel[], cursor: Cursor, s
     const k = cursor[0]!;
     if (chain[0]?.from === k) return { chain: [], cursor };
     if (formula) {
-      const x = formula.factors[k];
+      const x = formulaRows(formula)[k];
       if (!x) return { chain, cursor };
       const go = overviewStep(ctx.lesson, k, stepIndex);
       return { chain: [{ focus: { kind: "factor", id: x.id }, from: k }], cursor, ...(go !== undefined ? { goStep: go } : {}) };

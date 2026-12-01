@@ -18,7 +18,7 @@ import { activate, closeInnermost, leanNameOfDefinition, lensItems, overviewRow,
 import { lensLines } from "./lensPane.ts";
 import { DEFINITIONS } from "../core/definitions.ts";
 import { tourReply } from "../core/state.ts";
-import { pageFirstStep, pageFormula, pageOf } from "../core/lesson.ts";
+import { formulaRows, pageFirstStep, pageFormula, pageOf } from "../core/lesson.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
 /** ホイール 1 目盛りで動かす行の数（教材ページ・候補の無いレンズの焦点） */
@@ -452,7 +452,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       const row = overviewRow(l, state.stepIndex);
       if (row === null) return;
       setCursor([row]);
-      setChain((prev) => (prev.length > 0 ? [{ focus: { kind: "factor", id: formula.factors[row]!.id }, from: row }] : []));
+      setChain((prev) => (prev.length > 0 ? [{ focus: { kind: "factor", id: formulaRows(formula)[row]!.id }, from: row }] : []));
       return;
     }
     setCursor([pg.inPage]);

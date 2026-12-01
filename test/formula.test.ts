@@ -28,7 +28,7 @@ describe("式の lens：教材の検査", () => {
     const errs = validateLesson(c, w.proof).join("\n");
     expect(errs).toMatch(/w\.det の tex が式の中に無い/);
     expect(errs).toMatch(/w\.exp は「Lean で証明」なのに decls が無い/);
-    expect(errs).toMatch(/w\.mean は「乱数で確認」なのに図が無い/);
+    expect(errs).toMatch(/w\.mean は「数値で確認」なのに図が無い/);
     expect(errs).toMatch(/宣言 LeanProofLens\.Wishart\.nope が parts にない/);
   });
 });
@@ -51,10 +51,10 @@ describe("式の lens：画面", () => {
     const out = text(lensLines(ctx, [], [k], state, 120, 60, false));
     expect(out).toContain(f.title);
     expect(out).toContain(" Lean で証明 ");
-    expect(out).toContain(" 乱数で確認 ");
+    expect(out).toContain(" 数値で確認 ");
     expect(out).toContain(" 定義 ");
     expect(out).toContain("E[S] = nΣ");
-    expect(out).toMatch(/この部品は「乱数で確認」。Lean の手は無い/);
+    expect(out).toMatch(/この部品は「数値で確認」。Lean の手は無い/);
   });
 
   it("Lean で証明した部品を開くと、主張と手の一行ずつが並ぶ。証明の無い部品を開くと、⚠ で断る", () => {
@@ -65,7 +65,7 @@ describe("式の lens：画面", () => {
     expect(open).toContain("✓ ゴールなし");
     const d = f.factors.findIndex((y) => y.id === "w.det");
     const det = text(lensLines(ctx, [{ focus: { kind: "factor", id: "w.det" }, from: d }], [d], state, 140, 200, false));
-    expect(det).toContain("⚠ この部品は Lean で証明していません（乱数で確認）");
+    expect(det).toContain("⚠ この部品は Lean で証明していません（数値で確認）");
   });
 });
 
