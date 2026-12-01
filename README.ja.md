@@ -283,6 +283,7 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 | | `open-inter` | 開集合 2 つの共通部分。`hs.inter ht` と公理 `isOpen_inter`、3 つなら 2 回 | `Topology.lean` |
 | | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値と、隣のゾーンが交わらないこと | `SpeedZones.lean` |
 | | `fisher-lda` | フィッシャーの判別分析。クラス内の散らばりで決まる内積で書くと、判別基準はコーシー＝シュワルツで押さえられ、w = S_W⁻¹(μ₁ − μ₀) で最大 | `Fisher.lean` |
+| | `metropolis-hastings` | メトロポリス・ヘイスティングス法。受理確率 min(1, π(y)q(y→x) / (π(x)q(x→y))) で、両向きの流れが重みの小さいほうに等しくなり、詳細釣り合いが成り立つ。受理確率は 0 より大きく 1 以下 | `Metropolis.lean` |
 | 4. 集合と位相の入門 | `subset-trans` | 包含の推移律：元を一つ取って運ぶ（intro・仮定を元に当てる） | `SubsetTrans.lean` |
 | | `set-distrib` | 分配法則 A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)（ext・rintro の場合分け・Or.inl/inr） | `Distrib.lean` |
 | | `preimage-ops` | 逆像は ∩ と補集合を保つ（show で定義を開き Iff.rfl） | `Preimage.lean` |

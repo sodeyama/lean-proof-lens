@@ -381,6 +381,7 @@ If Lean accepts the code, `o` opens it step by step. Goals and hypotheses come f
 | | `open-inter` | The intersection of two open sets: `hs.inter ht` and the axiom `isOpen_inter`; twice for three sets | `Topology.lean` |
 | | `speed-zones` | A bar chart of synthetic speeds split into half-open zones: boundary values and disjoint neighbouring zones | `SpeedZones.lean` |
 | | `fisher-lda` | Fisher's discriminant analysis: with the inner product given by the within-class scatter, the criterion is bounded by Cauchy–Schwarz and maximized by w = S_W⁻¹(μ₁ − μ₀) | `Fisher.lean` |
+| | `metropolis-hastings` | The Metropolis–Hastings algorithm: with acceptance probability min(1, π(y)q(y→x) / (π(x)q(x→y))) both flows equal the smaller weight, so detailed balance holds; the acceptance probability lies in (0, 1] | `Metropolis.lean` |
 | 4. Introduction to sets and topology | `subset-trans` | Transitivity of ⊆: take an element and carry it along | `SubsetTrans.lean` |
 | | `set-distrib` | Distributive law A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) (ext, case split with rintro, Or.inl/inr) | `Distrib.lean` |
 | | `preimage-ops` | Preimages preserve ∩ and complements (unfold with show, close with Iff.rfl) | `Preimage.lean` |
