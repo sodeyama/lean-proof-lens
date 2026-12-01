@@ -1,0 +1,8 @@
+#!/bin/sh
+# コミットする内容に秘密（API キー・トークン）が無いかを gitleaks で調べる。見つかればコミットを止める。
+# このリポジトリは公開されている。鍵は 1Password（op://）から実行時に渡し、ファイルに書かない。
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks が無いためコミットを止めました（brew install gitleaks）。" >&2
+  exit 1
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml

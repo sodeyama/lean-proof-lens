@@ -1,0 +1,7 @@
+#!/bin/sh
+# push する前に、履歴全体に秘密が無いかを gitleaks で調べる。見つかれば push を止める。
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-push: gitleaks が無いため push を止めました（brew install gitleaks）。" >&2
+  exit 1
+fi
+exec gitleaks git --redact --no-banner --config .gitleaks.toml .

@@ -2,3 +2,12 @@ node_modules/
 lean/.lake/
 .DS_Store
 /native/bin/
+
+# 秘密（このリポジトリは公開。鍵は 1Password の op:// 参照で実行時に渡し、ファイルに書かない）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/

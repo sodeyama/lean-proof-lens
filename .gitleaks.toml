@@ -1,0 +1,7 @@
+# gitleaks の設定：既定の規則に、外部ライブラリ（Mathlib など。git の管理外）の誤検知の除外だけを足す
+[extend]
+useDefault = true
+
+[allowlist]
+description = "lake が取得した外部パッケージとビルド生成物（git の管理外）"
+paths = ['''lean/\.lake/''', '''node_modules/''']

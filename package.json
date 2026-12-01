@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "serve": "tsx src/server/main.ts",
     "ask": "tsx scripts/ask.ts",
-    "build:native": "swiftc -O -parse-as-library native/listen/listen.swift -o native/bin/lpl-listen"
+    "build:native": "swiftc -O -parse-as-library native/listen/listen.swift -o native/bin/lpl-listen",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "secrets:scan": "gitleaks git --redact --no-banner --config .gitleaks.toml . && gitleaks dir --redact --no-banner --config .gitleaks.toml src scripts test content native README.md"
   },
   "engines": {
     "node": ">=20"
