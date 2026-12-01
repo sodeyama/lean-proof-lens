@@ -451,3 +451,37 @@ describe("カリキュラム（章・節の木）", () => {
     r.unmount();
   });
 });
+
+describe("マウス", () => {
+  it("対訳の手の行をクリックするとその手へ移り、ホイールで前後に動く", async () => {
+    const { parseMouse } = await import("../src/core/mouse.ts");
+    expect(parseMouse("[<0;12;5M")).toEqual({ button: "left", x: 12, y: 5, press: true });
+    expect(parseMouse("[<65;1;1M")?.button).toBe("wheelDown");
+    const app = mount({}, 180);
+    // 「constructor」（3 手目）の行を画面から探してクリックする
+    const lines = app.frame().split("\n");
+    const y = lines.findIndex((l) => /^\s+3\s+constructor/.test(l)) + 1;
+    expect(y).toBeGreaterThan(0);
+    await app.type(`\x1b[<0;10;${y}M`);
+    await app.type(`\x1b[<0;10;${y}m`);
+    expect(app.frame()).toContain("一手 3/19");
+    await app.type("\x1b[<65;10;10M"); // ホイールを下へ
+    expect(app.frame()).toContain("一手 4/19");
+    expect(app.frame()).not.toContain("[<"); // 入力欄に文字が入らない
+    app.unmount();
+  });
+
+  it("教材ページでは、行をクリックして選び、もう一度クリックで開く", async () => {
+    const r = render(<App lessons={lessons()} initialLesson={DM()} size={{ columns: 170, rows: 50 }} services={{ providers: [fixed()] }} startInLibrary />);
+    await tick();
+    const lines = (r.lastFrame() ?? "").split("\n");
+    const y = lines.findIndex((l) => l.includes("命題と証明：→ と intro")) + 1;
+    r.stdin.write(`\x1b[<0;6;${y}M`);
+    await tick();
+    expect(r.lastFrame()).toMatch(/命題と証明：→ と intro\s+Lean 検証済み/); // 右に紹介が出る
+    r.stdin.write(`\x1b[<0;6;${y}M`);
+    await tick();
+    expect(r.lastFrame()).toContain("一手 1/6");
+    r.unmount();
+  });
+});

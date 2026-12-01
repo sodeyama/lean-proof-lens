@@ -112,7 +112,7 @@ export function libraryLines(
       if (sel) selRow = left.length;
       const indent = r.kind === "plan" || r.depth ? "     " : "  ";
       if (r.kind === "plan") {
-        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true }, { text: `${indent}＋ ` , dim: true }, { text: r.plan.title, inverse: sel, dim: !sel }, { text: "（予定）", dim: true }], leftW));
+        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: `${indent}＋ ` , dim: true }, { text: r.plan.title, inverse: sel, dim: !sel }, { text: "（予定）", dim: true }], leftW));
         continue;
       }
       const l = lessons[r.lessonIndex]!;
@@ -122,7 +122,7 @@ export function libraryLines(
       left.push(
         clipLine(
           [
-            { text: sel ? "›" : " ", color: C.accent, bold: true },
+            { text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` },
             { text: indent },
             mark,
             { text: title, bold: sel, inverse: sel },

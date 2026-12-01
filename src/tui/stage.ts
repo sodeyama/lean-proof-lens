@@ -156,13 +156,13 @@ function bilingualBlock(lesson: Lesson, state: ViewState, width: number, maxLine
   const headLeft = headCode.flatMap((t) => wrapSegs([{ text: "     " }, ...leanSegs(t, "done")], leftW, "       "));
   const headRight = wrapSegs([{ text: "定理  ", bold: true, color: C.accent }, ...inline(`${step.part.statement.ja}`, rightW - 6)], rightW, "      ");
   // 二つの列を縦線で区切って並べる（いまの手は左端に黄色い太線）
-  const joinCols = (left: Line[], right: Line[], mark: boolean): Line[] => {
+  const joinCols = (left: Line[], right: Line[], mark: boolean, action?: string): Line[] => {
     const n = Math.max(left.length, right.length);
     const out: Line[] = [];
     for (let i = 0; i < n; i++) {
       const l = clipLine(left[i] ?? [], leftW - 1);
       const pad = Math.max(0, leftW - 1 - l.reduce((a, x) => a + stringWidth(x.text), 0));
-      out.push([{ text: mark ? "┃" : " ", color: C.hl, bold: true }, ...l, { text: " ".repeat(pad) }, { text: " │ ", dim: true }, ...(right[i] ?? [])]);
+      out.push([{ text: mark ? "┃" : " ", color: C.hl, bold: true, ...(action ? { action } : {}) }, ...l, { text: " ".repeat(pad) }, { text: " │ ", dim: true }, ...(right[i] ?? [])]);
     }
     return out;
   };
@@ -183,7 +183,7 @@ function bilingualBlock(lesson: Lesson, state: ViewState, width: number, maxLine
       ...wrapSegs([{ text: s.content.title, bold: true, color: mode === "current" ? C.hl : mode === "done" ? undefined : undefined, dim: mode === "future" }], rightW, ""),
       ...wrapSegs([...inline(s.content.text || "", rightW, base)], rightW, ""),
     ];
-    const rows = joinCols(left, right, mode === "current");
+    const rows = joinCols(left, right, mode === "current", `step:${s.index}`);
     return { rows: [...rows, [{ text: " " }, { text: "─".repeat(leftW - 1), dim: true }, { text: "─┼─", dim: true }, { text: "─".repeat(Math.max(0, rightW)), dim: true }]], index: s.index };
   });
   // 入りきらなければ、いまの手を中心に前後を省く

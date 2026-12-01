@@ -57,7 +57,7 @@ export function deepLines(
   items.forEach((it, i) => {
     const sel = i === selected;
     const label = it.kind === "definition" ? `定義  ${it.def.title}` : it.kind === "tactic" ? `タクティク  ${it.name}` : `名前  ${it.name}`;
-    lines.push([{ text: sel ? "› " : "  ", color: C.accent, bold: true }, { text: label, inverse: sel, bold: sel }, ...(it.kind === "name" && it.lessonIndex !== null ? [{ text: "  → 教材あり", color: "green" }] : [])]);
+    lines.push([{ text: sel ? "› " : "  ", color: C.accent, bold: true, action: `deep:${i}` }, { text: label, inverse: sel, bold: sel }, ...(it.kind === "name" && it.lessonIndex !== null ? [{ text: "  → 教材あり", color: "green" }] : [])]);
   });
   lines.push([]);
   const it = items[Math.min(selected, items.length - 1)]!;

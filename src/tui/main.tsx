@@ -21,6 +21,7 @@ import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { LeanServer } from "../node/leanServer.ts";
 import { createProgressStore } from "../node/progress.ts";
 import { createChatLog } from "../node/chatLog.ts";
+import { MOUSE_OFF, MOUSE_ON } from "../core/mouse.ts";
 import { loadCurricula, loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
 import { CONTENT_DIR, PRIVATE_COURSES_DIR } from "../node/paths.ts";
 import { loadLessons } from "../node/lessons.ts";
@@ -125,6 +126,13 @@ async function lookup(name: string): Promise<string> {
   return "（Lean で見つかりませんでした。ローカルの仮定や、教材の中だけの名前かもしれません）";
 }
 
+// マウスのクリックとホイールを受け取る（LPL_MOUSE=0 で切る。オンの間は、文字の選択に Option（Shift）を押しながらドラッグ）
+const mouse = process.env.LPL_MOUSE !== "0" && process.stdout.isTTY;
+if (mouse) {
+  process.stdout.write(MOUSE_ON);
+  process.on("exit", () => process.stdout.write(MOUSE_OFF));
+}
+
 const instance = render(
   <App
     lessons={lessons}
@@ -185,6 +193,7 @@ const instance = render(
 );
 
 await instance.waitUntilExit();
+if (mouse) process.stdout.write(MOUSE_OFF);
 ptt.cancel();
 live.cancel();
 leanServer?.stop();

@@ -9,7 +9,8 @@ import type { RawExtraction } from "../core/proofData.ts";
 import { buildTutorRequest, fixedHintReply, fixedReviewReply, type TutorAttempt, type TutorMode, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
 import type { VerifyResult } from "../node/generatedRunner.ts";
-import { clipLine, Lines, type Line, type Seg } from "./lines.tsx";
+import { clipLine, lineAction, Lines, type Line, type Seg } from "./lines.tsx";
+import { parseMouse, type MouseEvent } from "../core/mouse.ts";
 import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
 import { libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
 import type { Curriculum } from "../core/curriculum.ts";
@@ -646,7 +647,64 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     system(`チューターを ${p.label} にしました。${p.external ? `送信先: ${p.destination}` : p.destination}`);
   };
 
+  // ---- マウス：クリックした行の動作（行に付けた action）を実行する。ホイールで前後へ
+  function activateLibrary(k: string) {
+    if (k.startsWith("plan:")) {
+      const plan = curricula.flatMap((c) => c.chapters.flatMap((ch) => ch.sections.flatMap((sec) => sec.planned.map((p) => ({ p, c }))))).find((x) => `plan:${x.p.id}` === k);
+      if (plan) makeFromChat(plan.p.topic, { planId: plan.p.id, course: plan.c.title });
+      return;
+    }
+    const i = lessonsRef.current.findIndex((l) => `lesson:${l.content.id}` === k.replace(/^c:/, ""));
+    if (i >= 0) openFromLibrary(i);
+  }
+
+  function handleMouse(m: MouseEvent) {
+    if (!m.press) return;
+    const { columns, rows } = dims;
+    const bodyH = Math.max(8, rows - 2 - 1);
+    const row = m.y - 1 - 2; // 上の帯 2 行を除いた、本体の中の行（0 始まり）
+    if (view === "library") {
+      const { keys } = libraryItems(lessonsRef.current, curricula);
+      const pos = Math.max(0, keys.indexOf(libKey));
+      if (m.button === "wheelUp") return setLibKey(keys[Math.max(0, pos - 1)]!);
+      if (m.button === "wheelDown") return setLibKey(keys[Math.min(keys.length - 1, pos + 1)]!);
+      if (m.button !== "left" || row < 0) return;
+      const a = lineAction(libraryLines(lessons, curricula, libKey, progressMap, columns - 2, bodyH - 3)[row]);
+      if (!a?.startsWith("lib:")) return;
+      const k = a.slice(4);
+      // 選んである行をもう一度クリックすると開く（予定の節なら作る）
+      return k === libKey ? activateLibrary(k) : setLibKey(k);
+    }
+    if (m.button === "wheelUp" || m.button === "wheelDown") {
+      const delta = m.button === "wheelUp" ? -1 : 1;
+      if (state.tour) return dispatch({ type: "tour_move", delta });
+      if (deep !== null) return setDeep(Math.max(0, deep + delta));
+      return dispatch({ type: "command", command: { name: delta < 0 ? "previous_step" : "next_step" } });
+    }
+    if (m.button !== "left" || row < 0) return;
+    const narrow = columns < 100;
+    const wStage = narrow ? columns - 2 : Math.floor(columns * 0.64);
+    if (m.x > wStage) return; // 右のチューター欄
+    const stageH = narrow ? bodyH - Math.max(6, Math.floor(bodyH * 0.35)) - 3 : bodyH;
+    const a = lineAction(stage(wStage, stageH).slice(0, stageH)[row]);
+    if (!a) return;
+    const [kind, arg] = [a.slice(0, a.indexOf(":")), a.slice(a.indexOf(":") + 1)];
+    if (kind === "step") {
+      const st = lesson.steps[Number(arg)];
+      if (st) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
+    } else if (kind === "deep") {
+      const i = Number(arg);
+      const it = deepItems(lessonsRef.current, lesson, state.stepIndex)[i];
+      if (deep === i && it?.kind === "name" && it.lessonIndex !== null) {
+        setDeep(null);
+        dispatch({ type: "open_lesson", lessonIndex: it.lessonIndex });
+      } else setDeep(i);
+    }
+  }
+
   useInput((ch, key) => {
+    const mouse = parseMouse(ch);
+    if (mouse) return handleMouse(mouse);
     if (state.clarification) {
       if (key.escape) dispatch({ type: "clarify", clarification: null });
       const n = Number(ch);
