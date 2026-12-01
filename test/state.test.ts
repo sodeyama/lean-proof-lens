@@ -5,7 +5,8 @@ import { lessons } from "./helpers.ts";
 
 const reply: TutorReply = { answer: "a", reading: null, reason: null, hint: null, refs: [], tex: [], lean: null, suggest: { name: "go_to_step", stepId: "dm.ext" } };
 
-function run(actions: Action[], start = 1): ViewState {
+const DM = () => lessons().findIndex((l) => l.content.id === "de-morgan");
+function run(actions: Action[], start = DM()): ViewState {
   return actions.reduce((s, a) => reduce(s, a, lessons()), initialState(start));
 }
 
@@ -56,14 +57,14 @@ describe("選択状態", () => {
   });
 
   it("解説の道のり付きの返答は、その場でツアーを開く（選択中の一手は動かさない）。段を進め、手を移ると閉じる", () => {
-    const l = lessons()[1]!;
+    const l = lessons()[DM()]!;
     const tour = { target: "lesson" as const, steps: [
       { title: "a", explain: "x", focus: { kind: "lines" as const, start: 21, end: 21 }, tex: null },
       { title: "b", explain: "y", focus: { kind: "goals" as const, which: "after" as const }, tex: null },
     ] };
     const reply = { answer: "要約", reading: null, reason: null, hint: null, refs: [], tex: [], lean: null, suggest: null, tour };
     let s = run([
-      { type: "open_lesson", lessonIndex: 1 },
+      { type: "open_lesson", lessonIndex: DM() },
       { type: "tutor_request", requestId: "r1", lessonId: l.content.id, stepId: l.steps[0]!.stepId, question: "q" },
       { type: "tutor_reply", requestId: "r1", lessonId: l.content.id, stepId: l.steps[0]!.stepId, reply, source: "fake", isAI: true },
     ]);
