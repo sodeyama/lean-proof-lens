@@ -462,7 +462,7 @@ export function lensLines(
   // 式のページで、選んだ部品に Lean の手が無ければ、そのことだけを出す
   const lit = formula ? litFactor(ctx, formula, chain, cursor, state.stepIndex) : undefined;
   if (formula && lit && !(lit.decls ?? []).includes(s.proof.decl)) {
-    const note: Line = [{ text: "Lean  ", color: C.accent, bold: true }, { text: `この部品は「${EVIDENCE_LABEL[lit.evidence]}」。`, color: "#9aa0ab" }, ...(lit.evidence === "proved" ? [] : [{ text: "Lean の手は無い", color: "#7b818d" }])];
+    const note: Line = [{ text: "Lean  ", color: C.accent, bold: true }, { text: `この部品は「${EVIDENCE_LABEL[lit.evidence]}」。`, color: "#9aa0ab" }, { text: lit.evidence === "proved" ? "Enter で開くと、その手の前後の状態を出す" : "Lean の手は無い", color: "#7b818d" }];
     return [...shown, clipLine(foot, W), clipLine(note, W)].slice(0, height);
   }
   const aux = clipLine(
