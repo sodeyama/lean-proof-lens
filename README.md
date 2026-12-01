@@ -1,0 +1,158 @@
+# Lean Proof Lens
+
+Lean 4 の証明を一手ずつ、紙の証明（数式・図・日本語）と対応させて読むための学習ツール。
+目標は AI に証明を書かせることではなく、学習者が「この Lean の一手は、紙の証明で何をしているか」を自分で説明できるようになること。
+
+いまは **ターミナルで動く TUI** が本体。Web 版は、同じ `src/core` を使う前提で層を分けてあり、API サーバー（`npm run serve`）だけがある。
+
+```
+[2/4] ド・モルガンの法則   Lean 検証済み   Lean 4.30.0 / Mathlib v4.30.0  一手 5/19
+定理: 和集合の補集合は、補集合どうしの共通部分に等しい。   (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ
+─ 証明の流れ ───────────────   ─ Lean（DeMorgan.lean） ─────────   ─ チューター ─────────
+●  5. 「かつ」を二つのゴールに… ›▶ 29     constructor                  AI（claude）
+  x ∉ A  かつ  x ∉ B             ─ 前の状態（Lean の出力） ─           …
+何が変わったか …                   h : ¬(x ∈ A ∨ x ∈ B)
+─ 図 ─（ベン図。光る領域）         ⊢ ¬x ∈ A ∧ ¬x ∈ B
+```
+
+## 起動（利用者向け）
+
+必要なもの：Node.js 20 以上、[elan](https://github.com/leanprover/elan)（Lean のツールチェーン管理）。
+任意：`claude` か `codex` の CLI（AI のチューター）、`ffmpeg` と `whisper`（音声入力、macOS）。
+
+```sh
+npm install
+cd lean && lake exe cache get && lake build && cd ..   # Mathlib の取得とビルド（初回のみ。数 GB）
+npm start                    # ド・モルガンから始まる
+npm start -- 1               # 教材の番号か ID（intro-inter-subset など）で選ぶ
+```
+
+`content/generated/*.proof.json`（Lean のビルドから抽出した証明データ）はリポジトリに入っているので、
+教材を読むだけなら Lean のビルドなしでも起動できる。AI が作った Lean の例の検証には Lean のビルドが要る。
+
+### 画面と操作
+
+幅 170 桁以上で 3 列（教科書と図／Lean と前後の状態／チューター）、110 桁以上で 2 段、それより狭いとタブ（1・2・3）。
+
+| 操作 | キー・入力 |
+| --- | --- |
+| 次 / 前の一手 | `Ctrl+N` / `Ctrl+P`、入力が空なら `→` / `←`、「次の一手」「一つ戻って」と入力 |
+| Lean の行を選ぶ（その行の手に移る） | `↑` `↓` |
+| 質問 | そのまま入力して Enter（例：ここ、何を証明してる？／答えは言わずヒントだけ） |
+| 閲覧モード（1 文字キー） | `Tab` か `Esc`。`e` 説明、`h` ヒント、`d` 図を強調、`t` TeX の原表記、`u` 履歴を戻る、`g` AI の移動の提案に従う、`o` AI の例を開く、`m` チューター切替、`[` `]` 教材切替、`s` 読み上げ、`v` 録音、`?` 操作一覧、`q` 終了 |
+| 押して話す | `Ctrl+R` で録音開始、もう一度押すと停止して文字起こし。結果は入力欄に入るので、確かめて Enter |
+| テキストの操作 | `/next` `/prev` `/go 3` `/go dm.split` `/back` `/diagram outside` `/tutor claude` `/lesson 3` `/help` |
+
+数式の選択（左）と Lean の範囲（右）と図の領域は、どれも「いまの一手」一つを共有している。
+Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲と前後の状態が、同時に変わる。
+チューターの返答は画面を動かさない（別の手についての返答には「（dm.unfold について）」と付く）。
+
+## 声と AI の設定
+
+| 環境変数 | 意味 | 既定 |
+| --- | --- | --- |
+| `LPL_TUTOR` | `claude` / `codex` / `fixed`（固定ヒント） | claude があれば claude、なければ codex、なければ fixed |
+| `LPL_CLAUDE_MODEL` | `claude -p --model` に渡す | claude の設定どおり |
+| `LPL_CODEX_MODEL` | `codex exec -m` に渡す | codex の設定どおり |
+| `LPL_CLAUDE_BIN` / `LPL_CODEX_BIN` | CLI の場所 | `claude` / `codex` |
+| `LPL_TUTOR_TIMEOUT_MS` | 返答の待ち時間 | 180000 |
+| `LPL_MIC` | 録音デバイス（ffmpeg avfoundation） | `:default` |
+| `LPL_WHISPER_MODEL` | 文字起こしのモデル | `small` |
+| `LPL_SAY_VOICE` | 読み上げの声（macOS の say） | `Kyoko` |
+
+- **外部に送るもの**：claude / codex を選んでいるときだけ、質問・選択中の一手の Lean コードと前後の状態・教材の説明・直前のやり取り 2 件を、それぞれの CLI 経由で Anthropic / OpenAI に送る。画面のチューター欄に送り先を常に出す。固定ヒントは何も送らない。
+- **音声**：録音は ffmpeg、文字起こしは手元の whisper。音声は外部に送らない。録音・文字起こしの一時ファイルはすぐ消す。
+- **保存しない**：会話・音声・AI の Lean の例は保存しない（claude は `--no-session-persistence`、codex は `--ephemeral`）。
+- **AI の呼び方**：`claude -p --json-schema … --tools "" --system-prompt …` と `codex exec --sandbox read-only --output-schema …`。どちらも空の一時フォルダで動かし、ツールは使わせない。返答は JSON スキーマで受け、出典の stepId と画面操作の提案を検査してから使う。
+- **AI がなくても**：固定ヒント（教材に人が書いたもの。「AI ではない」と表示）と、教材・画面の同期はすべて動く。AI の呼び出しが失敗したら理由を出し、固定ヒントで続ける。
+- **AI の Lean の例**：返答に Lean のコードがあれば、危ない命令（`#eval`・`IO`・`set_option`・`sorry`・独自の `axiom`、Mathlib 以外の `import` など）を拒否してから手元の Lean で処理する。受理されれば `o` で一手ずつ開ける。そのときゴールと仮定は Lean の出力で、数式と説明は「AI の説明・未検証」と表示する。AI の返答だけで「証明済み」とは扱わない。
+
+## 実際に実行した検査（2026-12-01）
+
+| コマンド | 結果 |
+| --- | --- |
+| `npm run lean:check` | `lake build` 成功。4 教材とも再抽出の結果が `content/generated` と完全に一致。sorry・admit・独自 axiom・未完のゴールの陰性対照 4 本を、実際に Lean にかけてすべて弾いた |
+| `npm test`（vitest 68 件） | すべて通過。下の受入条件をそれぞれ検査している |
+| `npm run typecheck` | エラーなし |
+| `npx tsx scripts/ask.ts claude de-morgan dm.unfold "…"` | 約 28 秒で返答。返答の Lean の例（2 つの example）を手元の Lean が受理し、前後のゴールを抽出できた |
+| `npx tsx scripts/ask.ts codex intro-inter-subset in.exact "答えは言わずヒントだけ"` | 約 13 秒で、答えを言わずヒントだけの返答 |
+| pty 上で `npm start`（fixed） | 起動・閲覧モード・次の一手・終了を確認 |
+| pty 上で `npm start`（claude） | 質問 → AI の返答 → AI の Lean の例を Lean が受理、まで確認 |
+| ffmpeg の `:default` で 1 秒録音、`say` で作った音声を whisper small で文字起こし | 「次の一手。」と認識（手がかりの文を渡さないと「次の言って」になったので、手がかりの文と言い換えを入れた） |
+
+受入条件とテストの対応：
+
+- 同じ教材が固定した Lean / Mathlib でビルドでき、sorry / admit / 独自 axiom がなく、未完のゴールを検証済み扱いしない → `lean:check`、`test/proofData.test.ts`
+- 数式 → Lean の範囲、Lean の行 → 数式と図、前へ／次へ → 前後の状態が一致し、表示している状態がビルドから作ったデータと一致する → `test/lesson.test.ts`、`test/proofData.test.ts`（ソースのハッシュ一致）、`test/app.test.tsx`
+- 「この一手を説明して」が現在の stepId を使い、古い返答で画面が動かない。「一つ戻って」で三つの表示がそろって戻る → `test/state.test.ts`、`test/app.test.tsx`
+- 音声認識の失敗・許可拒否、モデルの障害でも手入力と固定教材で続けられ、未設定の機能を動くように見せない → `test/app.test.tsx`
+- 音声・テキストの操作は allowlist に限り、存在しない stepId は拒否、曖昧なら聞き返す → `test/commands.test.ts`
+
+マイクの許可を実際に拒否した状態での確認と、ネットワークを切った状態での実機確認はしていない（どちらもテストの模擬で確認）。
+
+## 教材
+
+| # | ID | 内容 | Lean |
+| --- | --- | --- | --- |
+| 1 | `intro-inter-subset` | 入口：A ∩ B ⊆ A（intro・exact・`.1`・example） | `lean/LeanProofLens/Lessons/Intro.lean` |
+| 2 | `de-morgan` | (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ を ext・所属の言い換え・両方向で。対の法則で排中律の使いどころ | `DeMorgan.lean` |
+| 3 | `open-inter` | 開集合 2 つの共通部分。`hs.inter ht`（ライブラリ）と公理 `isOpen_inter`、3 つなら 2 回 | `Topology.lean` |
+| 4 | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値は一方にだけ入る、隣のゾーンは交わらない | `SpeedZones.lean` |
+
+公理の検査の結果、`compl_union_eq` は `propext, Quot.sound` だけで `Classical.choice` を使わず、`compl_inter_eq` は `by_cases` のため `Classical.choice` を使う。画面の Lean 欄の下に、定理ごとの公理を出している。
+
+### 教材の追加方法
+
+1. `lean/LeanProofLens/Lessons/<名前>.lean` に定理を書き、各手の前の行に `-- @step <stepId>` を付ける。印から次の印まで（または宣言の終わりまで）が一手。一手が複数行・複数タクティクでもよい。`· -- @step …` のように箇条の印と同じ行にも書ける。すべてのタクティクがどれかの印に入っている必要がある。
+2. `lean/LeanProofLens.lean` に import を足し、`npm run lean:build`。
+3. `content/lessons/<教材 ID>/lesson.json` を書く（`src/core/types.ts` の `LessonContent`）。`parts[].decl` は定理の完全名（example なら `example@<行>`）。各 `steps[]` に stepId・TeX 断片 ID・図の領域 ID・何が変わったか／なぜ正当か／文法・固定ヒントを書く。図は `venn`（領域 `outside` `a` `b` `ab`）か `bars`（領域 `zone<i>` と `edge:<値>`）か `none`。
+4. `npm run lean:extract -- <教材 ID>` で `content/generated/<教材 ID>.proof.json` を作る。検証に失敗すると終了コード 1。
+5. `npm test`。教材と Lean の stepId の過不足、存在しない TeX 断片・図の領域があれば読み込みで止まる。
+
+TeX と図と日本語は人が書いたもので、形式検証はされていない。画面でも「Lean の出力」は前後の状態だけと区別している。
+
+## 構成（Web 版を前提にした層）
+
+```
+lean/                 Lean 4.30.0 + Mathlib v4.30.0（lake-manifest で commit まで固定）
+  Extract.lean        InfoTree を走査し、タクティクの範囲・前後のゴール・メッセージ・公理を raw JSON に出す
+src/core/             表示にも実行環境にも依存しない（Node の API・ink・react を import しない。テストで検査）
+  types.ts            教材・証明データの型
+  proofData.ts        raw → ProofData の変換と検証。Lean 側との境界（抽出方式や版を替えるときはここだけ）
+  lesson.ts           教材と証明データを stepId で結合・検査、行 ↔ 手の対応
+  state.ts            画面全体で共有する選択状態と会話（純粋な reducer）
+  commands.ts         音声・テキスト → allowlist のコマンド／質問／聞き返し
+  tutor.ts            チューターへの依頼の組み立て、返答の検査、固定ヒント
+  generated.ts        AI の Lean の例の事前検査と、教材への変換
+  tex.ts diagram.ts   端末向けの TeX→Unicode、図のモデル（Web では KaTeX と SVG に置き換える）
+src/node/             Node 専用：lake の実行、教材の読み込み、claude/codex の CLI、録音と文字起こし
+src/tui/              ink（React）の TUI
+src/server/           Web 用 API（127.0.0.1 のみ。画面はまだ無い）
+```
+
+Web 版にするときの方針：
+
+- ブラウザは `src/core` と `GET /api/lessons/:id` の教材データだけで、画面の同期・コマンド解釈・固定ヒントまで動かせる（Lean も AI も要らない）。
+- `POST /api/tutor` は教材 ID・stepId・質問だけを受け、依頼はサーバーが検証済みデータから組み立てる（ブラウザが送るゴールは信用しない）。API キーや CLI はサーバー側だけ。
+- AI の Lean の例の検証（`/api/verify`）は既定で無効。公開するなら、ネットワークを持たないコンテナなどの別サービスに分ける。いまの事前検査は禁止語の一覧で、サンドボックスの代わりにはならない。
+- 音声はブラウザの録音と、サーバー側の文字起こしに置き換える（`src/node/voice.ts` の役割）。
+
+## 参考にした OSS と採否
+
+| 対象 | 扱い |
+| --- | --- |
+| SubVerso（第一候補） | 未採用・未評価。まず Lean の `InfoTree` を直接読む自前の抽出器（`lean/Extract.lean`、約 110 行）で、範囲・前後の状態・公理が過不足なく取れたため。SubVerso に替える場合は `src/core/proofData.ts` の変換器を書き足し、UI は `ProofData` のまま |
+| Verso Blueprint | 「数式と Lean の対応を ID で結ぶ」考え方だけ参考。コードは使っていない |
+| ProofWidgets / lean4web | 使っていない（将来、図のウィジェットとライブエディタの候補） |
+| LeanTutor（論文）・Hydor | 「答えを言わずにヒント」「押して話す・文字起こしの確認」の考え方だけ参考 |
+| 使っている依存 | Mathlib（Apache-2.0）、ink・react・string-width（MIT） |
+
+## 未実装の範囲
+
+- 学習者が「提案の一手を試す」ための Lean の編集と再検証（いまは AI が出した例を検証して読むだけ）
+- 任意の Lean コードをサーバーで実行する Web 版、ライブエディタ（lean4web など）
+- Web の画面（KaTeX・SVG のベン図と棒グラフ）。API と core だけがある
+- マウスでの選択（TUI はキーボードのみ）
+- 常時録音・リアルタイムの音声会話（意図的に作っていない）。音声入力は macOS のみ
+- 統計の題材の平均・検定（データ構造は `bars` の図と同じ形で足せる）。度数の集計は TypeScript で、Lean では検証していない
+- 位相の題材の図はベン図の流用（円は直観の例で、証明ではないと表示）

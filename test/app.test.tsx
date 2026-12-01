@@ -176,3 +176,25 @@ describe("TUI", () => {
     app.unmount();
   });
 });
+
+describe("AI の例", () => {
+  it("Lean が受理した例を o で開き、一手ずつ読める", async () => {
+    const { p, calls } = deferredProvider();
+    const l = lessons()[0]!;
+    const genLesson = { ...l, content: { ...l.content, id: "generated-1", title: "AI の例：テスト" }, generated: true };
+    const app = mount({
+      providers: [p],
+      verifyGenerated: async () => ({ kind: "verified", lesson: genLesson }),
+    });
+    await app.type("例を見せて");
+    await app.type("\r");
+    calls[0]!.resolve({ answer: "例です", reading: null, reason: null, hint: null, refs: [], tex: [], lean: { code: "example : True := trivial", purpose: "p", stepNotes: [] }, suggest: null });
+    await tick(80);
+    expect(app.frame()).toContain("Lean が受理した");
+    await app.type("\t");
+    await app.type("o");
+    expect(app.frame()).toContain("AI の例：テスト");
+    expect(app.frame()).toContain("Lean が受理（AI の例）");
+    app.unmount();
+  });
+});
