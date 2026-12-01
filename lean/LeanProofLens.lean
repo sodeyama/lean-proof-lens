@@ -1,4 +1,11 @@
+import LeanProofLens.Lessons.Imp
+import LeanProofLens.Lessons.AndOr
 import LeanProofLens.Lessons.Intro
 import LeanProofLens.Lessons.DeMorgan
+import LeanProofLens.Lessons.Quant
+import LeanProofLens.Lessons.Rewrite
+import LeanProofLens.Lessons.EvenAdd
+import LeanProofLens.Lessons.InductionSum
+import LeanProofLens.Lessons.InjComp
 import LeanProofLens.Lessons.Topology
 import LeanProofLens.Lessons.SpeedZones
