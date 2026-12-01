@@ -2,18 +2,58 @@
 // マイク（またはファイル）の音声を文字にし、途中経過を JSON の行で標準出力に流す。
 // 音声は外部に送らない（端末内のモデルだけを使う。モデルが無ければ OS の仕組みで取得する）。
 //
-//   lpl-listen [--locale ja-JP] [--hint 和集合 --hint 補集合 …] [--file in.wav] [--check]
+//   lpl-listen [--locale ja-JP] [--hint 和集合 --hint 補集合 …] [--device 名前の一部] [--file in.wav] [--check] [--list-devices]
 //
 // 出力（1 行 1 JSON）
 //   {"type":"ready"}                         録音を始めた
 //   {"type":"partial","text":"…"}            まだ変わりうる途中の文字（直前の partial を置き換える）
 //   {"type":"final","text":"…"}              確定した文字（前の final に続けて足す）
 //   {"type":"level","db":-32.1}              入力の大きさ（おおよそ 0.1 秒ごと）
-//   {"type":"done"} / {"type":"error","message":"…"}
+//   {"type":"ready","device":"…"}            録音を始めた（使っているマイク）
+//   {"type":"done","maxDb":-31.2,"device":"…"} / {"type":"error","message":"…"}
 // 標準入力に改行か EOF が来たら、録音を止めて残りを確定させてから done を出して終わる。
 import AVFoundation
+import AudioToolbox
+import CoreAudio
 import Foundation
 import Speech
+
+// ---- 入力デバイス（CoreAudio）
+
+func deviceName(_ id: AudioDeviceID) -> String {
+  var addr = AudioObjectPropertyAddress(mSelector: kAudioObjectPropertyName, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+  var name: Unmanaged<CFString>?
+  var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+  guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &name) == noErr, let n = name else { return "?" }
+  return n.takeRetainedValue() as String
+}
+
+func inputChannels(_ id: AudioDeviceID) -> Int {
+  var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreamConfiguration, mScope: kAudioObjectPropertyScopeInput, mElement: kAudioObjectPropertyElementMain)
+  var size: UInt32 = 0
+  guard AudioObjectGetPropertyDataSize(id, &addr, 0, nil, &size) == noErr, size > 0 else { return 0 }
+  let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: 16)
+  defer { raw.deallocate() }
+  guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, raw) == noErr else { return 0 }
+  let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
+  return list.reduce(0) { $0 + Int($1.mNumberChannels) }
+}
+
+func inputDevices() -> [(id: AudioDeviceID, name: String)] {
+  var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+  var size: UInt32 = 0
+  guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size) == noErr else { return [] }
+  var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
+  guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &ids) == noErr else { return [] }
+  return ids.filter { inputChannels($0) > 0 }.map { ($0, deviceName($0)) }
+}
+
+func defaultInputDevice() -> AudioDeviceID? {
+  var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+  var id = AudioDeviceID(0)
+  var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+  return AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id) == noErr ? id : nil
+}
 
 func emit(_ obj: [String: Any]) {
   guard let data = try? JSONSerialization.data(withJSONObject: obj), var line = String(data: data, encoding: .utf8) else { return }
@@ -31,6 +71,8 @@ struct Args {
   var hints: [String] = []
   var file: String?
   var check = false
+  var device: String?
+  var listDevices = false
 }
 
 func parseArgs() -> Args {
@@ -42,6 +84,8 @@ func parseArgs() -> Args {
     case "--hint": if let h = it.next() { a.hints.append(h) }
     case "--file": a.file = it.next()
     case "--check": a.check = true
+    case "--device": a.device = it.next()
+    case "--list-devices": a.listDevices = true
     default: fail("知らない引数: \(x)")
     }
   }
@@ -82,10 +126,18 @@ func level(_ buffer: AVAudioPCMBuffer) -> Double {
   return rms > 0 ? Double(20 * log10(rms)) : -120
 }
 
+nonisolated(unsafe) var maxDb: Double = -120
+nonisolated(unsafe) var deviceUsed = ""
+
 @main
 struct Listen {
   static func main() async {
     let args = parseArgs()
+    if args.listDevices {
+      let def = defaultInputDevice()
+      for d in inputDevices() { emit(["type": "device", "name": d.name, "default": d.id == def]) }
+      return
+    }
     guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: args.locale)) else {
       fail("この Mac の音声認識は \(args.locale) に対応していません")
     }
@@ -152,13 +204,27 @@ struct Listen {
       // マイク：標準入力に改行か EOF が来るまで
       let engine = AVAudioEngine()
       let input = engine.inputNode
+      // マイクを名前で選ぶ（指定がなければ既定の入力）
+      var usedDevice = defaultInputDevice().map(deviceName) ?? "既定の入力"
+      if let want = args.device, !want.isEmpty {
+        guard let d = inputDevices().first(where: { $0.name.localizedCaseInsensitiveContains(want) }) else {
+          fail("「\(want)」を含む名前のマイクがありません（候補: \(inputDevices().map { $0.name }.joined(separator: "、"))）")
+        }
+        var id = d.id
+        guard let unit = input.audioUnit,
+              AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size)) == noErr
+        else { fail("マイク「\(d.name)」に切り替えられません") }
+        usedDevice = d.name
+      }
       let inFormat = input.outputFormat(forBus: 0)
       if inFormat.sampleRate == 0 { fail("マイクが使えません（許可がないか、入力デバイスがありません）") }
       var lastLevel = Date.distantPast
       input.installTap(onBus: 0, bufferSize: 2048, format: inFormat) { buf, _ in
+        let db = level(buf)
+        if db > maxDb { maxDb = db }
         if Date().timeIntervalSince(lastLevel) > 0.1 {
           lastLevel = Date()
-          emit(["type": "level", "db": (level(buf) * 10).rounded() / 10])
+          emit(["type": "level", "db": (db * 10).rounded() / 10])
         }
         if let c = conv.convert(buf) { cont.yield(AnalyzerInput(buffer: c)) }
       }
@@ -168,7 +234,8 @@ struct Listen {
       } catch {
         fail("録音を始められません（マイクの許可を確かめてください）: \(error.localizedDescription)")
       }
-      emit(["type": "ready"])
+      emit(["type": "ready", "device": usedDevice])
+      deviceUsed = usedDevice
       await Task.detached {
         _ = readLine(strippingNewline: true)
       }.value
@@ -182,6 +249,6 @@ struct Listen {
       emit(["type": "error", "message": "確定に失敗: \(error.localizedDescription)"])
     }
     await results.value
-    emit(["type": "done"])
+    emit(["type": "done", "maxDb": (maxDb * 10).rounded() / 10, "device": deviceUsed])
   }
 }
