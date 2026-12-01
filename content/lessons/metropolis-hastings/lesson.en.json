@@ -1,0 +1,147 @@
+{
+  "id": "metropolis-hastings",
+  "title": "Statistics: the Metropolis–Hastings algorithm (detailed balance)",
+  "order": 350,
+  "leanFile": "LeanProofLens/Lessons/Metropolis.lean",
+  "intro": "The Metropolis–Hastings algorithm draws samples from a posterior π in Bayesian statistics. Accepting a proposal y with probability α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y))) makes the flow x→y equal to the flow y→x (detailed balance). The key is that both flows equal the smaller of the two weights.",
+  "course": "3. Functions, topology, and statistics",
+  "learn": [
+    "Write the acceptance probability α with min, and distribute a product into the min",
+    "a · min(1, b/a) = min(a, b): the flow is the smaller of the two weights",
+    "Detailed balance π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x), and that α is a probability (0 < α ≤ 1)"
+  ],
+  "prerequisites": ["rewrite-calc"],
+  "minutes": 20,
+  "parts": [
+    {
+      "id": "lemma",
+      "decl": "LeanProofLens.Metropolis.mul_min_one_div",
+      "title": "The flow is the smaller weight",
+      "statement": {
+        "ja": "If a > 0, then a · min(1, b/a) = min(a, b).",
+        "tex": "a > 0 \\Rightarrow a \\cdot \\min\\!\\left(1, \\frac{b}{a}\\right) = \\min(a, b)"
+      },
+      "notes": ["a = π(x) q(x→y) is the weight of being at x and proposing y. Multiplying by the acceptance probability gives the actual flow from x to y."]
+    },
+    {
+      "id": "balance",
+      "decl": "LeanProofLens.Metropolis.detailed_balance",
+      "title": "Detailed balance",
+      "statement": {
+        "ja": "If π(x) q(x→y) and π(y) q(y→x) are positive, then π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x).",
+        "tex": "\\pi(x)\\,q(x \\to y)\\,\\alpha(x, y) = \\pi(y)\\,q(y \\to x)\\,\\alpha(y, x)"
+      },
+      "notes": [
+        "α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y))). Only the ratio of π is needed, so the normalizing constant can stay unknown, which is why it works for Bayesian posteriors.",
+        "Detailed balance makes π a stationary distribution (summing over x for each y sends π to π). This part is explained on paper and is not proved in Lean."
+      ]
+    },
+    {
+      "id": "prob",
+      "decl": "LeanProofLens.Metropolis.accept_prob_mem",
+      "title": "The acceptance probability is a probability",
+      "statement": {
+        "ja": "If a, b > 0, then 0 < min(1, b/a) ≤ 1.",
+        "tex": "0 < \\min\\!\\left(1, \\frac{b}{a}\\right) \\le 1"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    { "id": "mh.alpha", "tex": "\\alpha(x, y) = \\min\\!\\left(1, \\frac{\\pi(y)\\,q(y \\to x)}{\\pi(x)\\,q(x \\to y)}\\right)" },
+    { "id": "mh.distrib", "tex": "a \\cdot \\min(c, d) = \\min(a c, a d) \\quad (a \\ge 0)" },
+    { "id": "mh.cancel", "tex": "a \\cdot 1 = a, \\qquad a \\cdot \\frac{b}{a} = b \\quad (a \\ne 0)" },
+    { "id": "mh.flow", "tex": "\\min(a, b) = \\min(b, a)" }
+  ],
+  "diagram": { "kind": "none" },
+  "steps": [
+    {
+      "stepId": "mh.distrib",
+      "title": "Distribute the product into the min",
+      "text": "Since $a \\ge 0$, $a \\cdot \\min(1, b/a) = \\min(a \\cdot 1,\\ a \\cdot (b/a))$. Multiplying by a non-negative number keeps the order, so taking the smaller one first and then multiplying gives the same as multiplying first.",
+      "texIds": ["mh.distrib"],
+      "diagramRegions": [],
+      "changed": "The goal became min (a * 1) (a * (b / a)) = min a b.",
+      "why": "If a ≥ 0 then a · min(c, d) = min(a c, a d) (mul_min_of_nonneg).",
+      "syntax": "rw [mul_min_of_nonneg _ _ ha.le]. ha.le extracts 0 ≤ a from ha : 0 < a.",
+      "hints": ["Does multiplying by a non-negative number change which of two numbers is smaller?"]
+    },
+    {
+      "stepId": "mh.cancel",
+      "title": "Cancel to get min(a, b)",
+      "text": "$a \\cdot 1 = a$, and since $a \\neq 0$, $a \\cdot (b/a) = b$. The left side becomes $\\min(a, b)$, the same as the right side.",
+      "texIds": ["mh.cancel"],
+      "diagramRegions": [],
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "a · 1 = a (mul_one), and a · (b / a) = b when a ≠ 0 (mul_div_cancel₀).",
+      "syntax": "rw [mul_one, mul_div_cancel₀ b ha.ne']. ha.ne' extracts a ≠ 0 from 0 < a.",
+      "hints": ["What is a · (b / a)? What does it need about a?"]
+    },
+    {
+      "stepId": "mh.left",
+      "title": "Write the flow x→y as a min",
+      "text": "Applying the lemma with $a = \\pi(x) q(x \\to y)$ and $b = \\pi(y) q(y \\to x)$, the flow from x to y, $\\pi(x) q(x \\to y)\\,\\alpha(x, y)$, equals $\\min(\\pi(x) q(x \\to y),\\ \\pi(y) q(y \\to x))$.",
+      "texIds": ["mh.alpha"],
+      "diagramRegions": [],
+      "changed": "The left side became min (pix * qxy) (piy * qyx).",
+      "why": "The lemma mul_min_one_div, given the positivity h₁.",
+      "syntax": "rw [mul_min_one_div _ _ h₁]. Lean fills in each _ from the shape of the expression.",
+      "hints": ["In the left side, what are the lemma's a and b?"]
+    },
+    {
+      "stepId": "mh.right",
+      "title": "Write the flow y→x as a min too",
+      "text": "The same lemma in the other direction ($a = \\pi(y) q(y \\to x)$, $b = \\pi(x) q(x \\to y)$) gives the flow from y to x as $\\min(\\pi(y) q(y \\to x),\\ \\pi(x) q(x \\to y))$.",
+      "texIds": ["mh.alpha"],
+      "diagramRegions": [],
+      "changed": "The right side became min (piy * qyx) (pix * qxy).",
+      "why": "The same lemma, given the positivity h₂.",
+      "syntax": "rw [mul_min_one_div _ _ h₂].",
+      "hints": ["For the reverse flow, a and b swap."]
+    },
+    {
+      "stepId": "mh.comm",
+      "title": "The smaller one does not depend on the order",
+      "text": "The two sides are $\\min(a, b)$ and $\\min(b, a)$. Taking the smaller one does not depend on the order, so they are equal: the flows x→y and y→x balance.",
+      "texIds": ["mh.flow"],
+      "diagramRegions": [],
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "min a b = min b a (min_comm).",
+      "syntax": "exact min_comm _ _. The goal has exactly the shape of min_comm, so passing it closes the goal.",
+      "hints": ["Are min(a, b) and min(b, a) the same?"]
+    },
+    {
+      "stepId": "mh.split",
+      "title": "Split \"and\" into two",
+      "text": "We must show $0 < \\alpha$ and $\\alpha \\le 1$, one at a time.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal split into 0 < min 1 (b / a) and min 1 (b / a) ≤ 1.",
+      "why": "To prove an \"and\", prove both parts (constructor).",
+      "syntax": "constructor. Splits an ∧ goal into its left and right parts.",
+      "hints": ["How do you prove \"P and Q\"?"]
+    },
+    {
+      "stepId": "mh.pos",
+      "title": "The acceptance probability is positive",
+      "text": "$1 > 0$, and since $a, b > 0$, $b/a > 0$. Both are positive, so the smaller one is positive too.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The first goal was closed. The remaining goal is min 1 (b / a) ≤ 1.",
+      "why": "If c < d and c < e then c < min d e (lt_min). 1 > 0 (one_pos) and b / a > 0 (div_pos).",
+      "syntax": "exact lt_min one_pos (div_pos hb ha).",
+      "hints": ["If both arguments of min are positive, what about the min?"]
+    },
+    {
+      "stepId": "mh.le",
+      "title": "The acceptance probability is at most 1",
+      "text": "$\\min(1, b/a)$ is at most 1: the smaller one is never larger than either number.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "min a b ≤ a (min_le_left).",
+      "syntax": "exact min_le_left _ _.",
+      "hints": ["How does min(1, c) compare with 1?"]
+    }
+  ]
+}

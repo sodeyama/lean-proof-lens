@@ -1,0 +1,740 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Metropolis.lean",
+  "sourceHash": "2da2e380802ba86df26a1007321a76587795edecdee33c51c3df9d6d2157cc58",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# メトロポリス・ヘイスティングス法：受理確率と詳細釣り合い\n\n目標の分布を π、提案分布を q（x から y を提案する確率を q(x→y)）とする。\nメトロポリス・ヘイスティングス法では、x から y への提案を確率\n\n  α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y)))\n\nで受理する。このとき x から y へ移る流れ π(x) q(x→y) α(x, y) と、逆向きの流れが等しい（詳細釣り合い条件）。\n詳細釣り合いが成り立てば π は定常分布になる（ここでは Lean で示さず、紙で説明する）。\n\na = π(x) q(x→y)、b = π(y) q(y→x) と書くと、示すことは a · min(1, b/a) = b · min(1, a/b)。\nどちらも min(a, b) に等しい。\n-/\n\nnamespace LeanProofLens.Metropolis\n\n/-- 補題：a > 0 なら a · min(1, b/a) = min(a, b)（流れは、二つの重みの小さいほう） -/\ntheorem mul_min_one_div (a b : ℝ) (ha : 0 < a) : a * min 1 (b / a) = min a b := by\n  -- @step mh.distrib\n  rw [mul_min_of_nonneg _ _ ha.le]\n  -- @step mh.cancel\n  rw [mul_one, mul_div_cancel₀ b ha.ne']\n\n/-- 詳細釣り合い：π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x) -/\ntheorem detailed_balance (pix piy qxy qyx : ℝ) (h₁ : 0 < pix * qxy) (h₂ : 0 < piy * qyx) :\n    pix * qxy * min 1 (piy * qyx / (pix * qxy)) = piy * qyx * min 1 (pix * qxy / (piy * qyx)) := by\n  -- @step mh.left\n  rw [mul_min_one_div _ _ h₁]\n  -- @step mh.right\n  rw [mul_min_one_div _ _ h₂]\n  -- @step mh.comm\n  exact min_comm _ _\n\n/-- 受理確率は 0 より大きく 1 以下（確率として意味がある） -/\ntheorem accept_prob_mem (a b : ℝ) (ha : 0 < a) (hb : 0 < b) : 0 < min 1 (b / a) ∧ min 1 (b / a) ≤ 1 := by\n  -- @step mh.split\n  constructor\n  · -- @step mh.pos\n    exact lt_min one_pos (div_pos hb ha)\n  · -- @step mh.le\n    exact min_le_left _ _\n\nend LeanProofLens.Metropolis\n",
+  "steps": [
+    {
+      "stepId": "mh.distrib",
+      "decl": "LeanProofLens.Metropolis.mul_min_one_div",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 23
+        },
+        "end": {
+          "col": 34,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 23
+            },
+            "end": {
+              "col": 34,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            }
+          ],
+          "pp": "a b : ℝ\nha : 0 < a\n⊢ a * min 1 (b / a) = min a b",
+          "target": "a * min 1 (b / a) = min a b"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            }
+          ],
+          "pp": "a b : ℝ\nha : 0 < a\n⊢ min (a * 1) (a * (b / a)) = min a b",
+          "target": "min (a * 1) (a * (b / a)) = min a b"
+        }
+      ]
+    },
+    {
+      "stepId": "mh.cancel",
+      "decl": "LeanProofLens.Metropolis.mul_min_one_div",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 25
+        },
+        "end": {
+          "col": 40,
+          "line": 25
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 25
+            },
+            "end": {
+              "col": 40,
+              "line": 25
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            }
+          ],
+          "pp": "a b : ℝ\nha : 0 < a\n⊢ min (a * 1) (a * (b / a)) = min a b",
+          "target": "min (a * 1) (a * (b / a)) = min a b"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "mh.left",
+      "decl": "LeanProofLens.Metropolis.detailed_balance",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 31
+        },
+        "end": {
+          "col": 29,
+          "line": 31
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 31
+            },
+            "end": {
+              "col": 29,
+              "line": 31
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "pix",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "piy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qxy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qyx",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₁",
+              "type": "0 < pix * qxy"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₂",
+              "type": "0 < piy * qyx"
+            }
+          ],
+          "pp": "pix piy qxy qyx : ℝ\nh₁ : 0 < pix * qxy\nh₂ : 0 < piy * qyx\n⊢ pix * qxy * min 1 (piy * qyx / (pix * qxy)) = piy * qyx * min 1 (pix * qxy / (piy * qyx))",
+          "target": "pix * qxy * min 1 (piy * qyx / (pix * qxy)) = piy * qyx * min 1 (pix * qxy / (piy * qyx))"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "pix",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "piy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qxy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qyx",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₁",
+              "type": "0 < pix * qxy"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₂",
+              "type": "0 < piy * qyx"
+            }
+          ],
+          "pp": "pix piy qxy qyx : ℝ\nh₁ : 0 < pix * qxy\nh₂ : 0 < piy * qyx\n⊢ min (pix * qxy) (piy * qyx) = piy * qyx * min 1 (pix * qxy / (piy * qyx))",
+          "target": "min (pix * qxy) (piy * qyx) = piy * qyx * min 1 (pix * qxy / (piy * qyx))"
+        }
+      ]
+    },
+    {
+      "stepId": "mh.right",
+      "decl": "LeanProofLens.Metropolis.detailed_balance",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 33
+        },
+        "end": {
+          "col": 29,
+          "line": 33
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 33
+            },
+            "end": {
+              "col": 29,
+              "line": 33
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "pix",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "piy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qxy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qyx",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₁",
+              "type": "0 < pix * qxy"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₂",
+              "type": "0 < piy * qyx"
+            }
+          ],
+          "pp": "pix piy qxy qyx : ℝ\nh₁ : 0 < pix * qxy\nh₂ : 0 < piy * qyx\n⊢ min (pix * qxy) (piy * qyx) = piy * qyx * min 1 (pix * qxy / (piy * qyx))",
+          "target": "min (pix * qxy) (piy * qyx) = piy * qyx * min 1 (pix * qxy / (piy * qyx))"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "pix",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "piy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qxy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qyx",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₁",
+              "type": "0 < pix * qxy"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₂",
+              "type": "0 < piy * qyx"
+            }
+          ],
+          "pp": "pix piy qxy qyx : ℝ\nh₁ : 0 < pix * qxy\nh₂ : 0 < piy * qyx\n⊢ min (pix * qxy) (piy * qyx) = min (piy * qyx) (pix * qxy)",
+          "target": "min (pix * qxy) (piy * qyx) = min (piy * qyx) (pix * qxy)"
+        }
+      ]
+    },
+    {
+      "stepId": "mh.comm",
+      "decl": "LeanProofLens.Metropolis.detailed_balance",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 35
+        },
+        "end": {
+          "col": 20,
+          "line": 35
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 35
+            },
+            "end": {
+              "col": 20,
+              "line": 35
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "pix",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "piy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qxy",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "qyx",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₁",
+              "type": "0 < pix * qxy"
+            },
+            {
+              "inaccessible": false,
+              "name": "h₂",
+              "type": "0 < piy * qyx"
+            }
+          ],
+          "pp": "pix piy qxy qyx : ℝ\nh₁ : 0 < pix * qxy\nh₂ : 0 < piy * qyx\n⊢ min (pix * qxy) (piy * qyx) = min (piy * qyx) (pix * qxy)",
+          "target": "min (pix * qxy) (piy * qyx) = min (piy * qyx) (pix * qxy)"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "mh.split",
+      "decl": "LeanProofLens.Metropolis.accept_prob_mem",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 40
+        },
+        "end": {
+          "col": 13,
+          "line": 40
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.constructor",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 40
+            },
+            "end": {
+              "col": 13,
+              "line": 40
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            },
+            {
+              "inaccessible": false,
+              "name": "hb",
+              "type": "0 < b"
+            }
+          ],
+          "pp": "a b : ℝ\nha : 0 < a\nhb : 0 < b\n⊢ 0 < min 1 (b / a) ∧ min 1 (b / a) ≤ 1",
+          "target": "0 < min 1 (b / a) ∧ min 1 (b / a) ≤ 1"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            },
+            {
+              "inaccessible": false,
+              "name": "hb",
+              "type": "0 < b"
+            }
+          ],
+          "pp": "case left\na b : ℝ\nha : 0 < a\nhb : 0 < b\n⊢ 0 < min 1 (b / a)",
+          "target": "0 < min 1 (b / a)"
+        },
+        {
+          "case": "right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            },
+            {
+              "inaccessible": false,
+              "name": "hb",
+              "type": "0 < b"
+            }
+          ],
+          "pp": "case right\na b : ℝ\nha : 0 < a\nhb : 0 < b\n⊢ min 1 (b / a) ≤ 1",
+          "target": "min 1 (b / a) ≤ 1"
+        }
+      ]
+    },
+    {
+      "stepId": "mh.pos",
+      "decl": "LeanProofLens.Metropolis.accept_prob_mem",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 42
+        },
+        "end": {
+          "col": 40,
+          "line": 42
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 42
+            },
+            "end": {
+              "col": 40,
+              "line": 42
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            },
+            {
+              "inaccessible": false,
+              "name": "hb",
+              "type": "0 < b"
+            }
+          ],
+          "pp": "case left\na b : ℝ\nha : 0 < a\nhb : 0 < b\n⊢ 0 < min 1 (b / a)",
+          "target": "0 < min 1 (b / a)"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "mh.le",
+      "decl": "LeanProofLens.Metropolis.accept_prob_mem",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 44
+        },
+        "end": {
+          "col": 25,
+          "line": 44
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 44
+            },
+            "end": {
+              "col": 25,
+              "line": 44
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ha",
+              "type": "0 < a"
+            },
+            {
+              "inaccessible": false,
+              "name": "hb",
+              "type": "0 < b"
+            }
+          ],
+          "pp": "case right\na b : ℝ\nha : 0 < a\nhb : 0 < b\n⊢ min 1 (b / a) ≤ 1",
+          "target": "min 1 (b / a) ≤ 1"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Metropolis.detailed_balance",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 27
+        },
+        "end": {
+          "col": 20,
+          "line": 35
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Metropolis.mul_min_one_div",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 20
+        },
+        "end": {
+          "col": 40,
+          "line": 25
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Metropolis.accept_prob_mem",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 37
+        },
+        "end": {
+          "col": 25,
+          "line": 44
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Metropolis.detailed_balance": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.Metropolis.mul_min_one_div": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.Metropolis.accept_prob_mem": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}
