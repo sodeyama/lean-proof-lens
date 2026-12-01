@@ -4,11 +4,12 @@
  */
 import { diagramRegionIds } from "../core/lesson.ts";
 import { vennGrid, zoneCounts } from "../core/diagram.ts";
-import type { ChatEntry, ViewState } from "../core/state.ts";
+import { tourReply, type ChatEntry, type ViewState } from "../core/state.ts";
+import type { TourStep } from "../core/tour.ts";
 import { splitInlineMath, texToUnicode } from "../core/tex.ts";
 import type { TutorProviderInfo } from "../core/tutor.ts";
 import type { Goal, JoinedStep, Lesson, VennRegion } from "../core/types.ts";
-import { plain, wrap, wrapSegs, type Line, type Seg } from "./lines.tsx";
+import { clipLine, plain, wrap, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { displayMathLines, inlineMathSeg } from "./math.ts";
 import stringWidth from "string-width";
 
@@ -253,6 +254,90 @@ export function leanLines(lesson: Lesson, state: ViewState, width: number, heigh
 }
 
 // ---------------------------------------------------------------------------
+// 解説の道のり（真ん中のペインを段ごとに切り替える）
+
+/** 練習で書いている行（ツアーが学習者のコードを指すとき） */
+export interface TourPracticeSource {
+  lines: string[];
+  label: string;
+}
+
+/** 光らせる行。部分の指定があれば、そこだけ強く（反転）、残りは弱く光らせる */
+function focusSegs(text: string, part?: string): Seg[] {
+  const i = part ? text.indexOf(part) : -1;
+  if (!part || i < 0) return [{ text: text || " ", color: "black", bg: C.hl, bold: true }];
+  return [
+    { text: text.slice(0, i), color: C.hl },
+    { text: part, color: "black", bg: C.hl, bold: true },
+    { text: text.slice(i + part.length), color: C.hl },
+  ];
+}
+
+export function tourLines(lesson: Lesson, state: ViewState, width: number, height: number, practice?: TourPracticeSource): Line[] | null {
+  const e = tourReply(state);
+  const tour = e?.reply?.tour;
+  if (!state.tour || !e || !tour) return null;
+  const idx = Math.min(state.tour.index, tour.steps.length - 1);
+  const cur: TourStep = tour.steps[idx]!;
+  const who = e.isAI ? `AI（${e.source}）の説明` : "固定の説明（AI ではない）";
+  const lines: Line[] = [];
+  lines.push([
+    { text: `─ 解説 ${idx + 1}/${tour.steps.length}：`, bold: true, color: C.accent },
+    { text: cur.title, bold: true, color: C.hl },
+    { text: ` ─ ${who}`, dim: true },
+  ]);
+  // 進み具合
+  lines.push([
+    { text: "  " },
+    ...tour.steps.map((s, i): Seg => ({ text: i === idx ? `● ${s.title} ` : i < idx ? "✓ " : "○ ", color: i === idx ? C.hl : i < idx ? "green" : C.dim, bold: i === idx })),
+  ]);
+  lines.push([]);
+
+  // 説明（光らせた場所のすぐ下に出す）
+  const note: Line[] = [];
+  note.push(...wrapSegs([{ text: "┃ ", color: C.hl, bold: true }, ...inline(cur.explain, width - 4)], width, "┃ ").map((l) => l.map((sg, i) => (i === 0 && sg.text === "┃ " ? { ...sg, color: C.hl, bold: true } : sg))));
+  if (cur.tex) note.push(...displayMath(cur.tex, state, width).map((l): Line => [{ text: "┃", color: C.hl, bold: true }, ...l]));
+
+  const f = cur.focus;
+  if (f.kind === "lines") {
+    const src = tour.target === "practice" && practice ? practice.lines : lesson.proof.source.split("\n");
+    const label = tour.target === "practice" && practice ? practice.label : `Lean（${lesson.content.leanFile.split("/").pop()}）`;
+    lines.push(plain(`  ${label}`, { dim: true }));
+    const room = Math.max(4, height - lines.length - note.length - 4);
+    const span = f.end - f.start + 1;
+    const before = Math.max(1, Math.min(4, Math.floor((room - span) / 2)));
+    const top = Math.max(1, f.start - before);
+    const shownEnd = Math.min(src.length, Math.max(f.end, top + room - 1));
+    for (let ln = top; ln <= shownEnd; ln++) {
+      const raw = src[ln - 1] ?? "";
+      const text = /--\s*@step/.test(raw) ? raw.replace(/--\s*@step\s+(\S+)/, "-- ($1)") : raw;
+      const on = f.start <= ln && ln <= f.end;
+      const segs: Seg[] = [
+        { text: on ? "▶" : " ", color: C.hl, bold: true },
+        { text: `${String(ln).padStart(3)} `, dim: !on },
+        ...(on ? focusSegs(text, f.text) : [{ text, dim: true }]),
+      ];
+      // 光らせる行は切らずに折り返す（指した部分が行末にあっても見えるように）
+      if (on) lines.push(...wrapSegs(segs, width, "     "));
+      else lines.push(clipLine(segs, width));
+      if (ln === f.end) lines.push(...note);
+    }
+  } else if (f.kind === "goals") {
+    const step = lesson.steps[state.stepIndex]!;
+    const goals = f.which === "before" ? step.proof.goalsBefore : step.proof.goalsAfter;
+    lines.push(heading(`${f.which === "before" ? "前" : "後"}の状態（Lean の出力）`, width));
+    lines.push(...goalLines(goals, width, f.which === "before" ? "ゴールなし" : "この枝のゴールは閉じた"));
+    lines.push([]);
+    lines.push(...note);
+  } else {
+    lines.push(...note);
+  }
+  lines.push([]);
+  lines.push(plain(idx < tour.steps.length - 1 ? "→ / Enter 次の段へ · ← 前の段 · Esc 解説を閉じる" : "← 前の段 · Esc 解説を閉じる（r でもう一度開く）", { dim: true }));
+  return lines;
+}
+
+// ---------------------------------------------------------------------------
 // チューター
 
 export interface TutorView {
@@ -285,6 +370,10 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
     if (r.reason) lines.push(...wrapSegs([{ text: "理由 ", bold: true, color: C.accent }, ...inline(r.reason, width)], width, "  "));
     if (r.hint) lines.push(...wrapSegs([{ text: "ヒント ", bold: true, color: C.accent }, ...inline(r.hint, width)], width, "  "));
     for (const t of r.tex) lines.push(...displayMath(t, state, width));
+    if (r.tour) {
+      const open = state.tour?.requestId === e.requestId;
+      lines.push(...wrapSegs([{ text: open ? "  ▶ 真ん中で解説中：" : "  解説（r で開く）：", color: C.accent, bold: true }, { text: r.tour.steps.map((s, i) => `${open && i === state.tour!.index ? "●" : `${i + 1}.`}${s.title}`).join("  ") }], width, "    "));
+    }
     if (r.refs.length) lines.push(plain(`  出典の手: ${r.refs.join(", ")}`, { dim: true }));
     if (r.suggest?.name === "go_to_step") lines.push(plain(`  提案: ${r.suggest.stepId} へ移動（閲覧モードで g）`, { color: C.accent }));
     if (r.lean) {

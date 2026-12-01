@@ -309,3 +309,49 @@ describe("自分で書く", () => {
     app.unmount();
   });
 });
+
+describe("解説の道のり（真ん中のペインが段ごとに切り替わる）", () => {
+  it("e で説明を頼むと、真ん中が段ごとの解説になり、→ で次の段（前の状態）へ、Esc で Lean に戻る", async () => {
+    const app = mount();
+    await app.type("\x1b");
+    await app.type("e");
+    await tick(100);
+    expect(app.frame()).toContain("解説 1/");
+    expect(app.frame()).toContain("紙の証明では");
+    expect(app.frame()).toMatch(/▶\s+21 /); // この一手の行が光る
+    expect(app.frame()).toContain("真ん中で解説中");
+    await app.type("\x1b[C"); // →
+    expect(app.frame()).toContain("解説 2/");
+    expect(app.frame()).toContain("前の状態（Lean の出力）");
+    await app.type("\x1b");
+    expect(app.frame()).not.toContain("解説 2/");
+    expect(app.frame()).toContain("Lean（DeMorgan.lean）");
+    await app.type("r");
+    expect(app.frame()).toContain("解説 1/");
+    app.unmount();
+  });
+
+  it("端の案内は会話に積もらず、下の行に短く出る", async () => {
+    const app = mount();
+    await app.type("\x10"); // Ctrl+P（最初の手でさらに前へ）
+    await app.type("\x10");
+    const f = app.frame();
+    expect(f.match(/これが最初の一手です/g)?.length).toBe(1);
+    app.unmount();
+  });
+
+  it("AI の返答の行番号は範囲を検査してから使う", async () => {
+    const { p, calls } = deferredProvider();
+    const app = mount({ providers: [p] });
+    await app.type("theorem の書き方を教えて");
+    await app.type("\r");
+    calls[0]!.resolve({
+      answer: "要約", reading: null, reason: null, hint: null, refs: [], tex: [], lean: null, suggest: null,
+      tour: { target: "lesson", steps: [{ title: "主張の行", explain: "名前と引数と主張", focus: { kind: "lines", start: 19, end: 19 }, tex: "(A \\cup B)^c" }] },
+    });
+    await tick(100);
+    expect(app.frame()).toContain("解説 1/1");
+    expect(app.frame()).toMatch(/▶\s+19 theorem compl_union_eq/);
+    app.unmount();
+  });
+});

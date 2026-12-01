@@ -234,9 +234,15 @@ export class PushToTalk {
 
 let speaking: ChildProcess | null = null;
 
-export function speak(text: string): void {
+/** 読み上げる。読み終えたら onDone（途中で止めたときは呼ばない） */
+export function speak(text: string, onDone?: () => void): void {
   speaking?.kill();
-  speaking = spawn("say", ["-v", process.env.LPL_SAY_VOICE ?? "Kyoko", text], { stdio: "ignore" });
+  const proc = spawn("say", ["-v", process.env.LPL_SAY_VOICE ?? "Kyoko", text], { stdio: "ignore" });
+  speaking = proc;
+  proc.on("close", (code, signal) => {
+    if (speaking === proc) speaking = null;
+    if (code === 0 && !signal) onDone?.();
+  });
 }
 
 export function stopSpeaking(): void {
