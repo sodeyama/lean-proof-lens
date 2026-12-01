@@ -225,7 +225,7 @@ describe("TUI", () => {
     const f = app.frame();
     expect(f).toContain("一手 1/19");
     expect(f).toContain("チューター");
-    expect(f).toContain("前 → 後（Lean の出力）");
+    expect(f).toContain("示すことがどう変わったか");
     app.unmount();
   });
 });
@@ -340,7 +340,7 @@ describe("解説の道のり（真ん中のペインが段ごとに切り替わ�
     expect(app.frame()).toContain("前の状態（Lean の出力）");
     await app.type("\x1b");
     expect(app.frame()).not.toContain("解説 2/");
-    expect(app.frame()).toContain("前 → 後（Lean の出力）");
+    expect(app.frame()).toContain("示すことがどう変わったか");
     app.unmount();
   });
 

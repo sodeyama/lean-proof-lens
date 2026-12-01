@@ -5,6 +5,7 @@
  */
 import { diffGoals, type GoalView } from "../core/goalDiff.ts";
 import { glossForCode, isMarkerOrCommentLine, tokenizeLean, type TokenKind } from "../core/leanGloss.ts";
+import { isAutoName, readHyp, readTarget } from "../core/leanReading.ts";
 import type { ViewState } from "../core/state.ts";
 import type { Lesson } from "../core/types.ts";
 import stringWidth from "string-width";
@@ -25,6 +26,7 @@ function goalView(views: GoalView[], width: number, side: "before" | "after", em
       if (shared.has(`${h.hyp.name}:${h.hyp.type}`)) continue;
       const isNew = h.mark === "new";
       out.push(...wrapSegs([{ text: isNew ? "+ " : "  ", color: "green", bold: true }, { text: h.hyp.name, bold: true, dim: h.hyp.inaccessible, color: isNew ? "green" : undefined }, { text: " : " }, { text: h.hyp.type, color: isNew ? "green" : undefined }], width, "      "));
+      out.push(...wrapSegs([{ text: "    （", dim: true }, { text: readHyp(h.hyp.name, h.hyp.type), dim: true }, { text: isNew ? "。この一手で使えるようになった）" : "）", dim: true }], width, "     "));
     }
     const target: Seg =
       side === "before" && v.mark === "gone"
@@ -33,6 +35,8 @@ function goalView(views: GoalView[], width: number, side: "before" | "after", em
           ? { text: v.goal.target, color: "green", bold: true }
           : { text: v.goal.target, bold: true };
     out.push(...wrapSegs([{ text: "  ⊢ ", color: C.hl, bold: true }, target], width, "    "));
+    out.push(...wrapSegs([{ text: "    読み：", color: C.accent }, { text: readTarget(v.goal.target), bold: side === "after" && v.mark === "new" }], width, "          "));
+    if (/x_\d|✝/.test(v.goal.target)) out.push(plain("    （x_1 などは Lean が自動で付けた名前）", { dim: true }));
   });
   return out;
 }
@@ -218,7 +222,8 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   lines.push([]);
 
   // 前後の状態の差分
-  lines.push([...box("前 → 後（Lean の出力）", Math.min(width, 30)), { text: `  ${diff.summary}`, color: C.hl, bold: true }]);
+  lines.push([...box("この一手で、示すことがどう変わったか（Lean の出力）", Math.min(width, 56)), { text: `  ${diff.summary}`, color: C.hl, bold: true }]);
+  lines.push(...wrapSegs([{ text: "  ⊢ の右が「いま示すこと（ゴール）」、その上に並ぶ「名前 : 内容」が「使ってよい仮定」。赤の取り消し線はこの一手で消えた（示し終えた・言い換えた）もの、緑は新しく出たもの。", dim: true }], width, "  "));
   const last = lesson.steps.filter((s) => s.proof.decl === step.proof.decl).at(-1);
   const closed = last?.stepId === step.stepId ? "証明が完了した" : "この枝は閉じた";
   // 前の最初のゴールの仮定のうち、後のどのゴールにも同じものがあるものは「共通の仮定」として一度だけ出す
@@ -227,18 +232,19 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   const sharedHyps = firstBefore.filter((h) => diff.after.length > 0 && diff.after.every((a) => a.goal.hyps.some((x) => key(x) === key(h))));
   const shared = new Set(sharedHyps.map(key));
   if (sharedHyps.length > 0) {
-    const segs: Seg[] = [{ text: "  仮定  ", dim: true }];
-    sharedHyps.forEach((h, i) => segs.push({ text: `${i ? "  ·  " : ""}${h.name} : ${h.type}`, dim: h.inaccessible }));
-    lines.push(...wrapSegs(segs, width, "        "));
+    lines.push(plain("  使ってよい仮定（この一手の前後で同じ）", { bold: true, color: C.accent }));
+    for (const h of sharedHyps) {
+      lines.push(...wrapSegs([{ text: "    " }, { text: h.name, bold: true, dim: isAutoName(h.name) }, { text: " : " }, { text: h.type }, { text: `   ${readHyp(h.name, h.type)}`, dim: true }], width, "        "));
+    }
   }
   if (width >= 80) {
     const colW = Math.floor((width - 3) / 2);
-    const left = [plain("  前", { dim: true }), ...goalView(diff.before, colW, "before", "ゴールなし", shared)];
-    const right = [plain("  後", { dim: true }), ...goalView(diff.after, colW, "after", closed, shared)];
+    const left = [plain("  この一手の前に示すこと", { bold: true, color: C.accent }), ...goalView(diff.before, colW, "before", "ゴールなし", shared)];
+    const right = [plain("  この一手の後に示すこと", { bold: true, color: C.accent }), ...goalView(diff.after, colW, "after", closed, shared)];
     lines.push(...sideBySide(left, right, colW, 3));
   } else {
-    lines.push(plain("  前", { dim: true }), ...goalView(diff.before, width, "before", "ゴールなし", shared));
-    lines.push(plain("  後", { dim: true }), ...goalView(diff.after, width, "after", closed, shared));
+    lines.push(plain("  この一手の前に示すこと", { bold: true, color: C.accent }), ...goalView(diff.before, width, "before", "ゴールなし", shared));
+    lines.push(plain("  この一手の後に示すこと", { bold: true, color: C.accent }), ...goalView(diff.after, width, "after", closed, shared));
   }
 
   // 何が変わったか・なぜ（短く）
