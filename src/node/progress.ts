@@ -20,10 +20,24 @@ export function progressFile(): string {
   return join(process.env.LPL_DATA_DIR ?? join(homedir(), ".local/share/lean-proof-lens"), "progress.json");
 }
 
+/** まとめた教材：新しい id ← 古い id。古い記録は新しい教材へ引き継ぐ（手の id は同じまま） */
+export const MERGED_LESSONS: Record<string, string[]> = { "linear-map": ["linear-zero", "linear-ker-add"] };
+
+/** 古い教材の記録を、まとめた先の教材へ引き継ぐ（まとめた先にまだ記録が無いときだけ） */
+export function migrateProgress(data: ProgressMap): ProgressMap {
+  for (const [to, from] of Object.entries(MERGED_LESSONS)) {
+    const olds = from.map((id) => data[id]).filter((e): e is LessonProgress => !!e);
+    if (data[to] || olds.length === 0) continue;
+    const latest = [...olds].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]!;
+    data[to] = { visited: [...new Set(olds.flatMap((e) => e.visited))], checks: olds.reduce((n, e) => n + e.checks, 0), lastStepId: latest.lastStepId, updatedAt: latest.updatedAt };
+  }
+  return data;
+}
+
 export function createProgressStore(file = progressFile()) {
   let data: ProgressMap = {};
   try {
-    if (existsSync(file)) data = JSON.parse(readFileSync(file, "utf8")) as ProgressMap;
+    if (existsSync(file)) data = migrateProgress(JSON.parse(readFileSync(file, "utf8")) as ProgressMap);
   } catch {
     data = {};
   }
