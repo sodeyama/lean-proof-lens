@@ -16,7 +16,7 @@ import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
-import { detectVoice, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
+import { detectVoice, ensureListenBinary, LiveListener, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
 import { App } from "./App.tsx";
 import { setMathImager } from "./math.ts";
 
@@ -51,8 +51,12 @@ const math = detectMathImages();
 setMathImager(math.imager);
 math.imager?.prepare(lessons.flatMap((l) => collectLessonMath(l.content)));
 
+// 端末内音声認識の補助コマンドが無ければ、初回だけビルドする（swiftc があるとき）
+const listenBuild = await ensureListenBinary();
+if (listenBuild.message) notes.push(listenBuild.message);
 const voiceSupport = detectVoice();
 const ptt = new PushToTalk();
+const live = new LiveListener();
 
 const arg = process.argv[2];
 const byNumber = Number(arg);
@@ -81,12 +85,14 @@ const instance = render(
       initialProviderId,
       voice: {
         supported: voiceSupport.input,
-        description: voiceSupport.input ? `Ctrl+R で押して話す（${voiceSupport.inputReason}）` : voiceSupport.inputReason,
-        start: () => ptt.start(),
-        stop: () => ptt.stop(),
-        cancel: () => ptt.cancel(),
+        description: voiceSupport.input ? `Ctrl+R で話す（${voiceSupport.inputReason}）` : voiceSupport.inputReason,
+        live: voiceSupport.live,
+        start: (onUpdate, hints) => (voiceSupport.live ? live.start(onUpdate ?? (() => {}), hints) : ptt.start()),
+        stop: () => (voiceSupport.live ? live.stop() : ptt.stop()),
+        cancel: () => (voiceSupport.live ? live.cancel() : ptt.cancel()),
       },
       speak: voiceSupport.output ? speak : undefined,
+      stopSpeaking,
       verifyGenerated: async (gen, meta) => {
         const res = await verifyGeneratedLean(gen, meta);
         if (res.kind !== "rejected" && res.lesson) {
@@ -101,4 +107,5 @@ const instance = render(
 
 await instance.waitUntilExit();
 ptt.cancel();
+live.cancel();
 stopSpeaking();

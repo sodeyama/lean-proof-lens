@@ -121,18 +121,37 @@ describe("TUI", () => {
     app.unmount();
   });
 
-  it("押して話す：文字起こしを入力欄に出し、確かめてから送る", async () => {
-    let started = false;
-    const app = mount({ voice: { supported: true, description: "Ctrl+R で押して話す", start() { started = true; }, stop: async () => "次の一手", cancel() {} } });
+  it("話している途中の文字が入力欄に出て、止めると操作（次の一手）はすぐ実行する", async () => {
+    let push: ((u: { text: string; level?: number }) => void) | undefined;
+    let hints: string[] = [];
+    const app = mount({
+      voice: {
+        supported: true, live: true, description: "Ctrl+R で話す",
+        start(onUpdate, h) { push = onUpdate; hints = h ?? []; },
+        stop: async () => "次の一手", cancel() {},
+      },
+    });
     await app.type("\x12");
-    expect(started).toBe(true);
-    expect(app.frame()).toContain("録音中");
+    expect(app.frame()).toContain("聞いています");
+    expect(hints).toContain("和集合");
+    push!({ text: "次の", level: -20 });
+    await tick(50);
+    expect(app.frame()).toContain("次の");
+    expect(app.frame()).toContain("▇");
     await app.type("\x12");
     await tick(150);
-    expect(app.frame()).toContain("文字起こし: 「次の一手」");
-    expect(app.frame()).toContain("一手 1/19"); // まだ動かない
-    await app.type("\r");
+    expect(app.frame()).toContain("音声: 「次の一手」");
     expect(app.frame()).toContain("一手 2/19");
+    app.unmount();
+  });
+
+  it("音声の質問は外部に送る前に入力欄で確かめ、Enter で送る", async () => {
+    const app = mount({ voice: { supported: true, description: "Ctrl+R", start() {}, stop: async () => "ここは何を証明しているの", cancel() {} } }, 130);
+    await app.type("\x12");
+    await app.type("\x12");
+    await tick(150);
+    expect(app.frame()).toContain("確かめて Enter");
+    expect(app.frame()).toContain("一手 1/19");
     app.unmount();
   });
 

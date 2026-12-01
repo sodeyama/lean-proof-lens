@@ -1,6 +1,7 @@
 import { Box, Text, useApp, useInput, useStdout } from "ink";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { parseInput, type Parsed } from "../core/commands.ts";
+import { speechHints, speechText } from "../core/speech.ts";
 import { initialState, reduce, type Action, type ViewState } from "../core/state.ts";
 import { buildTutorRequest, fixedHintReply, type TutorMode, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
@@ -11,7 +12,9 @@ import { headerLines, helpLines, leanLines, textbookLines, tutorLines } from "./
 export interface VoiceService {
   supported: boolean;
   description: string;
-  start(): void;
+  /** 話している途中の文字が onUpdate で届く（端末内音声認識のとき） */
+  live?: boolean;
+  start(onUpdate?: (u: { text: string; level?: number }) => void, hints?: string[]): void;
   stop(): Promise<string>;
   cancel(): void;
 }
@@ -21,6 +24,7 @@ export interface Services {
   initialProviderId?: string;
   voice?: VoiceService;
   speak?: (text: string) => void;
+  stopSpeaking?: () => void;
   verifyGenerated?: (gen: NonNullable<import("../core/tutor.ts").TutorReply["lean"]>, meta: { title: string; question: string }) => Promise<VerifyResult>;
   newRequestId?: () => string;
 }
@@ -38,6 +42,13 @@ type Focus = "input" | "browse";
 type Tab = "text" | "lean" | "tutor";
 
 let reqCounter = 0;
+
+/** 入力の大きさを 5 段の棒にする */
+function levelBar(db: number | undefined): string {
+  if (db === undefined) return "▁▁▁▁▁";
+  const n = Math.max(0, Math.min(5, Math.round((db + 60) / 8)));
+  return "▇".repeat(n) + "▁".repeat(5 - n);
+}
 
 export function App({ lessons: baseLessons, services, initialLesson = 0, size, startupMessages = [] }: AppProps) {
   const { exit } = useApp();
@@ -62,6 +73,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [providerId, setProviderId] = useState(services.initialProviderId ?? services.providers[0]?.id ?? "fixed");
   const [speakOn, setSpeakOn] = useState(false);
   const [recording, setRecording] = useState<"idle" | "recording" | "transcribing">("idle");
+  const [liveText, setLiveText] = useState("");
+  const [level, setLevel] = useState<number | undefined>(undefined);
   const [showHelp, setShowHelp] = useState(false);
   const [dims, setDims] = useState({ columns: size?.columns ?? stdout.columns ?? 120, rows: size?.rows ?? stdout.rows ?? 40 });
   const hintCount = useRef(0);
@@ -96,7 +109,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       p.ask(req)
         .then((reply) => {
           dispatch({ type: "tutor_reply", requestId, lessonId: l.content.id, stepId: st.stepId, reply, source: p.id, isAI: p.isAI });
-          if (speakOn && services.speak) services.speak([reply.answer, reply.hint].filter(Boolean).join("。"));
+          if (speakOn && services.speak) services.speak(speechText([reply.answer, reply.hint].filter(Boolean).join("。")));
           if (reply.lean && services.verifyGenerated) {
             dispatch({ type: "generated_status", requestId, status: { state: "checking" } });
             services
@@ -188,6 +201,15 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     [ask, services, system],
   );
 
+  // 読み上げ ON のときは、手を移るたびに題名と説明を読む
+  const lessonForSpeech = lessons[state.lessonIndex];
+  const stepForSpeech = lessonForSpeech?.steps[state.stepIndex];
+  useEffect(() => {
+    if (!speakOn || !services.speak || !stepForSpeech) return;
+    services.speak(speechText(`${stepForSpeech.index + 1}。${stepForSpeech.content.title}。${stepForSpeech.content.text}`));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speakOn, stepForSpeech?.stepId, state.lessonIndex]);
+
   const toggleSpeak = () => {
     if (!services.speak) {
       system("読み上げは未設定です（macOS の say が見つからない）。");
@@ -210,7 +232,18 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     }
     if (recording === "idle") {
       try {
-        v.start();
+        // 読み上げをマイクが拾わないように止める
+        services.stopSpeaking?.();
+        setLiveText("");
+        setLevel(undefined);
+        const cur = lessonsRef.current[stateRef.current.lessonIndex];
+        v.start(
+          (u) => {
+            setLiveText(u.text);
+            if (u.level !== undefined) setLevel(u.level);
+          },
+          speechHints(cur?.content),
+        );
         setRecording("recording");
       } catch (e) {
         system(`録音を始められませんでした: ${(e as Error).message}`);
@@ -221,12 +254,23 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       setRecording("transcribing");
       v.stop()
         .then((text) => {
-          setInput(text);
+          const parsed = parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!);
+          // 画面の操作（次の一手・戻る・図など）はすぐ実行する。質問は外部に送るので、確かめてから Enter
+          if (parsed.kind === "command" || parsed.kind === "clarify") {
+            system(`音声: 「${text}」`);
+            handleParsed(parsed);
+            return;
+          }
+          setInput((prev) => (prev ? `${prev} ${text}` : text));
           setFocus("input");
-          system(`文字起こし: 「${text}」　内容を確かめて Enter で送ってください（直してもよい）。`);
+          system(`音声: 「${text}」　確かめて Enter で送ってください（直してもよい）。`);
         })
         .catch((e: Error) => system(`${e.message}　テキストで続けられます。`))
-        .finally(() => setRecording("idle"));
+        .finally(() => {
+          setRecording("idle");
+          setLiveText("");
+          setLevel(undefined);
+        });
     }
   };
 
@@ -390,7 +434,13 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         <Text color={focus === "input" ? "cyan" : "gray"} bold>
           {modeLabel} ›{" "}
         </Text>
-        {input ? (
+        {recording !== "idle" ? (
+          <Text>
+            <Text color="red" bold>{recording === "recording" ? `● ${levelBar(level)} ` : "… "}</Text>
+            {input ? `${input} ` : ""}
+            <Text color="yellow">{liveText || (recording === "recording" ? "（聞いています…話し終えたら Ctrl+R）" : "（文字にしています…）")}</Text>
+          </Text>
+        ) : input ? (
           <Text>
             {input}
             {focus === "input" ? <Text inverse> </Text> : null}

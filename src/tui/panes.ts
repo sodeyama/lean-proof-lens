@@ -319,8 +319,8 @@ export function tutorLines(lesson: Lesson, state: ViewState, view: TutorView, wi
     body.push([]);
   }
   if (state.pending) body.push(plain(`… ${state.pending.stepId} について問い合わせ中`, { color: C.hl }));
-  if (view.recording === "recording") body.push(plain("● 録音中（もう一度押すと止めて文字起こし）", { color: "red", bold: true }));
-  if (view.recording === "transcribing") body.push(plain("… 文字起こし中（手元の whisper）", { color: C.hl }));
+  if (view.recording === "recording") body.push(plain("● 聞いています（話し終えたら Ctrl+R。操作はすぐ実行、質問は Enter で送る）", { color: "red", bold: true }));
+  if (view.recording === "transcribing") body.push(plain("… 文字にしています", { color: C.hl }));
   if (state.clarification) {
     body.push(...wrapSegs([{ text: `? ${state.clarification.prompt}`, bold: true, color: C.hl }], width));
     state.clarification.options.forEach((o, i) => body.push(plain(`  [${i + 1}] ${o.label}`, { color: C.hl })));
