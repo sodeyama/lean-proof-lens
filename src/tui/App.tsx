@@ -14,6 +14,7 @@ import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
 import { libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
 import type { Curriculum } from "../core/curriculum.ts";
 import { stageLines } from "./stage.ts";
+import { deepItems, deepLines } from "./deepPane.ts";
 import { tourReply } from "../core/state.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
@@ -49,6 +50,10 @@ export interface Services {
     onProgress: (p: { stage: "drafting" | "checking" | "repairing" | "saving"; attempt: number }) => void,
     plan?: { planId: string; course: string },
   ) => Promise<{ ok: true; lesson: Lesson; attempts: number } | { ok: false; reason: string; attempts: number }>;
+  /** Lean に名前を問い合わせる（#check の結果） */
+  lookup?: (name: string) => Promise<string>;
+  /** 会話を手元のファイルに残す */
+  chatLog?: (entry: { role: string; text: string; lessonId: string | null; stepId: string | null; source?: string; reply?: unknown }) => void;
   /** 学習の記録（手元のファイル） */
   progress?: {
     all(): Record<string, LessonProgressView | undefined>;
@@ -117,6 +122,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   });
   const [progressTick, setProgressTick] = useState(0);
   const [making, setMaking] = useState<string | null>(null);
+  const [deep, setDeep] = useState<number | null>(null);
+  const [lookups, setLookups] = useState<Record<string, string | undefined>>({});
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
   const [providerId, setProviderId] = useState(services.initialProviderId ?? services.providers[0]?.id ?? "fixed");
@@ -397,6 +404,28 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   // 読み上げの失敗（Gemini の鍵・回数の上限など）は短い知らせに出す
   useEffect(() => services.onSpeakError?.((m) => dispatch({ type: "notice", text: `${m}（読み上げは s で止められます）` })), [services]);
 
+  // 深掘りで選んだ名前を Lean に問い合わせる（結果は覚えておく）
+  useEffect(() => {
+    if (deep === null || !services.lookup) return;
+    const it = deepItems(lessonsRef.current, lesson, state.stepIndex)[deep];
+    if (it?.kind !== "name" || lookups[it.name] !== undefined) return;
+    services
+      .lookup(it.name)
+      .then((r) => setLookups((m) => ({ ...m, [it.name]: r })))
+      .catch((e: Error) => setLookups((m) => ({ ...m, [it.name]: `（問い合わせに失敗：${e.message.slice(0, 80)}）` })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deep, state.stepIndex, state.lessonIndex]);
+
+  // 会話を手元のファイルに残す（新しく増えた発言だけ）
+  const loggedChat = useRef(0);
+  useEffect(() => {
+    for (const e of state.chat.slice(loggedChat.current)) {
+      services.chatLog?.({ role: e.role, text: e.text, lessonId: e.lessonId, stepId: e.stepId, source: e.source, reply: e.reply });
+    }
+    loggedChat.current = state.chat.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.chat.length]);
+
   // 短い知らせは 3 秒で消す
   useEffect(() => {
     if (!state.notice) return;
@@ -651,6 +680,21 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     }
 
     if (key.tab) return setView((v) => (v === "library" ? "learn" : "library"));
+    if (key.ctrl && ch === "k") return setDeep((d) => (d === null ? 0 : null));
+    if (deep !== null && view === "learn" && input === "") {
+      const items = deepItems(lessonsRef.current, lesson, state.stepIndex);
+      if (key.upArrow) return setDeep(Math.max(0, deep - 1));
+      if (key.downArrow) return setDeep(Math.min(items.length - 1, deep + 1));
+      if (key.escape) return setDeep(null);
+      if (key.return) {
+        const it = items[deep];
+        if (it?.kind === "name" && it.lessonIndex !== null) {
+          setDeep(null);
+          dispatch({ type: "open_lesson", lessonIndex: it.lessonIndex });
+        }
+        return;
+      }
+    }
     if (key.ctrl && ch === "w") {
       if (view === "library") {
         const i = lessonsRef.current.findIndex((l) => `lesson:${l.content.id}` === libKey.replace(/^c:/, ""));
@@ -752,7 +796,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   // ステージ：解説の段 ＞ 自分で書く ＞ 一手の場面
   const practiceLesson = practice ? lessons.find((l) => l.content.id === practice.template.lessonId) : undefined;
   const stage = (w: number, h: number): Line[] =>
-    showHelp
+    deep !== null
+      ? deepLines(lessons, deepItems(lessons, lesson, state.stepIndex), deep, lookups, state, w)
+      : showHelp
       ? helpLines(w)
       : (tourLines(lesson, state, w, h, practice ? { lines: practice.editor.lines, label: "自分で書いたコード" } : undefined) ??
         (practice && practiceLesson ? practiceLines(practiceLesson, practice, leanStatus, focus === "edit", w, h) : stageLines(lesson, state, w, h)));
@@ -807,7 +853,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           ? "↑↓ 選ぶ · Enter 開く · Tab 学習画面 · Ctrl+R 話す · Ctrl+O 読み上げ · Ctrl+C 終了"
           : state.tour
             ? "解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問はそのまま打つ／話す"
-            : `Ctrl+R 話す · ←→ 一手 · Ctrl+E 説明して · Ctrl+W 自分で書く${practice ? " · Ctrl+T 見てもらう" : ""} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+            : deep !== null
+              ? "深掘り：↑↓ 選ぶ · Enter 教材へ · Ctrl+K / Esc 閉じる"
+              : `Ctrl+R 話す · ←→ 一手 · Ctrl+K 深掘り（定義・定理） · Ctrl+E 説明して · Ctrl+W 自分で書く${practice ? " · Ctrl+T 見てもらう" : ""} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
     </Text>
   );
 
