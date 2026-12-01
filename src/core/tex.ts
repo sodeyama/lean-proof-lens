@@ -148,6 +148,8 @@ export function texToUnicode(tex: string): string {
 export interface InlineSegment {
   kind: "text" | "math";
   text: string;
+  /** 数式のときの元の TeX（画像で描くときに使う） */
+  tex?: string;
 }
 
 /** "文 $x \in A$ 文" を文と数式の断片に分ける（数式は Unicode に変換済み） */
@@ -157,7 +159,7 @@ export function splitInlineMath(s: string): InlineSegment[] {
   let last = 0;
   for (let m = re.exec(s); m; m = re.exec(s)) {
     if (m.index > last) out.push({ kind: "text", text: s.slice(last, m.index) });
-    out.push({ kind: "math", text: texToUnicode(m[1]!) });
+    out.push({ kind: "math", text: texToUnicode(m[1]!), tex: m[1]! });
     last = m.index + m[0].length;
   }
   if (last < s.length) out.push({ kind: "text", text: s.slice(last) });

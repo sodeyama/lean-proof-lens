@@ -15,7 +15,7 @@ describe("TeX → Unicode", () => {
   it("文と数式を分ける", () => {
     expect(splitInlineMath("点 $x \\in A$ を取る")).toEqual([
       { kind: "text", text: "点 " },
-      { kind: "math", text: "x ∈ A" },
+      { kind: "math", text: "x ∈ A", tex: "x \\in A" },
       { kind: "text", text: " を取る" },
     ]);
   });
