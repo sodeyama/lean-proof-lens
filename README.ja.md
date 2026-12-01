@@ -93,7 +93,7 @@ Lean の版は `lean/lean-toolchain`（Lean 4.30.0）と `lean/lake-manifest.jso
 ```sh
 plens                        # 教材ページから始まる
 plens de-morgan              # 教材の ID（または番号）を指定すると、その教材の学習画面から
-plens --gemini               # 読み上げを Gemini の声に（下の「Gemini の声で読み上げる」）
+plens --gemini               # Gemini を使う：声のチューター（Ctrl+R）と読み上げ（下の「声のチューター（Gemini Live）」）
 plens --lang en              # 英語版の教材で（画面の案内は日本語のまま）
 ```
 
@@ -282,7 +282,37 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 
 ## 声のチューター（Gemini Live）
 
-数学アプリのチューターと同じ Gemini Live（`gemini-3.8-live`、声 Charon）と、声でリアルタイムに会話する。`plens --gemini` で起動し、`Ctrl+R` で始めて終える。
+数学アプリのチューターと同じ Gemini Live（`gemini-3.8-live`、声 Charon）と、声でリアルタイムに会話する。
+
+### セットアップ
+
+要るもの：macOS、Gemini API の鍵（1Password に入れておく）、1Password の CLI（`op`）、Xcode の Command Line Tools（`swiftc`）。
+
+1. 鍵の参照を書く（鍵の値そのものは書かない。`.env.op` は `.gitignore` 済み）。
+
+   ```sh
+   cp .env.example .env.op
+   # .env.op の GEMINI_API_KEY= に、自分の 1Password の項目の参照（op://<Vault>/<項目>/credential）を書く
+   ```
+
+2. 1Password を解錠してから起動する。鍵は起動時に `op read` で読み、メモリにだけ置く。
+
+   ```sh
+   plens --gemini               # = --secrets <リポジトリ>/.env.op。npm run start:gemini でも同じ
+   ```
+
+3. 音の出入り口（`native/bin/lpl-duplex`）は、初回の起動で自動でビルドされる（数十秒）。手で作るなら `npm run build:native`。
+4. `Ctrl+R` を押す。初回は、端末アプリ（Terminal・iTerm・Ghostty など）にマイクの使用の許可を求められるので許可する。後から変えるときは「システム設定 › プライバシーとセキュリティ › マイク」。
+5. 動いたかの確かめ方：
+   - 起動時のチューター欄に「声の会話: Gemini Live。Ctrl+R で始めて終える。」と出る。出なければ、鍵が読めていない（1Password がロック中・`.env.op` の参照違い）か、補助コマンドを作れていない。理由は同じ欄に出る。
+   - `Ctrl+R` の後、チューター欄の下に「● 会話中 聞いています」と出て、話すと横の棒が動く。
+   - 「この手は何をしているの？」と話すと、1〜2 秒で答え始める。
+
+うまくいかないとき：鍵が無い・`LPL_LIVE=0` のときは、`Ctrl+R` は今までどおり押して話す音声入力になる。接続が切れたら（長い会話や通信の切断）、もう一度 `Ctrl+R` でつなぎ直す。
+
+### 使い方
+
+`Ctrl+R` で会話を始め、もう一度で終える。
 
 - **テンポ**：答えは話しながら届く（質問から話し始めまで 1〜2 秒ほど）。話しかけると、その場で答えの声が止まる（割り込み）。`Esc` でも止まり、止まる前の答えの残りは鳴らさない。
 - **自分で読んで答える**：Gemini に道具を渡してあり、答える前に必要なものを自分で読む。

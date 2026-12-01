@@ -108,7 +108,7 @@ When it works, the tutor panel says at startup that formulas are typeset images 
 plens                        # start at the lesson library
 plens de-morgan              # open a lesson by ID (or number) directly
 plens --lang en              # English lessons
-plens --gemini               # read aloud with a Gemini voice (see "Read aloud with Gemini")
+plens --gemini               # use Gemini: the voice tutor (Ctrl+R) and reading aloud (see "Voice tutor (Gemini Live)")
 ```
 
 Press `?` for the list of keys. Quit with `Ctrl+C`.
@@ -312,7 +312,37 @@ Expressions are evaluated by a small parser (`src/core/expr.ts`), never by `eval
 
 ## Voice tutor (Gemini Live)
 
-The app talks with you in real time through Gemini Live (`gemini-3.8-live`, voice Charon), the same as the math notes app. Start the app with `plens --gemini`; `Ctrl+R` starts and ends the conversation.
+The app talks with you in real time through Gemini Live (`gemini-3.8-live`, voice Charon), the same as the math notes app.
+
+### Setup
+
+You need macOS, a Gemini API key stored in 1Password, the 1Password CLI (`op`), and the Xcode Command Line Tools (`swiftc`).
+
+1. Write the key's reference, never the key itself. `.env.op` is git-ignored.
+
+   ```sh
+   cp .env.example .env.op
+   # set GEMINI_API_KEY= in .env.op to your 1Password item's reference (op://<Vault>/<item>/credential)
+   ```
+
+2. Unlock 1Password, then start the app. The key is read with `op read` at startup and kept only in memory.
+
+   ```sh
+   plens --gemini               # = --secrets <repo>/.env.op; npm run start:gemini does the same
+   ```
+
+3. The audio helper (`native/bin/lpl-duplex`) is built automatically on first start (tens of seconds). To build it by hand, run `npm run build:native`.
+4. Press `Ctrl+R`. The first time, macOS asks whether your terminal app (Terminal, iTerm, Ghostty, …) may use the microphone; allow it. To change it later, go to System Settings › Privacy & Security › Microphone.
+5. To check that it works:
+   - At startup the tutor panel says "声の会話: Gemini Live。Ctrl+R で始めて終える。" If it does not, either the key could not be read (1Password locked, or a wrong reference in `.env.op`) or the helper could not be built; the reason appears in the same panel.
+   - After `Ctrl+R`, "● 会話中 聞いています" appears under the tutor panel, and the bar next to it moves when you speak.
+   - Ask "この手は何をしているの？"; the answer starts within 1–2 seconds.
+
+If something is off: without a key, or with `LPL_LIVE=0`, `Ctrl+R` stays push-to-talk input. If the connection drops (a long conversation or a network cut), press `Ctrl+R` again to reconnect.
+
+### Use
+
+`Ctrl+R` starts the conversation and pressing it again ends it.
 
 - **Tempo.** Answers stream while they are spoken; speech starts about 1–2 seconds after a question. Speaking over the tutor stops its voice at once (barge-in). `Esc` also stops it, and the rest of the stopped answer is not played.
 - **It reads what it needs.** Gemini has tools and reads before it answers:
