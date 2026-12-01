@@ -58,6 +58,11 @@ def svgfig(id, w, h, body, ja, en):
     return {"id": id, "kind": "svg", "w": w, "h": h, "svg": body, "caption": {"ja": ja, "en": en}}
 
 
+def kind(id, spec, ja, en):
+    """種類と数値で書く図（src/core/figureKinds.ts が描く）"""
+    return {"id": id, **spec, "caption": {"ja": ja, "en": en}}
+
+
 def venn(id, sets, universe, regions, ja, en, point=None):
     f = {"id": id, "kind": "venn", "sets": sets, "universe": universe, "regions": regions, "caption": {"ja": ja, "en": en}}
     if point:
@@ -184,7 +189,7 @@ three = ('<defs><clipPath id="s"><circle cx="130" cy="70" r="48"/></clipPath><cl
 F["open-inter"] = {
     "figures": [
         venn("f.inter", ["s", "t"], "X", ["ab"], "開集合二つの共通部分（色）。位相の公理で、これも開集合", "The intersection of two open sets (shaded) is open by the axioms of a topology"),
-        svgfig("f.three", 320, 176, three, "三つの共通部分は、二つずつ二回で作れる", "Three can be intersected two at a time, twice"),
+        kind("f.three", {"kind": "venn3", "sets": ["s", "t", "u"], "universe": "X", "regions": ["abc"]}, "三つの共通部分は、二つずつ二回で作れる", "Three can be intersected two at a time, twice"),
     ],
     "parts": {"lib": ["f.inter"], "axiom": ["f.inter"], "three": ["f.three"]},
     "steps": {},
@@ -200,8 +205,8 @@ def zone(x1, x2, c, closed_l, closed_r, label):
 
 F["speed-zones"] = {
     "figures": [
-        svgfig("f.zones", 320, 110, line(14, 60, 306, 60, "line", 1.4) + zone(40, 158, "blue", True, False, "[a, b)") + zone(162, 280, "green", True, False, "[b, c)") + t(156, 88, "b", "yellow", 14) + t(14, 104, "b ∉ [a, b),  b ∈ [b, c)", "dim", 12),
-               "境界の b は下のゾーンに入らず、上のゾーンに入る。二つのゾーンは重ならない", "The boundary b is not in the lower zone but is in the upper one, so the zones do not overlap"),
+        kind("f.zones", {"kind": "numberline", "range": [0, 20], "segments": [{"from": 5, "to": 10, "closed": [True, False], "label": "[a, b)"}, {"from": 10, "to": 15, "closed": [True, False], "label": "[b, c)", "color": "green"}], "points": [{"x": 10, "label": "b"}]},
+             "境界の b は下のゾーンに入らず、上のゾーンに入る。二つのゾーンは重ならない", "The boundary b is not in the lower zone but is in the upper one, so the zones do not overlap"),
     ],
     "parts": {"lower": ["f.zones"], "upper": ["f.zones"], "disjoint": ["f.zones"]},
     "steps": {},
@@ -221,7 +226,8 @@ dist = ('<defs><clipPath id="a"><circle cx="120" cy="80" r="54"/></clipPath></de
         + circ(120, 80, 54, "blue", fill=False) + circ(190, 55, 54, "green", fill=False) + circ(190, 110, 54, "pink", fill=False)
         + t(64, 40, "A", "blue", 14) + t(240, 20, "B", "green", 14) + t(240, 160, "C", "pink", 14))
 F["set-distrib"] = {
-    "figures": [svgfig("f.dist", 320, 170, dist, "A ∩ (B ∪ C)（色）：A の中で、B か C に入るところ。それは (A ∩ B) ∪ (A ∩ C)", "A ∩ (B ∪ C) (shaded): the part of A inside B or C, which is (A ∩ B) ∪ (A ∩ C)")],
+    "figures": [kind("f.dist", {"kind": "venn3", "sets": ["A", "B", "C"], "universe": "U", "regions": ["ab", "ac", "abc"]},
+                     "A ∩ (B ∪ C)（色）：A の中で、B か C に入るところ。それは (A ∩ B) ∪ (A ∩ C)", "A ∩ (B ∪ C) (shaded): the part of A inside B or C, which is (A ∩ B) ∪ (A ∩ C)")],
     "parts": {"main": ["f.dist"]},
     "steps": {"dist.split": ["f.dist"]},
 }
@@ -291,10 +297,8 @@ F["continuous-comp"] = {
 
 F["ball-open"] = {
     "figures": [
-        svgfig("f.ball", 320, 170, circ(130, 85, 70, "blue", 0.15, True) + dot(130, 85, "fg") + t(118, 102, "x", "fg") + dot(175, 70, "yellow", 4.5) + t(166, 64, "y", "yellow")
-               + circ(175, 70, 22, "yellow", 0.25, True, 1.5) + line(130, 85, 175, 70, "dim", 1.2) + line(175, 70, 192, 56, "yellow", 1.5)
-               + line(130, 85, 196, 62, "line", 1, dash=True) + t(226, 40, "ε = r − d(y, x)", "yellow", 12) + t(226, 100, "B(y, ε) ⊆ B(x, r)", "fg", 12) + t(226, 128, "r", "blue", 12),
-               "球の中の点 y のまわりに、半径 ε = r − d(y, x) の小さい球が収まる（三角不等式）", "Around any point y in the ball, a smaller ball of radius ε = r − d(y, x) fits inside (triangle inequality)"),
+        kind("f.ball", {"kind": "balls", "balls": [{"center": [70, 52], "r": 45, "label": "B(x, r)"}, {"center": [92, 40], "r": 17, "color": "yellow"}], "points": [{"at": [70, 52], "label": "x"}, {"at": [92, 40], "label": "y", "color": "yellow"}], "segments": [{"from": [70, 52], "to": [92, 40], "label": "d(y, x)", "color": "dim"}, {"from": [92, 40], "to": [106, 30], "label": "ε", "color": "yellow"}]},
+             "球の中の点 y のまわりに、半径 ε = r − d(y, x) の小さい球が収まる（三角不等式）", "Around any point y in the ball, a smaller ball of radius ε = r − d(y, x) fits inside (triangle inequality)"),
     ],
     "parts": {"main": ["f.ball"]},
     "steps": {"bo.eps": ["f.ball"], "bo.tri": ["f.ball"]},
@@ -304,11 +308,8 @@ c0 = [(70, 60), (85, 48), (95, 70), (60, 78), (110, 55), (80, 88)]
 c1 = [(190, 100), (205, 85), (220, 110), (180, 120), (235, 95), (210, 125)]
 F["fisher-lda"] = {
     "figures": [
-        svgfig("f.lda", 320, 160, '<defs><marker id="aw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{yellow}"/></marker></defs>'
-               + "".join(dot(x, y, "blue", 4) for x, y in c0) + "".join(dot(x, y, "pink", 4) for x, y in c1)
-               + '<line x1="40" y1="40" x2="270" y2="140" stroke="{yellow}" stroke-width="1.6" marker-end="url(#aw)"/>' + t(272, 150, "w", "yellow", 13, 'font-weight="bold"')
-               + dot(86, 66, "blue", 6) + t(70, 30, "μ₀", "blue") + dot(207, 106, "pink", 6) + t(222, 76, "μ₁", "pink"),
-               "w = S_W⁻¹(μ₁ − μ₀) の向きに射影すると、二つのクラスがよく分かれる（点は例）", "Projecting onto w = S_W⁻¹(μ₁ − μ₀) separates the two classes well (example points)"),
+        kind("f.lda", {"kind": "scatter", "points": [{"x": 1, "y": 3}, {"x": 1.5, "y": 3.6}, {"x": 2, "y": 2.8}, {"x": 0.8, "y": 2.5}, {"x": 1.3, "y": 2.2}, {"x": 4, "y": 1, "group": 1}, {"x": 4.6, "y": 1.6, "group": 1}, {"x": 5, "y": 0.8, "group": 1}, {"x": 4.2, "y": 0.3, "group": 1}, {"x": 3.7, "y": 0.6, "group": 1}], "means": True, "labels": ["μ₀", "μ₁"], "arrow": {"from": [0.5, 4], "to": [5.5, 0], "label": "w"}},
+             "w = S_W⁻¹(μ₁ − μ₀) の向きに射影すると、二つのクラスがよく分かれる（点は例）", "Projecting onto w = S_W⁻¹(μ₁ − μ₀) separates the two classes well (example points)"),
     ],
     "parts": {"bound": ["f.lda"], "attain": ["f.lda"]},
     "steps": {"fd.cs": ["f.lda"]},
@@ -316,12 +317,8 @@ F["fisher-lda"] = {
 
 F["metropolis-hastings"] = {
     "figures": [
-        svgfig("f.flow", 320, 160, '<defs><marker id="af" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{green}"/></marker><marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="{pink}"/></marker></defs>'
-               + circ(70, 80, 34, "blue", 0.2) + circ(250, 80, 34, "blue", 0.2) + t(64, 85, "x", "fg", 15) + t(244, 85, "y", "fg", 15)
-               + '<path d="M104,66 C150,40 170,40 214,66" fill="none" stroke="{green}" stroke-width="1.8" marker-end="url(#af)"/>'
-               + '<path d="M216,96 C170,122 150,122 106,96" fill="none" stroke="{pink}" stroke-width="1.8" marker-end="url(#ab)"/>'
-               + t(92, 30, "π(x) q(x→y) α(x, y)", "green", 12) + t(92, 146, "π(y) q(y→x) α(y, x)", "pink", 12) + t(150, 86, "=", "yellow", 18),
-               "x→y と y→x の流れが等しい（どちらも重みの小さいほう）", "The flows x→y and y→x are equal (both are the smaller weight)"),
+        kind("f.flow", {"kind": "graph", "nodes": [{"id": "x", "at": [12, 50]}, {"id": "y", "at": [88, 50]}], "edges": [{"from": "x", "to": "y", "label": "π(x) q(x→y) α(x, y)", "bend": 0.45, "color": "green"}, {"from": "y", "to": "x", "label": "π(y) q(y→x) α(y, x)", "bend": 0.45, "color": "pink"}]},
+             "x→y と y→x の流れが等しい（どちらも重みの小さいほう）", "The flows x→y and y→x are equal (both are the smaller weight)"),
         svgfig("f.min", 320, 130, f'<rect x="60" y="30" width="50" height="80" fill="{{blue}}" fill-opacity="0.4" stroke="{{blue}}"/><rect x="150" y="60" width="50" height="50" fill="{{green}}" fill-opacity="0.4" stroke="{{green}}"/>'
                + line(40, 60, 230, 60, "yellow", 1.6, dash=True) + t(78, 124, "a", "blue", 13) + t(168, 124, "b", "green", 13) + t(236, 64, "min(a, b)", "yellow", 12),
                "a に受理確率 min(1, b/a) を掛けると、a と b の小さいほうになる", "Multiplying a by the acceptance probability min(1, b/a) gives the smaller of a and b"),

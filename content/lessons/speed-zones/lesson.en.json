@@ -297,10 +297,38 @@
   "figures": [
     {
       "id": "f.zones",
-      "kind": "svg",
-      "w": 320,
-      "h": 110,
-      "svg": "<line x1=\"14\" y1=\"60\" x2=\"306\" y2=\"60\" stroke=\"{line}\" stroke-width=\"1.4\"/><line x1=\"40\" y1=\"60\" x2=\"158\" y2=\"60\" stroke=\"{blue}\" stroke-width=\"6\"/><circle cx=\"40\" cy=\"60\" r=\"6\" fill=\"{blue}\" stroke=\"{blue}\" stroke-width=\"2\"/><circle cx=\"158\" cy=\"60\" r=\"6\" fill=\"{bg}\" stroke=\"{blue}\" stroke-width=\"2\"/><text x=\"81.0\" y=\"40\" fill=\"{blue}\" font-size=\"13\" >[a, b)</text><line x1=\"162\" y1=\"60\" x2=\"280\" y2=\"60\" stroke=\"{green}\" stroke-width=\"6\"/><circle cx=\"162\" cy=\"60\" r=\"6\" fill=\"{green}\" stroke=\"{green}\" stroke-width=\"2\"/><circle cx=\"280\" cy=\"60\" r=\"6\" fill=\"{bg}\" stroke=\"{green}\" stroke-width=\"2\"/><text x=\"203.0\" y=\"40\" fill=\"{green}\" font-size=\"13\" >[b, c)</text><text x=\"156\" y=\"88\" fill=\"{yellow}\" font-size=\"14\" >b</text><text x=\"14\" y=\"104\" fill=\"{dim}\" font-size=\"12\" >b ∉ [a, b),  b ∈ [b, c)</text>",
+      "kind": "numberline",
+      "range": [
+        0,
+        20
+      ],
+      "segments": [
+        {
+          "from": 5,
+          "to": 10,
+          "closed": [
+            true,
+            false
+          ],
+          "label": "[a, b)"
+        },
+        {
+          "from": 10,
+          "to": 15,
+          "closed": [
+            true,
+            false
+          ],
+          "label": "[b, c)",
+          "color": "green"
+        }
+      ],
+      "points": [
+        {
+          "x": 10,
+          "label": "b"
+        }
+      ],
       "caption": "The boundary b is not in the lower zone but is in the upper one, so the zones do not overlap"
     }
   ]
