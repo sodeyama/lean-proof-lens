@@ -23,7 +23,10 @@
         "ja": "g と f が単射なら、g ∘ f も単射。",
         "tex": "g,\\ f \\text{ が単射} \\;\\Rightarrow\\; g \\circ f \\text{ が単射}"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.comp"
+      ]
     }
   ],
   "tex": [
@@ -101,6 +104,16 @@
       "hints": [
         "h とゴールを見比べてみましょう。"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.comp",
+      "kind": "svg",
+      "w": 320,
+      "h": 150,
+      "svg": "<defs><marker id=\"ar\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{dim}\"/></marker></defs><ellipse cx=\"50\" cy=\"70\" rx=\"32\" ry=\"55\" fill=\"{blue}\" fill-opacity=\"0.18\" stroke=\"{blue}\" stroke-width=\"1.5\"/><ellipse cx=\"160\" cy=\"70\" rx=\"32\" ry=\"55\" fill=\"{green}\" fill-opacity=\"0.18\" stroke=\"{green}\" stroke-width=\"1.5\"/><ellipse cx=\"270\" cy=\"70\" rx=\"32\" ry=\"55\" fill=\"{pink}\" fill-opacity=\"0.18\" stroke=\"{pink}\" stroke-width=\"1.5\"/><circle cx=\"50\" cy=\"35\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"160\" cy=\"25\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"270\" cy=\"20\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"50\" cy=\"70\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"160\" cy=\"55\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"270\" cy=\"46\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"50\" cy=\"105\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"160\" cy=\"85\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"270\" cy=\"72\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"160\" cy=\"115\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"270\" cy=\"98\" r=\"3.5\" fill=\"{fg}\"/><circle cx=\"270\" cy=\"124\" r=\"3.5\" fill=\"{fg}\"/><line x1=\"56\" y1=\"35\" x2=\"152\" y2=\"25\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><line x1=\"56\" y1=\"70\" x2=\"152\" y2=\"55\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><line x1=\"56\" y1=\"105\" x2=\"152\" y2=\"115\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><line x1=\"166\" y1=\"25\" x2=\"262\" y2=\"20\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><line x1=\"166\" y1=\"55\" x2=\"262\" y2=\"46\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><line x1=\"166\" y1=\"115\" x2=\"262\" y2=\"98\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><line x1=\"166\" y1=\"85\" x2=\"262\" y2=\"72\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><text x=\"42\" y=\"12\" fill=\"{blue}\" font-size=\"13\" >X</text><text x=\"152\" y=\"12\" fill=\"{green}\" font-size=\"13\" >Y</text><text x=\"262\" y=\"12\" fill=\"{pink}\" font-size=\"13\" >Z</text><text x=\"100\" y=\"146\" fill=\"{dim}\" font-size=\"13\" >f</text><text x=\"212\" y=\"146\" fill=\"{dim}\" font-size=\"13\" >g</text>",
+      "caption": "f も g も行き先が重ならないので、続けた g ∘ f も重ならない"
     }
   ]
 }

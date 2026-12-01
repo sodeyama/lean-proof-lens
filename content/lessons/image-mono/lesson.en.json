@@ -24,7 +24,10 @@
         "ja": "If A ⊆ B then f(A) ⊆ f(B).",
         "tex": "A \\subseteq B \\;\\Rightarrow\\; f(A) \\subseteq f(B)"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.mono"
+      ]
     }
   ],
   "tex": [
@@ -97,6 +100,16 @@
       "hints": [
         "Which hypothesis can produce x ∈ B?"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.mono",
+      "kind": "svg",
+      "w": 320,
+      "h": 150,
+      "svg": "<defs><marker id=\"ar\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{dim}\"/></marker></defs><ellipse cx=\"80\" cy=\"80\" rx=\"60\" ry=\"65\" fill=\"{blue}\" fill-opacity=\"0.1\" stroke=\"{blue}\" stroke-width=\"1.5\"/><ellipse cx=\"240\" cy=\"80\" rx=\"60\" ry=\"65\" fill=\"{green}\" fill-opacity=\"0.1\" stroke=\"{green}\" stroke-width=\"1.5\"/><ellipse cx=\"80\" cy=\"82\" rx=\"42\" ry=\"40\" fill=\"{pink}\" fill-opacity=\"0.2\" stroke=\"{pink}\" stroke-width=\"1.5\"/><ellipse cx=\"72\" cy=\"88\" rx=\"22\" ry=\"20\" fill=\"{yellow}\" fill-opacity=\"0.3\" stroke=\"{yellow}\" stroke-width=\"1.5\"/><ellipse cx=\"240\" cy=\"82\" rx=\"40\" ry=\"38\" fill=\"{pink}\" fill-opacity=\"0.2\" stroke=\"{pink}\" stroke-width=\"1.5\"/><ellipse cx=\"234\" cy=\"88\" rx=\"20\" ry=\"18\" fill=\"{yellow}\" fill-opacity=\"0.3\" stroke=\"{yellow}\" stroke-width=\"1.5\"/><line x1=\"140\" y1=\"30\" x2=\"180\" y2=\"30\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><text x=\"156\" y=\"24\" fill=\"{dim}\" font-size=\"13\" >f</text><text x=\"66\" y=\"94\" fill=\"{yellow}\" font-size=\"12\" >A</text><text x=\"104\" y=\"64\" fill=\"{pink}\" font-size=\"12\" >B</text><text x=\"220\" y=\"94\" fill=\"{yellow}\" font-size=\"11\" >f(A)</text><text x=\"262\" y=\"60\" fill=\"{pink}\" font-size=\"11\" >f(B)</text><text x=\"70\" y=\"12\" fill=\"{blue}\" font-size=\"13\" >X</text><text x=\"232\" y=\"12\" fill=\"{green}\" font-size=\"13\" >Y</text>",
+      "caption": "If A lies inside B, then f(A) lies inside f(B)"
     }
   ]
 }

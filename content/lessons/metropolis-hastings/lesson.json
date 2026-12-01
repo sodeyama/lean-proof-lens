@@ -10,7 +10,9 @@
     "a · min(1, b/a) = min(a, b)：流れは二つの重みの小さいほう",
     "詳細釣り合い π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x) と、α が確率（0 < α ≤ 1）であること"
   ],
-  "prerequisites": ["rewrite-calc"],
+  "prerequisites": [
+    "rewrite-calc"
+  ],
   "minutes": 20,
   "parts": [
     {
@@ -21,7 +23,12 @@
         "ja": "a > 0 なら a · min(1, b/a) = min(a, b)。",
         "tex": "a > 0 \\Rightarrow a \\cdot \\min\\!\\left(1, \\frac{b}{a}\\right) = \\min(a, b)"
       },
-      "notes": ["a = π(x) q(x→y) は「x にいて y を提案される重み」。受理確率を掛けると、x から y へ実際に移る流れになる。"]
+      "notes": [
+        "a = π(x) q(x→y) は「x にいて y を提案される重み」。受理確率を掛けると、x から y へ実際に移る流れになる。"
+      ],
+      "figureIds": [
+        "f.min"
+      ]
     },
     {
       "id": "balance",
@@ -34,6 +41,9 @@
       "notes": [
         "α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y)))。π は正規化定数が分からなくても比だけで計算できる（ベイズの事後分布で使える理由）。",
         "詳細釣り合いが成り立てば、π は定常分布になる（各 y について x で足すと、π が π に移る）。ここは紙で説明し、Lean では示していない。"
+      ],
+      "figureIds": [
+        "f.flow"
       ]
     },
     {
@@ -44,71 +54,111 @@
         "ja": "a, b > 0 なら 0 < min(1, b/a) ≤ 1。",
         "tex": "0 < \\min\\!\\left(1, \\frac{b}{a}\\right) \\le 1"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.min"
+      ]
     }
   ],
   "tex": [
-    { "id": "mh.alpha", "tex": "\\alpha(x, y) = \\min\\!\\left(1, \\frac{\\pi(y)\\,q(y \\to x)}{\\pi(x)\\,q(x \\to y)}\\right)" },
-    { "id": "mh.distrib", "tex": "a \\cdot \\min(c, d) = \\min(a c, a d) \\quad (a \\ge 0)" },
-    { "id": "mh.cancel", "tex": "a \\cdot 1 = a, \\qquad a \\cdot \\frac{b}{a} = b \\quad (a \\ne 0)" },
-    { "id": "mh.flow", "tex": "\\min(a, b) = \\min(b, a)" }
+    {
+      "id": "mh.alpha",
+      "tex": "\\alpha(x, y) = \\min\\!\\left(1, \\frac{\\pi(y)\\,q(y \\to x)}{\\pi(x)\\,q(x \\to y)}\\right)"
+    },
+    {
+      "id": "mh.distrib",
+      "tex": "a \\cdot \\min(c, d) = \\min(a c, a d) \\quad (a \\ge 0)"
+    },
+    {
+      "id": "mh.cancel",
+      "tex": "a \\cdot 1 = a, \\qquad a \\cdot \\frac{b}{a} = b \\quad (a \\ne 0)"
+    },
+    {
+      "id": "mh.flow",
+      "tex": "\\min(a, b) = \\min(b, a)"
+    }
   ],
-  "diagram": { "kind": "none" },
+  "diagram": {
+    "kind": "none"
+  },
   "steps": [
     {
       "stepId": "mh.distrib",
       "title": "掛け算を min の中に配る",
       "text": "$a \\ge 0$ なので、$a \\cdot \\min(1, b/a) = \\min(a \\cdot 1,\\ a \\cdot (b/a))$。非負の数を掛けても大小の順は変わらないから、小さいほうを選んでから掛けても、掛けてから小さいほうを選んでも同じ。",
-      "texIds": ["mh.distrib"],
+      "texIds": [
+        "mh.distrib"
+      ],
       "diagramRegions": [],
       "changed": "ゴールが min (a * 1) (a * (b / a)) = min a b になった。",
       "why": "a ≥ 0 なら a · min(c, d) = min(a c, a d)（mul_min_of_nonneg）。",
       "syntax": "rw [mul_min_of_nonneg _ _ ha.le]。ha : 0 < a から ha.le : 0 ≤ a を取り出して渡す。",
-      "hints": ["非負の数を掛けると、二つの数の大小は変わる？"]
+      "hints": [
+        "非負の数を掛けると、二つの数の大小は変わる？"
+      ]
     },
     {
       "stepId": "mh.cancel",
       "title": "約分して min(a, b) にする",
       "text": "$a \\cdot 1 = a$、$a \\neq 0$ なので $a \\cdot (b/a) = b$。左辺は $\\min(a, b)$ になり、右辺と一致する。",
-      "texIds": ["mh.cancel"],
+      "texIds": [
+        "mh.cancel"
+      ],
       "diagramRegions": [],
       "changed": "ゴールが閉じた（証明が完了した）。",
       "why": "a · 1 = a（mul_one）と、a ≠ 0 なら a · (b / a) = b（mul_div_cancel₀）。",
       "syntax": "rw [mul_one, mul_div_cancel₀ b ha.ne']。ha.ne' は 0 < a から a ≠ 0 を取り出したもの。",
-      "hints": ["a · (b / a) は何になる？ そのために a について何が要る？"]
+      "hints": [
+        "a · (b / a) は何になる？ そのために a について何が要る？"
+      ]
     },
     {
       "stepId": "mh.left",
       "title": "x→y の流れを min にする",
       "text": "補題を $a = \\pi(x) q(x \\to y)$、$b = \\pi(y) q(y \\to x)$ に使うと、x から y への流れ $\\pi(x) q(x \\to y)\\,\\alpha(x, y)$ は $\\min(\\pi(x) q(x \\to y),\\ \\pi(y) q(y \\to x))$。",
-      "texIds": ["mh.alpha"],
+      "texIds": [
+        "mh.alpha"
+      ],
       "diagramRegions": [],
       "changed": "左辺が min (pix * qxy) (piy * qyx) になった。",
       "why": "前の補題 mul_min_one_div に、正であること h₁ を渡した。",
       "syntax": "rw [mul_min_one_div _ _ h₁]。_ は Lean が式の形から埋める。",
-      "hints": ["左辺は、補題の a と b をそれぞれ何にした形？"]
+      "hints": [
+        "左辺は、補題の a と b をそれぞれ何にした形？"
+      ]
     },
     {
       "stepId": "mh.right",
       "title": "y→x の流れも min にする",
       "text": "同じ補題を逆向き（$a = \\pi(y) q(y \\to x)$、$b = \\pi(x) q(x \\to y)$）に使うと、y から x への流れは $\\min(\\pi(y) q(y \\to x),\\ \\pi(x) q(x \\to y))$。",
-      "texIds": ["mh.alpha"],
+      "texIds": [
+        "mh.alpha"
+      ],
       "diagramRegions": [],
       "changed": "右辺が min (piy * qyx) (pix * qxy) になった。",
       "why": "同じ補題に、正であること h₂ を渡した。",
       "syntax": "rw [mul_min_one_div _ _ h₂]。",
-      "hints": ["逆向きの流れでは、a と b が入れ替わる。"]
+      "hints": [
+        "逆向きの流れでは、a と b が入れ替わる。"
+      ]
     },
     {
       "stepId": "mh.comm",
       "title": "小さいほうは並べる順によらない",
       "text": "両辺は $\\min(a, b)$ と $\\min(b, a)$。小さいほうを選ぶのは順によらないので等しい。よって x→y と y→x の流れは釣り合う。",
-      "texIds": ["mh.flow"],
+      "texIds": [
+        "mh.flow"
+      ],
       "diagramRegions": [],
       "changed": "ゴールが閉じた（証明が完了した）。",
       "why": "min a b = min b a（min_comm）。",
       "syntax": "exact min_comm _ _。ゴールがちょうど min_comm の形なので、そのまま渡して閉じる。",
-      "hints": ["min(a, b) と min(b, a) は同じ？"]
+      "hints": [
+        "min(a, b) と min(b, a) は同じ？"
+      ],
+      "figureIds": [
+        "f.flow"
+      ]
     },
     {
       "stepId": "mh.split",
@@ -119,7 +169,9 @@
       "changed": "ゴールが 0 < min 1 (b / a) と min 1 (b / a) ≤ 1 の二つになった。",
       "why": "「かつ」を示すには両方を示す（constructor）。",
       "syntax": "constructor。∧ のゴールを左右の二つに分ける。",
-      "hints": ["「P かつ Q」を示すには？"]
+      "hints": [
+        "「P かつ Q」を示すには？"
+      ]
     },
     {
       "stepId": "mh.pos",
@@ -130,7 +182,9 @@
       "changed": "一つ目のゴールが閉じた。残りは min 1 (b / a) ≤ 1。",
       "why": "c < d かつ c < e なら c < min d e（lt_min）。1 > 0（one_pos）と b / a > 0（div_pos）。",
       "syntax": "exact lt_min one_pos (div_pos hb ha)。",
-      "hints": ["min の両方が正なら、min は？"]
+      "hints": [
+        "min の両方が正なら、min は？"
+      ]
     },
     {
       "stepId": "mh.le",
@@ -141,7 +195,27 @@
       "changed": "ゴールが閉じた（証明が完了した）。",
       "why": "min a b ≤ a（min_le_left）。",
       "syntax": "exact min_le_left _ _。",
-      "hints": ["min(1, c) と 1 の大小は？"]
+      "hints": [
+        "min(1, c) と 1 の大小は？"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.flow",
+      "kind": "svg",
+      "w": 320,
+      "h": 160,
+      "svg": "<defs><marker id=\"af\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{green}\"/></marker><marker id=\"ab\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{pink}\"/></marker></defs><circle cx=\"70\" cy=\"80\" r=\"34\" fill=\"{blue}\" fill-opacity=\"0.2\" stroke=\"{blue}\" stroke-width=\"1.6\"/><circle cx=\"250\" cy=\"80\" r=\"34\" fill=\"{blue}\" fill-opacity=\"0.2\" stroke=\"{blue}\" stroke-width=\"1.6\"/><text x=\"64\" y=\"85\" fill=\"{fg}\" font-size=\"15\" >x</text><text x=\"244\" y=\"85\" fill=\"{fg}\" font-size=\"15\" >y</text><path d=\"M104,66 C150,40 170,40 214,66\" fill=\"none\" stroke=\"{green}\" stroke-width=\"1.8\" marker-end=\"url(#af)\"/><path d=\"M216,96 C170,122 150,122 106,96\" fill=\"none\" stroke=\"{pink}\" stroke-width=\"1.8\" marker-end=\"url(#ab)\"/><text x=\"92\" y=\"30\" fill=\"{green}\" font-size=\"12\" >π(x) q(x→y) α(x, y)</text><text x=\"92\" y=\"146\" fill=\"{pink}\" font-size=\"12\" >π(y) q(y→x) α(y, x)</text><text x=\"150\" y=\"86\" fill=\"{yellow}\" font-size=\"18\" >=</text>",
+      "caption": "x→y と y→x の流れが等しい（どちらも重みの小さいほう）"
+    },
+    {
+      "id": "f.min",
+      "kind": "svg",
+      "w": 320,
+      "h": 130,
+      "svg": "<rect x=\"60\" y=\"30\" width=\"50\" height=\"80\" fill=\"{blue}\" fill-opacity=\"0.4\" stroke=\"{blue}\"/><rect x=\"150\" y=\"60\" width=\"50\" height=\"50\" fill=\"{green}\" fill-opacity=\"0.4\" stroke=\"{green}\"/><line x1=\"40\" y1=\"60\" x2=\"230\" y2=\"60\" stroke=\"{yellow}\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\"/><text x=\"78\" y=\"124\" fill=\"{blue}\" font-size=\"13\" >a</text><text x=\"168\" y=\"124\" fill=\"{green}\" font-size=\"13\" >b</text><text x=\"236\" y=\"64\" fill=\"{yellow}\" font-size=\"12\" >min(a, b)</text>",
+      "caption": "a に受理確率 min(1, b/a) を掛けると、a と b の小さいほうになる"
     }
   ]
 }

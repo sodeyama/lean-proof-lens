@@ -26,6 +26,9 @@
       "notes": [
         "With ⟨u, v⟩ = uᵀ S_W v and d = S_W⁻¹(μ₁ − μ₀), we have wᵀ(μ₁ − μ₀) = ⟨w, d⟩ and wᵀ S_W w = ⟨w, w⟩, so this is the original J(w).",
         "In Lean, the S_W inner product is treated as the inner product of a general real inner product space (S_W positive definite gives an inner product)."
+      ],
+      "figureIds": [
+        "f.lda"
       ]
     },
     {
@@ -38,6 +41,9 @@
       },
       "notes": [
         "d ≠ 0 corresponds to the two class means being different (μ₁ ≠ μ₀)."
+      ],
+      "figureIds": [
+        "f.lda"
       ]
     }
   ],
@@ -125,6 +131,9 @@
       "syntax": "have cs : … := real_inner_mul_inner_self_le w d. Passes w and d to the Mathlib theorem and keeps the result as a hypothesis.",
       "hints": [
         "Which famous inequality bounds the square of an inner product?"
+      ],
+      "figureIds": [
+        "f.lda"
       ]
     },
     {
@@ -184,6 +193,16 @@
       "hints": [
         "Turn the square into a product, then make ⟨d, d⟩ / ⟨d, d⟩ into 1."
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.lda",
+      "kind": "svg",
+      "w": 320,
+      "h": 160,
+      "svg": "<defs><marker id=\"aw\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{yellow}\"/></marker></defs><circle cx=\"70\" cy=\"60\" r=\"4\" fill=\"{blue}\"/><circle cx=\"85\" cy=\"48\" r=\"4\" fill=\"{blue}\"/><circle cx=\"95\" cy=\"70\" r=\"4\" fill=\"{blue}\"/><circle cx=\"60\" cy=\"78\" r=\"4\" fill=\"{blue}\"/><circle cx=\"110\" cy=\"55\" r=\"4\" fill=\"{blue}\"/><circle cx=\"80\" cy=\"88\" r=\"4\" fill=\"{blue}\"/><circle cx=\"190\" cy=\"100\" r=\"4\" fill=\"{pink}\"/><circle cx=\"205\" cy=\"85\" r=\"4\" fill=\"{pink}\"/><circle cx=\"220\" cy=\"110\" r=\"4\" fill=\"{pink}\"/><circle cx=\"180\" cy=\"120\" r=\"4\" fill=\"{pink}\"/><circle cx=\"235\" cy=\"95\" r=\"4\" fill=\"{pink}\"/><circle cx=\"210\" cy=\"125\" r=\"4\" fill=\"{pink}\"/><line x1=\"40\" y1=\"40\" x2=\"270\" y2=\"140\" stroke=\"{yellow}\" stroke-width=\"1.6\" marker-end=\"url(#aw)\"/><text x=\"272\" y=\"150\" fill=\"{yellow}\" font-size=\"13\" font-weight=\"bold\">w</text><circle cx=\"86\" cy=\"66\" r=\"6\" fill=\"{blue}\"/><text x=\"70\" y=\"30\" fill=\"{blue}\" font-size=\"13\" >μ₀</text><circle cx=\"207\" cy=\"106\" r=\"6\" fill=\"{pink}\"/><text x=\"222\" y=\"76\" fill=\"{pink}\" font-size=\"13\" >μ₁</text>",
+      "caption": "Projecting onto w = S_W⁻¹(μ₁ − μ₀) separates the two classes well (example points)"
     }
   ]
 }

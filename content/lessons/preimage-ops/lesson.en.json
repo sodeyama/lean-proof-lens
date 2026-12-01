@@ -23,7 +23,10 @@
         "ja": "The preimage of an intersection is the intersection of the preimages.",
         "tex": "f^{-1}(U \\cap V) = f^{-1}(U) \\cap f^{-1}(V)"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.inter"
+      ]
     },
     {
       "id": "compl",
@@ -35,6 +38,9 @@
       },
       "notes": [
         "This generally fails for images f(A) (f(A ∩ B) ⊆ f(A) ∩ f(B) holds, but equality breaks unless f is injective). Preimages are always well behaved."
+      ],
+      "figureIds": [
+        "f.compl"
       ]
     }
   ],
@@ -93,6 +99,9 @@
       "syntax": "show <expr>. When the goal, after unfolding definitions, equals <expr>, this replaces the goal by the form <expr>. If they are not the same, Lean rejects it, so it also serves as a check.",
       "hints": [
         "What does x ∈ f⁻¹(U) say about f(x)?"
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     },
     {
@@ -135,6 +144,9 @@
       "syntax": "show ¬ f x ∈ U ↔ ¬ f x ∈ U. In Lean, ¬ f x ∈ U is the same as f x ∉ U.",
       "hints": [
         "How do we rewrite x ∈ (f⁻¹(U))ᶜ in terms of f(x)?"
+      ],
+      "figureIds": [
+        "f.compl"
       ]
     },
     {
@@ -149,6 +161,24 @@
       "hints": [
         "Are the two sides the same?"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.inter",
+      "kind": "svg",
+      "w": 320,
+      "h": 150,
+      "svg": "<defs><marker id=\"ar\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{dim}\"/></marker></defs><ellipse cx=\"80\" cy=\"80\" rx=\"60\" ry=\"65\" fill=\"{blue}\" fill-opacity=\"0.18\" stroke=\"{blue}\" stroke-width=\"1.5\"/><ellipse cx=\"240\" cy=\"80\" rx=\"60\" ry=\"65\" fill=\"{green}\" fill-opacity=\"0.18\" stroke=\"{green}\" stroke-width=\"1.5\"/><ellipse cx=\"65\" cy=\"70\" rx=\"30\" ry=\"24\" fill=\"{yellow}\" fill-opacity=\"0.25\" stroke=\"{yellow}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"95\" cy=\"92\" rx=\"30\" ry=\"24\" fill=\"{pink}\" fill-opacity=\"0.25\" stroke=\"{pink}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"225\" cy=\"65\" rx=\"30\" ry=\"24\" fill=\"{yellow}\" fill-opacity=\"0.25\" stroke=\"{yellow}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"255\" cy=\"95\" rx=\"30\" ry=\"24\" fill=\"{pink}\" fill-opacity=\"0.25\" stroke=\"{pink}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><line x1=\"140\" y1=\"30\" x2=\"180\" y2=\"30\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><text x=\"156\" y=\"24\" fill=\"{dim}\" font-size=\"13\" >f</text><text x=\"212\" y=\"50\" fill=\"{yellow}\" font-size=\"12\" >U</text><text x=\"262\" y=\"124\" fill=\"{pink}\" font-size=\"12\" >V</text><text x=\"30\" y=\"46\" fill=\"{yellow}\" font-size=\"11\" >f⁻¹(U)</text><text x=\"86\" y=\"130\" fill=\"{pink}\" font-size=\"11\" >f⁻¹(V)</text><text x=\"70\" y=\"12\" fill=\"{blue}\" font-size=\"13\" >X</text><text x=\"232\" y=\"12\" fill=\"{green}\" font-size=\"13\" >Y</text>",
+      "caption": "Points sent into the overlap of U and V are exactly the overlap of f⁻¹(U) and f⁻¹(V)"
+    },
+    {
+      "id": "f.compl",
+      "kind": "svg",
+      "w": 320,
+      "h": 150,
+      "svg": "<defs><marker id=\"ar\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{dim}\"/></marker></defs><ellipse cx=\"80\" cy=\"80\" rx=\"60\" ry=\"65\" fill=\"{blue}\" fill-opacity=\"0.12\" stroke=\"{blue}\" stroke-width=\"1.5\"/><ellipse cx=\"240\" cy=\"80\" rx=\"60\" ry=\"65\" fill=\"{pink}\" fill-opacity=\"0.25\" stroke=\"{pink}\" stroke-width=\"1.5\"/><ellipse cx=\"240\" cy=\"80\" rx=\"30\" ry=\"26\" fill=\"{bg}\" fill-opacity=\"1\" stroke=\"{bg}\" stroke-width=\"1.5\"/><ellipse cx=\"240\" cy=\"80\" rx=\"30\" ry=\"26\" fill=\"{yellow}\" fill-opacity=\"0.2\" stroke=\"{yellow}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"80\" cy=\"80\" rx=\"30\" ry=\"26\" fill=\"{bg}\" fill-opacity=\"1\" stroke=\"{bg}\" stroke-width=\"1.5\"/><ellipse cx=\"80\" cy=\"80\" rx=\"30\" ry=\"26\" fill=\"{yellow}\" fill-opacity=\"0.2\" stroke=\"{yellow}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><line x1=\"140\" y1=\"30\" x2=\"180\" y2=\"30\" stroke=\"{dim}\" stroke-width=\"1.4\" marker-end=\"url(#ar)\"/><text x=\"156\" y=\"24\" fill=\"{dim}\" font-size=\"13\" >f</text><text x=\"232\" y=\"85\" fill=\"{yellow}\" font-size=\"12\" >U</text><text x=\"282\" y=\"30\" fill=\"{pink}\" font-size=\"12\" >U<tspan dy=\"-5\" font-size=\"70%\">c</tspan><tspan dy=\"5\"></tspan></text><text x=\"62\" y=\"85\" fill=\"{yellow}\" font-size=\"11\" >f⁻¹(U)</text><text x=\"70\" y=\"12\" fill=\"{blue}\" font-size=\"13\" >X</text><text x=\"232\" y=\"12\" fill=\"{green}\" font-size=\"13\" >Y</text>",
+      "caption": "Points sent outside U are exactly the points outside f⁻¹(U)"
     }
   ]
 }

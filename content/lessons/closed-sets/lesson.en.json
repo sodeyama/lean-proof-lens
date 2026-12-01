@@ -24,7 +24,10 @@
         "ja": "If U is open, then Uᶜ is closed.",
         "tex": "U \\in \\mathcal{T} \\Rightarrow U^c \\text{ is closed}"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.compl"
+      ]
     },
     {
       "id": "inter",
@@ -36,6 +39,9 @@
       },
       "notes": [
         "Closed sets are closed under arbitrary intersections and finite unions (the properties of open sets turned inside out by taking complements)."
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     }
   ],
@@ -128,6 +134,9 @@
       "syntax": "rw [Set.compl_inter].",
       "hints": [
         "How do we write (A ∩ B)ᶜ using De Morgan?"
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     },
     {
@@ -170,6 +179,24 @@
       "hints": [
         "What do we know about the union of two open sets?"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.compl",
+      "kind": "svg",
+      "w": 300,
+      "h": 150,
+      "svg": "<rect x=\"12\" y=\"12\" width=\"276\" height=\"126\" rx=\"6\" fill=\"{pink}\" fill-opacity=\"0.22\" stroke=\"{line}\"/><ellipse cx=\"140\" cy=\"75\" rx=\"60\" ry=\"42\" fill=\"{bg}\" fill-opacity=\"1\" stroke=\"{bg}\" stroke-width=\"1.5\"/><ellipse cx=\"140\" cy=\"75\" rx=\"60\" ry=\"42\" fill=\"{blue}\" fill-opacity=\"0.2\" stroke=\"{blue}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><text x=\"130\" y=\"80\" fill=\"{blue}\" font-size=\"14\" >U</text><text x=\"222\" y=\"40\" fill=\"{pink}\" font-size=\"14\" >U<tspan dy=\"-5\" font-size=\"70%\">c</tspan><tspan dy=\"5\"></tspan></text><text x=\"20\" y=\"132\" fill=\"{dim}\" font-size=\"11\" >U open ⟹ Uc closed</text>",
+      "caption": "If U is open, its complement Uᶜ is closed (the complement of Uᶜ is U again)"
+    },
+    {
+      "id": "f.inter",
+      "kind": "svg",
+      "w": 320,
+      "h": 150,
+      "svg": "<defs><clipPath id=\"a\"><circle cx=\"135\" cy=\"75\" r=\"55\"/></clipPath></defs><g clip-path=\"url(#a)\"><circle cx=\"190\" cy=\"75\" r=\"55\" fill=\"{yellow}\" fill-opacity=\"0.45\"/></g><circle cx=\"135\" cy=\"75\" r=\"55\" fill=\"none\" stroke=\"{blue}\" stroke-width=\"2.4\"/><circle cx=\"190\" cy=\"75\" r=\"55\" fill=\"none\" stroke=\"{green}\" stroke-width=\"2.4\"/><text x=\"84\" y=\"30\" fill=\"{blue}\" font-size=\"14\" >A</text><text x=\"236\" y=\"30\" fill=\"{green}\" font-size=\"14\" >B</text>",
+      "caption": "The intersection of two closed sets (shaded): its complement Aᶜ ∪ Bᶜ is a union of two open sets, so it is open"
     }
   ]
 }

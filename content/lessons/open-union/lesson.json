@@ -23,7 +23,10 @@
         "ja": "U と V が開なら、U ∪ V も開。",
         "tex": "U, V \\in \\mathcal{T} \\Rightarrow U \\cup V \\in \\mathcal{T}"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.pair"
+      ]
     },
     {
       "id": "any",
@@ -35,6 +38,9 @@
       },
       "notes": [
         "共通部分（open-inter）は有限個まで。和集合は無限個でもよい。この非対称が位相の公理の特徴。"
+      ],
+      "figureIds": [
+        "f.any"
       ]
     }
   ],
@@ -154,6 +160,24 @@
       "hints": [
         "公理の名前は？（Ctrl+K で深掘り）"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.pair",
+      "kind": "svg",
+      "w": 320,
+      "h": 140,
+      "svg": "<ellipse cx=\"120\" cy=\"70\" rx=\"70\" ry=\"45\" fill=\"{blue}\" fill-opacity=\"0.2\" stroke=\"{blue}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"200\" cy=\"70\" rx=\"70\" ry=\"45\" fill=\"{green}\" fill-opacity=\"0.2\" stroke=\"{green}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><text x=\"84\" y=\"74\" fill=\"{blue}\" font-size=\"14\" >U</text><text x=\"224\" y=\"74\" fill=\"{green}\" font-size=\"14\" >V</text><text x=\"30\" y=\"132\" fill=\"{dim}\" font-size=\"11\" >x ∈ U ∪ V: x is in U or in V</text>",
+      "caption": "和集合の点は、U か V のどちらかに入る。そこで余裕がある（開）"
+    },
+    {
+      "id": "f.any",
+      "kind": "svg",
+      "w": 320,
+      "h": 140,
+      "svg": "<ellipse cx=\"60\" cy=\"61\" rx=\"42\" ry=\"34\" fill=\"{blue}\" fill-opacity=\"0.18\" stroke=\"{blue}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"110\" cy=\"79\" rx=\"42\" ry=\"34\" fill=\"{green}\" fill-opacity=\"0.18\" stroke=\"{green}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"160\" cy=\"61\" rx=\"42\" ry=\"34\" fill=\"{pink}\" fill-opacity=\"0.18\" stroke=\"{pink}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"210\" cy=\"79\" rx=\"42\" ry=\"34\" fill=\"{yellow}\" fill-opacity=\"0.18\" stroke=\"{yellow}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><ellipse cx=\"260\" cy=\"61\" rx=\"42\" ry=\"34\" fill=\"{blue}\" fill-opacity=\"0.18\" stroke=\"{blue}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><text x=\"40\" y=\"132\" fill=\"{dim}\" font-size=\"12\" >⋃ U<tspan dy=\"3\" font-size=\"70%\">i</tspan><tspan dy=\"-3\"></tspan> : in some U<tspan dy=\"3\" font-size=\"70%\">i</tspan><tspan dy=\"-3\"></tspan></text>",
+      "caption": "何個でも（無限個でも）和は開。点はどれか一つの Uᵢ に入っている"
     }
   ]
 }

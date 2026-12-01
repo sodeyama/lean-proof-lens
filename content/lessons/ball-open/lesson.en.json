@@ -24,7 +24,10 @@
         "ja": "In a metric space, the open ball B(x, r) is an open set.",
         "tex": "B(x, r) = \\{ z \\mid d(z, x) < r \\} \\text{ is an open set}"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.ball"
+      ]
     }
   ],
   "tex": [
@@ -99,6 +102,9 @@
       "syntax": "refine ⟨r - dist y x, ?_, ?_⟩. Since ∃ ε > 0, P is ∃ ε, ε > 0 ∧ P, the two ?_ in ⟨ε, proof of ε > 0, proof of P⟩ become the goals.",
       "hints": [
         "What kind of ε keeps the ball from sticking out?"
+      ],
+      "figureIds": [
+        "f.ball"
       ]
     },
     {
@@ -166,7 +172,20 @@
       "syntax": "Chain ≤, < and = with calc. The right side of := on each line is the proof of that step (dist_triangle, linarith, ring). When ≤ and < are chained, the whole is <.",
       "hints": [
         "How can we bound d(z, x) from above by going through y?"
+      ],
+      "figureIds": [
+        "f.ball"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.ball",
+      "kind": "svg",
+      "w": 320,
+      "h": 170,
+      "svg": "<circle cx=\"130\" cy=\"85\" r=\"70\" fill=\"{blue}\" fill-opacity=\"0.15\" stroke=\"{blue}\" stroke-width=\"1.6\" stroke-dasharray=\"6 4\"/><circle cx=\"130\" cy=\"85\" r=\"3.5\" fill=\"{fg}\"/><text x=\"118\" y=\"102\" fill=\"{fg}\" font-size=\"13\" >x</text><circle cx=\"175\" cy=\"70\" r=\"4.5\" fill=\"{yellow}\"/><text x=\"166\" y=\"64\" fill=\"{yellow}\" font-size=\"13\" >y</text><circle cx=\"175\" cy=\"70\" r=\"22\" fill=\"{yellow}\" fill-opacity=\"0.25\" stroke=\"{yellow}\" stroke-width=\"1.5\" stroke-dasharray=\"6 4\"/><line x1=\"130\" y1=\"85\" x2=\"175\" y2=\"70\" stroke=\"{dim}\" stroke-width=\"1.2\"/><line x1=\"175\" y1=\"70\" x2=\"192\" y2=\"56\" stroke=\"{yellow}\" stroke-width=\"1.5\"/><line x1=\"130\" y1=\"85\" x2=\"196\" y2=\"62\" stroke=\"{line}\" stroke-width=\"1\" stroke-dasharray=\"4 3\"/><text x=\"226\" y=\"40\" fill=\"{yellow}\" font-size=\"12\" >ε = r − d(y, x)</text><text x=\"226\" y=\"100\" fill=\"{fg}\" font-size=\"12\" >B(y, ε) ⊆ B(x, r)</text><text x=\"226\" y=\"128\" fill=\"{blue}\" font-size=\"12\" >r</text>",
+      "caption": "Around any point y in the ball, a smaller ball of radius ε = r − d(y, x) fits inside (triangle inequality)"
     }
   ]
 }

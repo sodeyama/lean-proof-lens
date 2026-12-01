@@ -26,6 +26,9 @@
       "notes": [
         "This direction of De Morgan's law does not use the law of excluded middle. Lean's axiom check does not report Classical.choice either (propext and Quot.sound come from the rewriting by ext and simp only, that is, from propositional and functional extensionality).",
         "Instead of closing the goal in one go with the existing theorem Set.compl_union or with simp, the proof lays out the rewriting of membership and the logical steps one by one."
+      ],
+      "figureIds": [
+        "f.union"
       ]
     },
     {
@@ -39,6 +42,9 @@
       "notes": [
         "Here the → direction uses the law of excluded middle (either x ∈ A or x ∉ A). The by_cases step is exactly that, and Classical.choice shows up in the axiom check.",
         "The ← direction can be proved without excluded middle."
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     }
   ],
@@ -466,6 +472,36 @@
       "hints": [
         "Compare with the sequence of steps in dm.bwd (intro → rcases → exact)."
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.union",
+      "kind": "venn",
+      "sets": [
+        "A",
+        "B"
+      ],
+      "universe": "U",
+      "regions": [
+        "outside"
+      ],
+      "caption": "(A ∪ B)ᶜ is outside both circles: the intersection of Aᶜ and Bᶜ"
+    },
+    {
+      "id": "f.inter",
+      "kind": "venn",
+      "sets": [
+        "A",
+        "B"
+      ],
+      "universe": "U",
+      "regions": [
+        "a",
+        "b",
+        "outside"
+      ],
+      "caption": "(A ∩ B)ᶜ is everything except the overlap: the union of Aᶜ and Bᶜ"
     }
   ]
 }

@@ -10,7 +10,9 @@
     "a · min(1, b/a) = min(a, b): the flow is the smaller of the two weights",
     "Detailed balance π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x), and that α is a probability (0 < α ≤ 1)"
   ],
-  "prerequisites": ["rewrite-calc"],
+  "prerequisites": [
+    "rewrite-calc"
+  ],
   "minutes": 20,
   "parts": [
     {
@@ -21,7 +23,12 @@
         "ja": "If a > 0, then a · min(1, b/a) = min(a, b).",
         "tex": "a > 0 \\Rightarrow a \\cdot \\min\\!\\left(1, \\frac{b}{a}\\right) = \\min(a, b)"
       },
-      "notes": ["a = π(x) q(x→y) is the weight of being at x and proposing y. Multiplying by the acceptance probability gives the actual flow from x to y."]
+      "notes": [
+        "a = π(x) q(x→y) is the weight of being at x and proposing y. Multiplying by the acceptance probability gives the actual flow from x to y."
+      ],
+      "figureIds": [
+        "f.min"
+      ]
     },
     {
       "id": "balance",
@@ -34,6 +41,9 @@
       "notes": [
         "α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y))). Only the ratio of π is needed, so the normalizing constant can stay unknown, which is why it works for Bayesian posteriors.",
         "Detailed balance makes π a stationary distribution (summing over x for each y sends π to π). This part is explained on paper and is not proved in Lean."
+      ],
+      "figureIds": [
+        "f.flow"
       ]
     },
     {
@@ -44,71 +54,111 @@
         "ja": "If a, b > 0, then 0 < min(1, b/a) ≤ 1.",
         "tex": "0 < \\min\\!\\left(1, \\frac{b}{a}\\right) \\le 1"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.min"
+      ]
     }
   ],
   "tex": [
-    { "id": "mh.alpha", "tex": "\\alpha(x, y) = \\min\\!\\left(1, \\frac{\\pi(y)\\,q(y \\to x)}{\\pi(x)\\,q(x \\to y)}\\right)" },
-    { "id": "mh.distrib", "tex": "a \\cdot \\min(c, d) = \\min(a c, a d) \\quad (a \\ge 0)" },
-    { "id": "mh.cancel", "tex": "a \\cdot 1 = a, \\qquad a \\cdot \\frac{b}{a} = b \\quad (a \\ne 0)" },
-    { "id": "mh.flow", "tex": "\\min(a, b) = \\min(b, a)" }
+    {
+      "id": "mh.alpha",
+      "tex": "\\alpha(x, y) = \\min\\!\\left(1, \\frac{\\pi(y)\\,q(y \\to x)}{\\pi(x)\\,q(x \\to y)}\\right)"
+    },
+    {
+      "id": "mh.distrib",
+      "tex": "a \\cdot \\min(c, d) = \\min(a c, a d) \\quad (a \\ge 0)"
+    },
+    {
+      "id": "mh.cancel",
+      "tex": "a \\cdot 1 = a, \\qquad a \\cdot \\frac{b}{a} = b \\quad (a \\ne 0)"
+    },
+    {
+      "id": "mh.flow",
+      "tex": "\\min(a, b) = \\min(b, a)"
+    }
   ],
-  "diagram": { "kind": "none" },
+  "diagram": {
+    "kind": "none"
+  },
   "steps": [
     {
       "stepId": "mh.distrib",
       "title": "Distribute the product into the min",
       "text": "Since $a \\ge 0$, $a \\cdot \\min(1, b/a) = \\min(a \\cdot 1,\\ a \\cdot (b/a))$. Multiplying by a non-negative number keeps the order, so taking the smaller one first and then multiplying gives the same as multiplying first.",
-      "texIds": ["mh.distrib"],
+      "texIds": [
+        "mh.distrib"
+      ],
       "diagramRegions": [],
       "changed": "The goal became min (a * 1) (a * (b / a)) = min a b.",
       "why": "If a ≥ 0 then a · min(c, d) = min(a c, a d) (mul_min_of_nonneg).",
       "syntax": "rw [mul_min_of_nonneg _ _ ha.le]. ha.le extracts 0 ≤ a from ha : 0 < a.",
-      "hints": ["Does multiplying by a non-negative number change which of two numbers is smaller?"]
+      "hints": [
+        "Does multiplying by a non-negative number change which of two numbers is smaller?"
+      ]
     },
     {
       "stepId": "mh.cancel",
       "title": "Cancel to get min(a, b)",
       "text": "$a \\cdot 1 = a$, and since $a \\neq 0$, $a \\cdot (b/a) = b$. The left side becomes $\\min(a, b)$, the same as the right side.",
-      "texIds": ["mh.cancel"],
+      "texIds": [
+        "mh.cancel"
+      ],
       "diagramRegions": [],
       "changed": "The goal was closed (the proof is complete).",
       "why": "a · 1 = a (mul_one), and a · (b / a) = b when a ≠ 0 (mul_div_cancel₀).",
       "syntax": "rw [mul_one, mul_div_cancel₀ b ha.ne']. ha.ne' extracts a ≠ 0 from 0 < a.",
-      "hints": ["What is a · (b / a)? What does it need about a?"]
+      "hints": [
+        "What is a · (b / a)? What does it need about a?"
+      ]
     },
     {
       "stepId": "mh.left",
       "title": "Write the flow x→y as a min",
       "text": "Applying the lemma with $a = \\pi(x) q(x \\to y)$ and $b = \\pi(y) q(y \\to x)$, the flow from x to y, $\\pi(x) q(x \\to y)\\,\\alpha(x, y)$, equals $\\min(\\pi(x) q(x \\to y),\\ \\pi(y) q(y \\to x))$.",
-      "texIds": ["mh.alpha"],
+      "texIds": [
+        "mh.alpha"
+      ],
       "diagramRegions": [],
       "changed": "The left side became min (pix * qxy) (piy * qyx).",
       "why": "The lemma mul_min_one_div, given the positivity h₁.",
       "syntax": "rw [mul_min_one_div _ _ h₁]. Lean fills in each _ from the shape of the expression.",
-      "hints": ["In the left side, what are the lemma's a and b?"]
+      "hints": [
+        "In the left side, what are the lemma's a and b?"
+      ]
     },
     {
       "stepId": "mh.right",
       "title": "Write the flow y→x as a min too",
       "text": "The same lemma in the other direction ($a = \\pi(y) q(y \\to x)$, $b = \\pi(x) q(x \\to y)$) gives the flow from y to x as $\\min(\\pi(y) q(y \\to x),\\ \\pi(x) q(x \\to y))$.",
-      "texIds": ["mh.alpha"],
+      "texIds": [
+        "mh.alpha"
+      ],
       "diagramRegions": [],
       "changed": "The right side became min (piy * qyx) (pix * qxy).",
       "why": "The same lemma, given the positivity h₂.",
       "syntax": "rw [mul_min_one_div _ _ h₂].",
-      "hints": ["For the reverse flow, a and b swap."]
+      "hints": [
+        "For the reverse flow, a and b swap."
+      ]
     },
     {
       "stepId": "mh.comm",
       "title": "The smaller one does not depend on the order",
       "text": "The two sides are $\\min(a, b)$ and $\\min(b, a)$. Taking the smaller one does not depend on the order, so they are equal: the flows x→y and y→x balance.",
-      "texIds": ["mh.flow"],
+      "texIds": [
+        "mh.flow"
+      ],
       "diagramRegions": [],
       "changed": "The goal was closed (the proof is complete).",
       "why": "min a b = min b a (min_comm).",
       "syntax": "exact min_comm _ _. The goal has exactly the shape of min_comm, so passing it closes the goal.",
-      "hints": ["Are min(a, b) and min(b, a) the same?"]
+      "hints": [
+        "Are min(a, b) and min(b, a) the same?"
+      ],
+      "figureIds": [
+        "f.flow"
+      ]
     },
     {
       "stepId": "mh.split",
@@ -119,7 +169,9 @@
       "changed": "The goal split into 0 < min 1 (b / a) and min 1 (b / a) ≤ 1.",
       "why": "To prove an \"and\", prove both parts (constructor).",
       "syntax": "constructor. Splits an ∧ goal into its left and right parts.",
-      "hints": ["How do you prove \"P and Q\"?"]
+      "hints": [
+        "How do you prove \"P and Q\"?"
+      ]
     },
     {
       "stepId": "mh.pos",
@@ -130,7 +182,9 @@
       "changed": "The first goal was closed. The remaining goal is min 1 (b / a) ≤ 1.",
       "why": "If c < d and c < e then c < min d e (lt_min). 1 > 0 (one_pos) and b / a > 0 (div_pos).",
       "syntax": "exact lt_min one_pos (div_pos hb ha).",
-      "hints": ["If both arguments of min are positive, what about the min?"]
+      "hints": [
+        "If both arguments of min are positive, what about the min?"
+      ]
     },
     {
       "stepId": "mh.le",
@@ -141,7 +195,27 @@
       "changed": "The goal was closed (the proof is complete).",
       "why": "min a b ≤ a (min_le_left).",
       "syntax": "exact min_le_left _ _.",
-      "hints": ["How does min(1, c) compare with 1?"]
+      "hints": [
+        "How does min(1, c) compare with 1?"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.flow",
+      "kind": "svg",
+      "w": 320,
+      "h": 160,
+      "svg": "<defs><marker id=\"af\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{green}\"/></marker><marker id=\"ab\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"{pink}\"/></marker></defs><circle cx=\"70\" cy=\"80\" r=\"34\" fill=\"{blue}\" fill-opacity=\"0.2\" stroke=\"{blue}\" stroke-width=\"1.6\"/><circle cx=\"250\" cy=\"80\" r=\"34\" fill=\"{blue}\" fill-opacity=\"0.2\" stroke=\"{blue}\" stroke-width=\"1.6\"/><text x=\"64\" y=\"85\" fill=\"{fg}\" font-size=\"15\" >x</text><text x=\"244\" y=\"85\" fill=\"{fg}\" font-size=\"15\" >y</text><path d=\"M104,66 C150,40 170,40 214,66\" fill=\"none\" stroke=\"{green}\" stroke-width=\"1.8\" marker-end=\"url(#af)\"/><path d=\"M216,96 C170,122 150,122 106,96\" fill=\"none\" stroke=\"{pink}\" stroke-width=\"1.8\" marker-end=\"url(#ab)\"/><text x=\"92\" y=\"30\" fill=\"{green}\" font-size=\"12\" >π(x) q(x→y) α(x, y)</text><text x=\"92\" y=\"146\" fill=\"{pink}\" font-size=\"12\" >π(y) q(y→x) α(y, x)</text><text x=\"150\" y=\"86\" fill=\"{yellow}\" font-size=\"18\" >=</text>",
+      "caption": "The flows x→y and y→x are equal (both are the smaller weight)"
+    },
+    {
+      "id": "f.min",
+      "kind": "svg",
+      "w": 320,
+      "h": 130,
+      "svg": "<rect x=\"60\" y=\"30\" width=\"50\" height=\"80\" fill=\"{blue}\" fill-opacity=\"0.4\" stroke=\"{blue}\"/><rect x=\"150\" y=\"60\" width=\"50\" height=\"50\" fill=\"{green}\" fill-opacity=\"0.4\" stroke=\"{green}\"/><line x1=\"40\" y1=\"60\" x2=\"230\" y2=\"60\" stroke=\"{yellow}\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\"/><text x=\"78\" y=\"124\" fill=\"{blue}\" font-size=\"13\" >a</text><text x=\"168\" y=\"124\" fill=\"{green}\" font-size=\"13\" >b</text><text x=\"236\" y=\"64\" fill=\"{yellow}\" font-size=\"12\" >min(a, b)</text>",
+      "caption": "Multiplying a by the acceptance probability min(1, b/a) gives the smaller of a and b"
     }
   ]
 }

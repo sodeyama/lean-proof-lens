@@ -26,6 +26,9 @@
       "notes": [
         "この向きのド・モルガンは排中律を使わない。Lean の公理の検査でも Classical.choice が出てこない（propext と Quot.sound は ext と simp only の書き換え、つまり命題と関数の外延性から来る）。",
         "既存の定理 Set.compl_union や simp で一気に閉じず、所属の言い換えと論理の一手を並べている。"
+      ],
+      "figureIds": [
+        "f.union"
       ]
     },
     {
@@ -39,6 +42,9 @@
       "notes": [
         "こちらは → の向きで排中律（x ∈ A か x ∉ A のどちらか）を使う。by_cases の一手がそれで、公理の検査に Classical.choice が出る。",
         "← の向きは排中律なしで示せる。"
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     }
   ],
@@ -466,6 +472,36 @@
       "hints": [
         "dm.bwd の一連の手（intro → rcases → exact）と比べてみましょう。"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.union",
+      "kind": "venn",
+      "sets": [
+        "A",
+        "B"
+      ],
+      "universe": "U",
+      "regions": [
+        "outside"
+      ],
+      "caption": "(A ∪ B)ᶜ は両方の円の外。それは Aᶜ と Bᶜ の共通部分"
+    },
+    {
+      "id": "f.inter",
+      "kind": "venn",
+      "sets": [
+        "A",
+        "B"
+      ],
+      "universe": "U",
+      "regions": [
+        "a",
+        "b",
+        "outside"
+      ],
+      "caption": "(A ∩ B)ᶜ は重なり以外の全部。それは Aᶜ と Bᶜ の和"
     }
   ]
 }

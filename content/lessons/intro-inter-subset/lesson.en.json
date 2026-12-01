@@ -24,6 +24,9 @@
       "notes": [
         "example is a declaration for checking a proof without giving it a name. It cannot be cited later, but Lean checks it fully.",
         "A B : Set α means \"A and B are sets of elements of α\". α is the type of the elements (what kind of things the sets contain)."
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     }
   ],
@@ -90,6 +93,21 @@
         "hx is a pair of two facts. Which one do we need?",
         "Without giving the answer: compare which of .1 and .2 matches the shape of the goal."
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.inter",
+      "kind": "venn",
+      "sets": [
+        "A",
+        "B"
+      ],
+      "universe": "U",
+      "regions": [
+        "ab"
+      ],
+      "caption": "A ∩ B (shaded) lies inside the circle A"
     }
   ]
 }

@@ -24,6 +24,9 @@
       },
       "notes": [
         "ここで言っているのは「二つ」（繰り返せば有限個）の共通部分だけ。任意個（無限個）の共通部分が開だとは言っていないし、一般には成り立たない。"
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     },
     {
@@ -33,7 +36,10 @@
       "statement": {
         "ja": "同じ主張を、TopologicalSpace の公理 isOpen_inter から直接示す。",
         "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}"
-      }
+      },
+      "figureIds": [
+        "f.inter"
+      ]
     },
     {
       "id": "three",
@@ -45,6 +51,9 @@
       },
       "notes": [
         "二つの場合を繰り返すと有限個までは届く。無限個には届かない。"
+      ],
+      "figureIds": [
+        "f.three"
       ]
     }
   ],
@@ -145,6 +154,29 @@
       "hints": [
         "同じことを無限に繰り返すことはできるでしょうか？"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.inter",
+      "kind": "venn",
+      "sets": [
+        "s",
+        "t"
+      ],
+      "universe": "X",
+      "regions": [
+        "ab"
+      ],
+      "caption": "開集合二つの共通部分（色）。位相の公理で、これも開集合"
+    },
+    {
+      "id": "f.three",
+      "kind": "svg",
+      "w": 320,
+      "h": 176,
+      "svg": "<defs><clipPath id=\"s\"><circle cx=\"130\" cy=\"70\" r=\"48\"/></clipPath><clipPath id=\"t\"><circle cx=\"190\" cy=\"70\" r=\"48\"/></clipPath></defs><g clip-path=\"url(#s)\"><g clip-path=\"url(#t)\"><circle cx=\"160\" cy=\"118\" r=\"48\" fill=\"{yellow}\" fill-opacity=\"0.5\"/></g></g><circle cx=\"130\" cy=\"70\" r=\"48\" fill=\"none\" stroke=\"{blue}\" stroke-width=\"1.6\"/><circle cx=\"190\" cy=\"70\" r=\"48\" fill=\"none\" stroke=\"{green}\" stroke-width=\"1.6\"/><circle cx=\"160\" cy=\"118\" r=\"48\" fill=\"none\" stroke=\"{pink}\" stroke-width=\"1.6\"/><text x=\"80\" y=\"34\" fill=\"{blue}\" font-size=\"14\" >s</text><text x=\"232\" y=\"34\" fill=\"{green}\" font-size=\"14\" >t</text><text x=\"214\" y=\"164\" fill=\"{pink}\" font-size=\"14\" >u</text>",
+      "caption": "三つの共通部分は、二つずつ二回で作れる"
     }
   ]
 }

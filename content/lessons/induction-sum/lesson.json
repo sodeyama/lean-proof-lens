@@ -26,6 +26,9 @@
       "notes": [
         "割り算を避けるため、両辺を 2 倍した形で示す。",
         "∑ i ∈ range (n + 1), i は 0 から n までの和。"
+      ],
+      "figureIds": [
+        "f.sum"
       ]
     }
   ],
@@ -110,7 +113,20 @@
       "syntax": "ring。",
       "hints": [
         "(k + 1) でくくってみましょう。"
+      ],
+      "figureIds": [
+        "f.sum"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.sum",
+      "kind": "svg",
+      "w": 320,
+      "h": 140,
+      "svg": "<rect x=\"40\" y=\"86\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"40\" y=\"64\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"40\" y=\"42\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"40\" y=\"20\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"62\" y=\"86\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"62\" y=\"64\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"62\" y=\"42\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"62\" y=\"20\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"84\" y=\"86\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"84\" y=\"64\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"84\" y=\"42\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"84\" y=\"20\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"106\" y=\"86\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"106\" y=\"64\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"106\" y=\"42\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"106\" y=\"20\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{pink}\" fill-opacity=\"0.3\"/><rect x=\"128\" y=\"86\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"128\" y=\"64\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"128\" y=\"42\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><rect x=\"128\" y=\"20\" width=\"20\" height=\"20\" rx=\"3\" fill=\"{blue}\" fill-opacity=\"0.55\"/><text x=\"164\" y=\"50\" fill=\"{blue}\" font-size=\"12\" >0 + 1 + … + n</text><text x=\"164\" y=\"72\" fill=\"{pink}\" font-size=\"11\" >(the same, turned)</text><text x=\"164\" y=\"100\" fill=\"{fg}\" font-size=\"13\" >= n × (n + 1)</text><text x=\"40\" y=\"130\" fill=\"{dim}\" font-size=\"11\" >n = 4</text>",
+      "caption": "0 + 1 + … + n を二つ組み合わせると、n × (n + 1) の長方形になる"
     }
   ]
 }

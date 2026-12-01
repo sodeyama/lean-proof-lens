@@ -23,7 +23,10 @@
         "ja": "If A ⊆ B and B ⊆ C, then A ⊆ C.",
         "tex": "A \\subseteq B,\\ B \\subseteq C \\;\\Rightarrow\\; A \\subseteq C"
       },
-      "notes": []
+      "notes": [],
+      "figureIds": [
+        "f.nest"
+      ]
     }
   ],
   "tex": [
@@ -88,6 +91,16 @@
       "hints": [
         "Which hypothesis has x ∈ C as its conclusion?"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.nest",
+      "kind": "svg",
+      "w": 320,
+      "h": 160,
+      "svg": "<ellipse cx=\"160\" cy=\"80\" rx=\"140\" ry=\"70\" fill=\"{pink}\" fill-opacity=\"0.18\" stroke=\"{pink}\" stroke-width=\"1.5\"/><ellipse cx=\"140\" cy=\"82\" rx=\"95\" ry=\"50\" fill=\"{green}\" fill-opacity=\"0.18\" stroke=\"{green}\" stroke-width=\"1.5\"/><ellipse cx=\"120\" cy=\"84\" rx=\"52\" ry=\"30\" fill=\"{blue}\" fill-opacity=\"0.18\" stroke=\"{blue}\" stroke-width=\"1.5\"/><circle cx=\"115\" cy=\"88\" r=\"5\" fill=\"{yellow}\"/><text x=\"124\" y=\"92\" fill=\"{yellow}\" font-size=\"13\" >x</text><text x=\"80\" y=\"70\" fill=\"{blue}\" font-size=\"14\" >A</text><text x=\"205\" y=\"64\" fill=\"{green}\" font-size=\"14\" >B</text><text x=\"270\" y=\"40\" fill=\"{pink}\" font-size=\"14\" >C</text>",
+      "caption": "x ∈ A gives x ∈ B, and x ∈ B gives x ∈ C, so every element of A is in C"
     }
   ]
 }

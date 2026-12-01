@@ -24,6 +24,9 @@
       },
       "notes": [
         "This only speaks about the intersection of two sets (and, by repetition, of finitely many). It does not claim that the intersection of arbitrarily many (infinitely many) open sets is open, and in general that is false."
+      ],
+      "figureIds": [
+        "f.inter"
       ]
     },
     {
@@ -33,7 +36,10 @@
       "statement": {
         "ja": "Prove the same statement directly from the axiom isOpen_inter of TopologicalSpace.",
         "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}"
-      }
+      },
+      "figureIds": [
+        "f.inter"
+      ]
     },
     {
       "id": "three",
@@ -45,6 +51,9 @@
       },
       "notes": [
         "Repeating the two-set case reaches any finite number of sets. It does not reach infinitely many."
+      ],
+      "figureIds": [
+        "f.three"
       ]
     }
   ],
@@ -145,6 +154,29 @@
       "hints": [
         "Can we repeat the same thing infinitely many times?"
       ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.inter",
+      "kind": "venn",
+      "sets": [
+        "s",
+        "t"
+      ],
+      "universe": "X",
+      "regions": [
+        "ab"
+      ],
+      "caption": "The intersection of two open sets (shaded) is open by the axioms of a topology"
+    },
+    {
+      "id": "f.three",
+      "kind": "svg",
+      "w": 320,
+      "h": 176,
+      "svg": "<defs><clipPath id=\"s\"><circle cx=\"130\" cy=\"70\" r=\"48\"/></clipPath><clipPath id=\"t\"><circle cx=\"190\" cy=\"70\" r=\"48\"/></clipPath></defs><g clip-path=\"url(#s)\"><g clip-path=\"url(#t)\"><circle cx=\"160\" cy=\"118\" r=\"48\" fill=\"{yellow}\" fill-opacity=\"0.5\"/></g></g><circle cx=\"130\" cy=\"70\" r=\"48\" fill=\"none\" stroke=\"{blue}\" stroke-width=\"1.6\"/><circle cx=\"190\" cy=\"70\" r=\"48\" fill=\"none\" stroke=\"{green}\" stroke-width=\"1.6\"/><circle cx=\"160\" cy=\"118\" r=\"48\" fill=\"none\" stroke=\"{pink}\" stroke-width=\"1.6\"/><text x=\"80\" y=\"34\" fill=\"{blue}\" font-size=\"14\" >s</text><text x=\"232\" y=\"34\" fill=\"{green}\" font-size=\"14\" >t</text><text x=\"214\" y=\"164\" fill=\"{pink}\" font-size=\"14\" >u</text>",
+      "caption": "Three can be intersected two at a time, twice"
     }
   ]
 }
