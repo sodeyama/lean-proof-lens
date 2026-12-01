@@ -1,0 +1,597 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Preimage.lean",
+  "sourceHash": "10bfdf5376da015330edaae6c0696de5ca296db06547ff9883a820049c001fec",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 逆像は共通部分と補集合を保つ\n\nf⁻¹(U) = { x | f(x) ∈ U }。定義を開くと、両辺は「同じことを言っている」だけになる。\nshow で定義を開いた形を書き、Iff.rfl（同じ命題どうしの ↔）で閉じる。\n-/\n\nnamespace LeanProofLens.Preimage\n\ntheorem preimage_inter' {α β : Type*} (f : α → β) (U V : Set β) :\n    f ⁻¹' (U ∩ V) = f ⁻¹' U ∩ f ⁻¹' V := by\n  -- @step pre.ext\n  ext x\n  -- @step pre.show\n  show f x ∈ U ∩ V ↔ f x ∈ U ∧ f x ∈ V\n  -- @step pre.rfl\n  exact Iff.rfl\n\ntheorem preimage_compl' {α β : Type*} (f : α → β) (U : Set β) :\n    f ⁻¹' Uᶜ = (f ⁻¹' U)ᶜ := by\n  -- @step prc.ext\n  ext x\n  -- @step prc.show\n  show ¬ f x ∈ U ↔ ¬ f x ∈ U\n  -- @step prc.rfl\n  exact Iff.rfl\n\nend LeanProofLens.Preimage\n",
+  "steps": [
+    {
+      "stepId": "pre.ext",
+      "decl": "LeanProofLens.Preimage.preimage_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 7,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Elab.Tactic.Ext.ext",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 7,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set β"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nU V : Set β\n⊢ f ⁻¹' (U ∩ V) = f ⁻¹' U ∩ f ⁻¹' V",
+          "target": "f ⁻¹' (U ∩ V) = f ⁻¹' U ∩ f ⁻¹' V"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU V : Set β\nx : α\n⊢ x ∈ f ⁻¹' (U ∩ V) ↔ x ∈ f ⁻¹' U ∩ f ⁻¹' V",
+          "target": "x ∈ f ⁻¹' (U ∩ V) ↔ x ∈ f ⁻¹' U ∩ f ⁻¹' V"
+        }
+      ]
+    },
+    {
+      "stepId": "pre.show",
+      "decl": "LeanProofLens.Preimage.preimage_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 38,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.show",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 38,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU V : Set β\nx : α\n⊢ x ∈ f ⁻¹' (U ∩ V) ↔ x ∈ f ⁻¹' U ∩ f ⁻¹' V",
+          "target": "x ∈ f ⁻¹' (U ∩ V) ↔ x ∈ f ⁻¹' U ∩ f ⁻¹' V"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU V : Set β\nx : α\n⊢ f x ∈ U ∩ V ↔ f x ∈ U ∧ f x ∈ V",
+          "target": "f x ∈ U ∩ V ↔ f x ∈ U ∧ f x ∈ V"
+        }
+      ]
+    },
+    {
+      "stepId": "pre.rfl",
+      "decl": "LeanProofLens.Preimage.preimage_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 15,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 15,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU V : Set β\nx : α\n⊢ f x ∈ U ∩ V ↔ f x ∈ U ∧ f x ∈ V",
+          "target": "f x ∈ U ∩ V ↔ f x ∈ U ∧ f x ∈ V"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "prc.ext",
+      "decl": "LeanProofLens.Preimage.preimage_compl'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 24
+        },
+        "end": {
+          "col": 7,
+          "line": 24
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Elab.Tactic.Ext.ext",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 24
+            },
+            "end": {
+              "col": 7,
+              "line": 24
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nU : Set β\n⊢ f ⁻¹' Uᶜ = (f ⁻¹' U)ᶜ",
+          "target": "f ⁻¹' Uᶜ = (f ⁻¹' U)ᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU : Set β\nx : α\n⊢ x ∈ f ⁻¹' Uᶜ ↔ x ∈ (f ⁻¹' U)ᶜ",
+          "target": "x ∈ f ⁻¹' Uᶜ ↔ x ∈ (f ⁻¹' U)ᶜ"
+        }
+      ]
+    },
+    {
+      "stepId": "prc.show",
+      "decl": "LeanProofLens.Preimage.preimage_compl'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 26
+        },
+        "end": {
+          "col": 28,
+          "line": 26
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.show",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 26
+            },
+            "end": {
+              "col": 28,
+              "line": 26
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU : Set β\nx : α\n⊢ x ∈ f ⁻¹' Uᶜ ↔ x ∈ (f ⁻¹' U)ᶜ",
+          "target": "x ∈ f ⁻¹' Uᶜ ↔ x ∈ (f ⁻¹' U)ᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU : Set β\nx : α\n⊢ f x ∉ U ↔ f x ∉ U",
+          "target": "f x ∉ U ↔ f x ∉ U"
+        }
+      ]
+    },
+    {
+      "stepId": "prc.rfl",
+      "decl": "LeanProofLens.Preimage.preimage_compl'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 28
+        },
+        "end": {
+          "col": 15,
+          "line": 28
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 28
+            },
+            "end": {
+              "col": 15,
+              "line": 28
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set β"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nβ : Type u_2\nf : α → β\nU : Set β\nx : α\n⊢ f x ∉ U ↔ f x ∉ U",
+          "target": "f x ∉ U ↔ f x ∉ U"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Preimage.preimage_inter'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 15,
+          "line": 19
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Preimage.preimage_compl'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 21
+        },
+        "end": {
+          "col": 15,
+          "line": 28
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Preimage.preimage_inter'": [
+        "propext",
+        "Quot.sound"
+      ],
+      "LeanProofLens.Preimage.preimage_compl'": [
+        "propext",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

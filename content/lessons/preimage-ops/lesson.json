@@ -1,0 +1,154 @@
+{
+  "id": "preimage-ops",
+  "title": "写像：逆像は ∩ と補集合を保つ",
+  "order": 420,
+  "leanFile": "LeanProofLens/Lessons/Preimage.lean",
+  "intro": "f⁻¹(U ∩ V) = f⁻¹(U) ∩ f⁻¹(V) と f⁻¹(Uᶜ) = (f⁻¹(U))ᶜ。逆像の定義を開くと、両辺は同じことを言っているだけ、と見抜く。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "逆像 f⁻¹(U) を「f(x) ∈ U となる x の集まり」と読む",
+    "show で、定義を開いた形をはっきり書く",
+    "定義から同じ命題なら Iff.rfl で閉じる"
+  ],
+  "prerequisites": [
+    "set-distrib"
+  ],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "inter",
+      "decl": "LeanProofLens.Preimage.preimage_inter'",
+      "title": "共通部分の逆像",
+      "statement": {
+        "ja": "共通部分の逆像は、逆像どうしの共通部分。",
+        "tex": "f^{-1}(U \\cap V) = f^{-1}(U) \\cap f^{-1}(V)"
+      },
+      "notes": []
+    },
+    {
+      "id": "compl",
+      "decl": "LeanProofLens.Preimage.preimage_compl'",
+      "title": "補集合の逆像",
+      "statement": {
+        "ja": "補集合の逆像は、逆像の補集合。",
+        "tex": "f^{-1}(U^c) = (f^{-1}(U))^c"
+      },
+      "notes": [
+        "像 f(A) では一般に成り立たない（f(A ∩ B) ⊆ f(A) ∩ f(B) は言えるが、等号は f が単射でないと崩れる）。逆像はいつも素直。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "pre.def",
+      "tex": "x \\in f^{-1}(U) \\iff f(x) \\in U"
+    },
+    {
+      "id": "pre.l",
+      "tex": "x \\in f^{-1}(U \\cap V) \\iff f(x) \\in U \\cap V"
+    },
+    {
+      "id": "pre.r",
+      "tex": "x \\in f^{-1}(U) \\cap f^{-1}(V) \\iff f(x) \\in U \\land f(x) \\in V"
+    },
+    {
+      "id": "prc.l",
+      "tex": "x \\in f^{-1}(U^c) \\iff f(x) \\notin U"
+    },
+    {
+      "id": "prc.r",
+      "tex": "x \\in (f^{-1}(U))^c \\iff x \\notin f^{-1}(U) \\iff f(x) \\notin U"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "pre.ext",
+      "title": "元ごとの ↔ にする",
+      "text": "集合の等号なので、任意の $x$ について「$x \\in f^{-1}(U \\cap V)$ と $x \\in f^{-1}(U) \\cap f^{-1}(V)$ が同値」を示す。",
+      "texIds": [
+        "pre.def"
+      ],
+      "diagramRegions": [],
+      "changed": "元 x が加わり、示すことが所属の ↔ になった。",
+      "why": "集合の相等は外延性。",
+      "syntax": "ext x。",
+      "hints": [
+        "集合の等号を元で言うと？"
+      ]
+    },
+    {
+      "stepId": "pre.show",
+      "title": "定義を開いて書き直す",
+      "text": "逆像の定義から、$x \\in f^{-1}(U \\cap V)$ は $f(x) \\in U \\cap V$ のこと。右辺の $x \\in f^{-1}(U) \\cap f^{-1}(V)$ は「$x \\in f^{-1}(U)$ かつ $x \\in f^{-1}(V)$」、つまり「$f(x) \\in U$ かつ $f(x) \\in V$」のこと。さらに $f(x) \\in U \\cap V$ も、共通部分の定義から「$f(x) \\in U$ かつ $f(x) \\in V$」である。",
+      "texIds": [
+        "pre.l",
+        "pre.r"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールの見た目が f x ∈ U ∩ V ↔ f x ∈ U ∧ f x ∈ V になった（中身は同じ）。",
+      "why": "定義を開いただけなので、主張は変わっていない。読みやすい形にしただけ。",
+      "syntax": "show 〈式〉。ゴールが定義を開けば〈式〉と同じとき、ゴールを〈式〉の見た目に置き換える。同じでなければ Lean が拒否するので、確かめにもなる。",
+      "hints": [
+        "x ∈ f⁻¹(U) は f(x) について何と言っている？"
+      ]
+    },
+    {
+      "stepId": "pre.rfl",
+      "title": "両辺は同じ命題",
+      "text": "$f(x) \\in U \\cap V$ と「$f(x) \\in U$ かつ $f(x) \\in V$」は共通部分の定義そのものなので、同値は自明に成り立つ。よって $f^{-1}(U \\cap V) = f^{-1}(U) \\cap f^{-1}(V)$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "P ↔ P はいつも成り立つ。∩ の所属は定義から「かつ」。",
+      "syntax": "exact Iff.rfl。Iff.rfl は「同じ命題（定義を開いて同じものも含む）どうしの ↔」の証明。",
+      "hints": [
+        "左右を見比べると？"
+      ]
+    },
+    {
+      "stepId": "prc.ext",
+      "title": "元ごとの ↔ にする",
+      "text": "補集合の方も同じく、任意の $x$ について「$x \\in f^{-1}(U^c)$ と $x \\in (f^{-1}(U))^c$ が同値」を示す。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "元 x が加わり、示すことが所属の ↔ になった。",
+      "why": "集合の相等は外延性。",
+      "syntax": "ext x。",
+      "hints": [
+        "何を示せばよい？"
+      ]
+    },
+    {
+      "stepId": "prc.show",
+      "title": "定義を開いて書き直す",
+      "text": "左辺の $x \\in f^{-1}(U^c)$ は $f(x) \\in U^c$、つまり $f(x) \\notin U$。右辺の $x \\in (f^{-1}(U))^c$ は $x \\notin f^{-1}(U)$、つまり「$f(x) \\in U$ ではない」＝ $f(x) \\notin U$。両方とも同じ命題になる。",
+      "texIds": [
+        "prc.l",
+        "prc.r"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールの見た目が ¬ f x ∈ U ↔ ¬ f x ∈ U になった。",
+      "why": "補集合の所属は「属さない」（¬）、逆像の所属は f(x) の所属。",
+      "syntax": "show ¬ f x ∈ U ↔ ¬ f x ∈ U。Lean の ¬ f x ∈ U は f x ∉ U と同じ。",
+      "hints": [
+        "x ∈ (f⁻¹(U))ᶜ を f(x) の言葉に直すと？"
+      ]
+    },
+    {
+      "stepId": "prc.rfl",
+      "title": "両辺は同じ命題",
+      "text": "左右が文字どおり同じ命題なので、同値は成り立つ。よって $f^{-1}(U^c) = (f^{-1}(U))^c$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "P ↔ P。",
+      "syntax": "exact Iff.rfl。",
+      "hints": [
+        "左右は同じ？"
+      ]
+    }
+  ]
+}

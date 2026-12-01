@@ -1,0 +1,161 @@
+{
+  "id": "set-distrib",
+  "title": "集合：分配法則",
+  "order": 410,
+  "leanFile": "LeanProofLens/Lessons/Distrib.lean",
+  "intro": "A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)。集合の等号を「元の所属の ↔」に直し、「かつ」と「または」を一つずつほどく。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "集合の等号を ext で元の話にする",
+    "「または」の仮定は場合分け（rintro のパターン）",
+    "「または」のゴールは Or.inl / Or.inr、「かつ」は ⟨_, _⟩"
+  ],
+  "prerequisites": [
+    "subset-trans",
+    "logic-and-or"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "title": "∩ は ∪ に分配する",
+      "statement": {
+        "ja": "A ∩ (B ∪ C) は (A ∩ B) ∪ (A ∩ C) に等しい。",
+        "tex": "A \\cap (B \\cup C) = (A \\cap B) \\cup (A \\cap C)"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "dist.ext",
+      "tex": "X = Y \\iff \\forall x,\\ (x \\in X \\leftrightarrow x \\in Y)"
+    },
+    {
+      "id": "dist.l",
+      "tex": "x \\in A \\cap (B \\cup C) \\iff x \\in A \\land (x \\in B \\lor x \\in C)"
+    },
+    {
+      "id": "dist.r",
+      "tex": "x \\in (A \\cap B) \\cup (A \\cap C) \\iff (x \\in A \\land x \\in B) \\lor (x \\in A \\land x \\in C)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "dist.ext",
+      "title": "元ごとの ↔ にする",
+      "text": "二つの集合が等しいとは、同じ元を持つこと（外延性）。だから任意の $x$ を取り、「$x \\in A \\cap (B \\cup C)$ と $x \\in (A \\cap B) \\cup (A \\cap C)$ が同値」を示せばよい。",
+      "texIds": [
+        "dist.ext",
+        "dist.l",
+        "dist.r"
+      ],
+      "diagramRegions": [],
+      "changed": "元 x が加わり、示すことが集合の等号から、x の所属の ↔ になった。",
+      "why": "集合の相等は外延性（同じ元を持つ）で定まる。",
+      "syntax": "ext x。Set.ext を使って、等号を ∀ x, x ∈ 左 ↔ x ∈ 右 にし、x を取る。",
+      "hints": [
+        "集合の等号を元の言葉で言うと？"
+      ]
+    },
+    {
+      "stepId": "dist.split",
+      "title": "↔ を両方向に分ける",
+      "text": "同値を示すには、左から右（$\\Rightarrow$）と、右から左（$\\Leftarrow$）の二つを示せばよい。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが二つになった：左 → 右 と 右 → 左。",
+      "why": "P ↔ Q は (P → Q) ∧ (Q → P) と同じ。",
+      "syntax": "constructor。↔ のゴールを、二つの → のゴールに分ける。この後は · で一つずつ。",
+      "hints": [
+        "↔ を示すには何を示せばよい？"
+      ]
+    },
+    {
+      "stepId": "dist.fwd.intro",
+      "title": "（⇒）x ∈ A と、x ∈ B または x ∈ C",
+      "text": "まず左から右。$x \\in A \\cap (B \\cup C)$ を仮定すると、定義から $x \\in A$ であり、かつ $x \\in B$ または $x \\in C$ である。「または」なので、$x \\in B$ の場合と $x \\in C$ の場合に分けて、どちらでも $x \\in (A \\cap B) \\cup (A \\cap C)$ を示す。",
+      "texIds": [
+        "dist.l"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定が hA : x ∈ A と、場合ごとに hB : x ∈ B か hC : x ∈ C に分かれ、ゴールが二つ（場合ごと）になった。",
+      "why": "∩ は「かつ」、∪ は「または」。「または」を仮定から使うときは、場合分けをする。",
+      "syntax": "rintro ⟨hA, hB | hC⟩。⟨_, _⟩ で「かつ」をほどき、hB | hC で「または」の場合に分ける。",
+      "hints": [
+        "x ∈ A ∩ (B ∪ C) を「かつ」「または」で書くと？"
+      ]
+    },
+    {
+      "stepId": "dist.fwd.left",
+      "title": "x ∈ B の場合：左側の A ∩ B に入る",
+      "text": "$x \\in B$ の場合。$x \\in A$ かつ $x \\in B$ なので $x \\in A \\cap B$。したがって $x$ は和集合 $(A \\cap B) \\cup (A \\cap C)$ の左側に入っている。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "この場合のゴールが閉じた。",
+      "why": "和集合に入るには、どちらか一方に入っていればよい。ここでは左側。",
+      "syntax": "exact Or.inl ⟨hA, hB⟩。Or.inl は「または」の左を選ぶ、⟨hA, hB⟩ は「かつ」の組。",
+      "hints": [
+        "和集合の左右どちらに入る？"
+      ]
+    },
+    {
+      "stepId": "dist.fwd.right",
+      "title": "x ∈ C の場合：右側の A ∩ C に入る",
+      "text": "$x \\in C$ の場合。$x \\in A$ かつ $x \\in C$ なので $x \\in A \\cap C$。したがって $x$ は和集合の右側に入っている。これで左から右が示された。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "この場合のゴールも閉じ、左 → 右が終わった。",
+      "why": "同じく、今度は右側。",
+      "syntax": "exact Or.inr ⟨hA, hC⟩。Or.inr は「または」の右。",
+      "hints": [
+        "今度は左右どちら？"
+      ]
+    },
+    {
+      "stepId": "dist.bwd.intro",
+      "title": "（⇐）A ∩ B か A ∩ C のどちらか",
+      "text": "次に右から左。$x \\in (A \\cap B) \\cup (A \\cap C)$ を仮定すると、$x \\in A \\cap B$ の場合と $x \\in A \\cap C$ の場合がある。それぞれ、$x \\in A$ と $x \\in B$（または $x \\in C$）に分けて取り出す。",
+      "texIds": [
+        "dist.r"
+      ],
+      "diagramRegions": [],
+      "changed": "場合ごとに、仮定 hA : x ∈ A と hB : x ∈ B（または hC : x ∈ C）になり、ゴールは x ∈ A ∩ (B ∪ C)。",
+      "why": "「または」の仮定なので場合分け、各場合の「かつ」はほどく。",
+      "syntax": "rintro (⟨hA, hB⟩ | ⟨hA, hC⟩)。| の左右がそれぞれの場合、⟨_, _⟩ が「かつ」。",
+      "hints": [
+        "右辺の所属を「かつ」「または」で書くと？"
+      ]
+    },
+    {
+      "stepId": "dist.bwd.left",
+      "title": "A ∩ B の場合",
+      "text": "$x \\in A$ かつ $x \\in B$ の場合。$x \\in B$ なら $x \\in B \\cup C$ である（和集合の左側）。よって $x \\in A$ かつ $x \\in B \\cup C$、つまり $x \\in A \\cap (B \\cup C)$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "この場合のゴールが閉じた。",
+      "why": "「かつ」を示すには両方を示す。後ろの「または」は左側を選ぶ。",
+      "syntax": "exact ⟨hA, Or.inl hB⟩。",
+      "hints": [
+        "x ∈ B ∪ C はどう示す？"
+      ]
+    },
+    {
+      "stepId": "dist.bwd.right",
+      "title": "A ∩ C の場合",
+      "text": "$x \\in A$ かつ $x \\in C$ の場合。$x \\in C$ なら $x \\in B \\cup C$（右側）。よって $x \\in A \\cap (B \\cup C)$。これで右から左も示され、二つの集合は同じ元を持つので等しい。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールがすべて閉じた。",
+      "why": "同じく、今度は右側を選ぶ。",
+      "syntax": "exact ⟨hA, Or.inr hC⟩。",
+      "hints": [
+        "前の場合と何が違う？"
+      ]
+    }
+  ]
+}

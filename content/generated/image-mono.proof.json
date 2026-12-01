@@ -1,0 +1,488 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/ImageMono.lean",
+  "sourceHash": "e9bda1af9f5203c7b78c25a7cdba422e2c6a31d19f3e4ba4b92a999de00eea42",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 像は包含を保つ：A ⊆ B なら f(A) ⊆ f(B)\n\nf(A) = { f(x) | x ∈ A }。y ∈ f(A) は「ある x ∈ A で f(x) = y」という ∃ の主張。\n∃ を開いて x を取り出し、同じ x が B でも使えることを示す。\n-/\n\nnamespace LeanProofLens.ImageMono\n\ntheorem image_mono' {α β : Type*} (f : α → β) {A B : Set α} (h : A ⊆ B) :\n    f '' A ⊆ f '' B := by\n  -- @step img.intro\n  intro y hy\n  -- @step img.obtain\n  obtain ⟨x, hxA, rfl⟩ := hy\n  -- @step img.refine\n  refine ⟨x, ?_, rfl⟩\n  -- @step img.exact\n  exact h hxA\n\nend LeanProofLens.ImageMono\n",
+  "steps": [
+    {
+      "stepId": "img.intro",
+      "decl": "LeanProofLens.ImageMono.image_mono'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 12,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 12,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "A ⊆ B"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nA B : Set α\nh : A ⊆ B\n⊢ f '' A ⊆ f '' B",
+          "target": "f '' A ⊆ f '' B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "β"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ f '' A"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nA B : Set α\nh : A ⊆ B\ny : β\nhy : y ∈ f '' A\n⊢ y ∈ f '' B",
+          "target": "y ∈ f '' B"
+        }
+      ]
+    },
+    {
+      "stepId": "img.obtain",
+      "decl": "LeanProofLens.ImageMono.image_mono'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 28,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.obtain",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 28,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "β"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ f '' A"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nA B : Set α\nh : A ⊆ B\ny : β\nhy : y ∈ f '' A\n⊢ y ∈ f '' B",
+          "target": "y ∈ f '' B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hxA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nA B : Set α\nh : A ⊆ B\nx : α\nhxA : x ∈ A\n⊢ f x ∈ f '' B",
+          "target": "f x ∈ f '' B"
+        }
+      ]
+    },
+    {
+      "stepId": "img.refine",
+      "decl": "LeanProofLens.ImageMono.image_mono'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 21,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.refine",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 21,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hxA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nA B : Set α\nh : A ⊆ B\nx : α\nhxA : x ∈ A\n⊢ f x ∈ f '' B",
+          "target": "f x ∈ f '' B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hxA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nA B : Set α\nh : A ⊆ B\nx : α\nhxA : x ∈ A\n⊢ x ∈ B",
+          "target": "x ∈ B"
+        }
+      ]
+    },
+    {
+      "stepId": "img.exact",
+      "decl": "LeanProofLens.ImageMono.image_mono'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 21
+        },
+        "end": {
+          "col": 13,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 13,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hxA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nf : α → β\nA B : Set α\nh : A ⊆ B\nx : α\nhxA : x ∈ A\n⊢ x ∈ B",
+          "target": "x ∈ B"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.ImageMono.image_mono'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 13,
+          "line": 21
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.ImageMono.image_mono'": []
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

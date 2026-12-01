@@ -1,0 +1,175 @@
+{
+  "id": "closed-sets",
+  "title": "位相：閉集合と補集合",
+  "order": 450,
+  "leanFile": "LeanProofLens/Lessons/ClosedSets.lean",
+  "intro": "閉集合は「補集合が開」な集合。開集合の補集合は閉、閉集合二つの共通部分は閉を、補集合を取って開集合の話に直して示す。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "閉集合の定義（補集合が開）を isOpen_compl_iff で行き来する",
+    "補集合の補集合はもとの集合（compl_compl）",
+    "ド・モルガン (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ で、閉の話を開の話に移す"
+  ],
+  "prerequisites": [
+    "open-union",
+    "de-morgan"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "compl",
+      "decl": "LeanProofLens.ClosedSets.closed_compl_of_open",
+      "title": "開集合の補集合は閉",
+      "statement": {
+        "ja": "U が開なら Uᶜ は閉。",
+        "tex": "U \\in \\mathcal{T} \\Rightarrow U^c \\text{ は閉}"
+      },
+      "notes": []
+    },
+    {
+      "id": "inter",
+      "decl": "LeanProofLens.ClosedSets.closed_inter'",
+      "title": "閉集合二つの共通部分は閉",
+      "statement": {
+        "ja": "A と B が閉なら A ∩ B も閉。",
+        "tex": "A,\\ B \\text{ が閉} \\Rightarrow A \\cap B \\text{ が閉}"
+      },
+      "notes": [
+        "閉集合は、任意個の共通部分・有限個の和で閉じている（開集合の性質を補集合で裏返したもの）。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "cl.def",
+      "tex": "F \\text{ が閉} \\iff F^c \\in \\mathcal{T}"
+    },
+    {
+      "id": "cl.cc",
+      "tex": "(U^c)^c = U"
+    },
+    {
+      "id": "ci.dm",
+      "tex": "(A \\cap B)^c = A^c \\cup B^c"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "cl.def",
+      "title": "閉の定義：補集合が開",
+      "text": "$U^c$ が閉であるとは、定義により、その補集合 $(U^c)^c$ が開であること。示すことを「$(U^c)^c$ が開」に書き換える。",
+      "texIds": [
+        "cl.def"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが IsClosed Uᶜ から IsOpen Uᶜᶜ になった。",
+      "why": "閉集合の定義そのもの。isOpen_compl_iff : IsOpen sᶜ ↔ IsClosed s。",
+      "syntax": "rw [← isOpen_compl_iff]。↔ も rw で置き換えられる。← で右辺（IsClosed s）を左辺（IsOpen sᶜ）に。",
+      "hints": [
+        "閉集合の定義は？"
+      ]
+    },
+    {
+      "stepId": "cl.cc",
+      "title": "補集合の補集合",
+      "text": "補集合を二回取ると元に戻る：$(U^c)^c = U$。（$x \\in (U^c)^c$ は「$x \\notin U^c$」、つまり「$x \\in U$ でない、ではない」で、$x \\in U$ と同じ。）よって示すことは「$U$ が開」になる。",
+      "texIds": [
+        "cl.cc"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが IsOpen U になった。",
+      "why": "compl_compl : sᶜᶜ = s。",
+      "syntax": "rw [compl_compl]。",
+      "hints": [
+        "Uᶜᶜ は何に等しい？"
+      ]
+    },
+    {
+      "stepId": "cl.exact",
+      "title": "仮定そのもの",
+      "text": "$U$ は仮定により開。よって $(U^c)^c$ は開で、$U^c$ は閉。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "仮定どおり。",
+      "syntax": "exact hU。",
+      "hints": [
+        "どの仮定？"
+      ]
+    },
+    {
+      "stepId": "ci.def",
+      "title": "閉の定義：補集合が開",
+      "text": "$A \\cap B$ が閉であることは、定義により $(A \\cap B)^c$ が開であること。",
+      "texIds": [
+        "cl.def"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが IsOpen (A ∩ B)ᶜ になった。",
+      "why": "閉集合の定義。",
+      "syntax": "rw [← isOpen_compl_iff]。",
+      "hints": [
+        "閉集合の定義は？"
+      ]
+    },
+    {
+      "stepId": "ci.dm",
+      "title": "ド・モルガンで和集合に",
+      "text": "ド・モルガンの法則により $(A \\cap B)^c = A^c \\cup B^c$。（$x$ が $A \\cap B$ に属さないのは、$A$ に属さないか、$B$ に属さないか、のどちらかのとき。）示すことは「$A^c \\cup B^c$ が開」になる。",
+      "texIds": [
+        "ci.dm"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが IsOpen (Aᶜ ∪ Bᶜ) になった。",
+      "why": "Set.compl_inter : (s ∩ t)ᶜ = sᶜ ∪ tᶜ。閉の共通部分の話が、開の和の話に変わった。",
+      "syntax": "rw [Set.compl_inter]。",
+      "hints": [
+        "(A ∩ B)ᶜ をド・モルガンで書くと？"
+      ]
+    },
+    {
+      "stepId": "ci.a",
+      "title": "Aᶜ は開",
+      "text": "$A$ は閉なので、定義により $A^c$ は開。",
+      "texIds": [
+        "cl.def"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 hA' : IsOpen Aᶜ が加わった。",
+      "why": "閉集合の定義を、仮定の側で使った。",
+      "syntax": "have hA' : IsOpen Aᶜ := hA.isOpen_compl。IsClosed.isOpen_compl は「閉なら補集合は開」。",
+      "hints": [
+        "閉集合 A の補集合について何が言える？"
+      ]
+    },
+    {
+      "stepId": "ci.b",
+      "title": "Bᶜ も開",
+      "text": "同じく、$B$ は閉なので $B^c$ は開。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 hB' : IsOpen Bᶜ が加わった。",
+      "why": "同上。",
+      "syntax": "have hB' : IsOpen Bᶜ := hB.isOpen_compl。",
+      "hints": [
+        "B についても同じことを"
+      ]
+    },
+    {
+      "stepId": "ci.union",
+      "title": "開集合二つの和は開",
+      "text": "開集合 $A^c$ と $B^c$ の和は開（教材「開集合の和は開集合」）。よって $(A \\cap B)^c = A^c \\cup B^c$ は開で、$A \\cap B$ は閉。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "開集合の和は開。",
+      "syntax": "exact hA'.union hB'。IsOpen.union は二つの開集合の和が開であること。",
+      "hints": [
+        "二つの開集合の和について、何を知っている？"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1080 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/BallOpen.lean",
+  "sourceHash": "b4e6e48a51318a921743d75bc90f3d3f92ee2672482e7c7030d8774c0864993d",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 距離空間の開球は開集合\n\n開球 B(x, r) = { z | d(z, x) < r }。開集合であるとは「どの点 y のまわりにも、\nまるごと入る小さな球 B(y, ε) がある」こと。ε = r − d(y, x) と取り、三角不等式で確かめる。\n-/\n\nnamespace LeanProofLens.BallOpen\n\ntheorem ball_isOpen' {X : Type*} [MetricSpace X] (x : X) (r : ℝ) :\n    IsOpen (Metric.ball x r) := by\n  -- @step bo.def\n  rw [Metric.isOpen_iff]\n  -- @step bo.intro\n  intro y hy\n  -- @step bo.hy\n  have hyx : dist y x < r := hy\n  -- @step bo.eps\n  refine ⟨r - dist y x, ?_, ?_⟩\n  · -- @step bo.pos\n    linarith\n  · -- @step bo.sub\n    intro z hz\n    -- @step bo.hz\n    have hzy : dist z y < r - dist y x := hz\n    -- @step bo.show\n    show dist z x < r\n    -- @step bo.tri\n    calc dist z x ≤ dist z y + dist y x := dist_triangle z y x\n      _ < (r - dist y x) + dist y x := by linarith\n      _ = r := by ring\n\nend LeanProofLens.BallOpen\n",
+  "steps": [
+    {
+      "stepId": "bo.def",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 24,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 24,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\n⊢ IsOpen (Metric.ball x r)",
+          "target": "IsOpen (Metric.ball x r)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\n⊢ ∀ x_1 ∈ Metric.ball x r, ∃ ε > 0, Metric.ball x_1 ε ⊆ Metric.ball x r",
+          "target": "∀ x_1 ∈ Metric.ball x r, ∃ ε > 0, Metric.ball x_1 ε ⊆ Metric.ball x r"
+        }
+      ]
+    },
+    {
+      "stepId": "bo.intro",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 12,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 12,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\n⊢ ∀ x_1 ∈ Metric.ball x r, ∃ ε > 0, Metric.ball x_1 ε ⊆ Metric.ball x r",
+          "target": "∀ x_1 ∈ Metric.ball x r, ∃ ε > 0, Metric.ball x_1 ε ⊆ Metric.ball x r"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\n⊢ ∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r",
+          "target": "∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r"
+        }
+      ]
+    },
+    {
+      "stepId": "bo.hy",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 31,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 31,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\n⊢ ∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r",
+          "target": "∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\n⊢ ∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r",
+          "target": "∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r"
+        }
+      ]
+    },
+    {
+      "stepId": "bo.eps",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 21
+        },
+        "end": {
+          "col": 31,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.refine",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 31,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\n⊢ ∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r",
+          "target": "∃ ε > 0, Metric.ball y ε ⊆ Metric.ball x r"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "refine_1",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            }
+          ],
+          "pp": "case refine_1\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\n⊢ r - dist y x > 0",
+          "target": "r - dist y x > 0"
+        },
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\n⊢ Metric.ball y (r - dist y x) ⊆ Metric.ball x r",
+          "target": "Metric.ball y (r - dist y x) ⊆ Metric.ball x r"
+        }
+      ]
+    },
+    {
+      "stepId": "bo.pos",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 23
+        },
+        "end": {
+          "col": 12,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.linarith",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 23
+            },
+            "end": {
+              "col": 12,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "refine_1",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            }
+          ],
+          "pp": "case refine_1\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\n⊢ r - dist y x > 0",
+          "target": "r - dist y x > 0"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "bo.sub",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 25
+        },
+        "end": {
+          "col": 14,
+          "line": 25
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 25
+            },
+            "end": {
+              "col": 14,
+              "line": 25
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\n⊢ Metric.ball y (r - dist y x) ⊆ Metric.ball x r",
+          "target": "Metric.ball y (r - dist y x) ⊆ Metric.ball x r"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            },
+            {
+              "inaccessible": false,
+              "name": "z",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hz",
+              "type": "z ∈ Metric.ball y (r - dist y x)"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\nz : X\nhz : z ∈ Metric.ball y (r - dist y x)\n⊢ z ∈ Metric.ball x r",
+          "target": "z ∈ Metric.ball x r"
+        }
+      ]
+    },
+    {
+      "stepId": "bo.hz",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 27
+        },
+        "end": {
+          "col": 44,
+          "line": 27
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 27
+            },
+            "end": {
+              "col": 44,
+              "line": 27
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            },
+            {
+              "inaccessible": false,
+              "name": "z",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hz",
+              "type": "z ∈ Metric.ball y (r - dist y x)"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\nz : X\nhz : z ∈ Metric.ball y (r - dist y x)\n⊢ z ∈ Metric.ball x r",
+          "target": "z ∈ Metric.ball x r"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            },
+            {
+              "inaccessible": false,
+              "name": "z",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hz",
+              "type": "z ∈ Metric.ball y (r - dist y x)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hzy",
+              "type": "dist z y < r - dist y x"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\nz : X\nhz : z ∈ Metric.ball y (r - dist y x)\nhzy : dist z y < r - dist y x\n⊢ z ∈ Metric.ball x r",
+          "target": "z ∈ Metric.ball x r"
+        }
+      ]
+    },
+    {
+      "stepId": "bo.show",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 29
+        },
+        "end": {
+          "col": 21,
+          "line": 29
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.show",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 29
+            },
+            "end": {
+              "col": 21,
+              "line": 29
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            },
+            {
+              "inaccessible": false,
+              "name": "z",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hz",
+              "type": "z ∈ Metric.ball y (r - dist y x)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hzy",
+              "type": "dist z y < r - dist y x"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\nz : X\nhz : z ∈ Metric.ball y (r - dist y x)\nhzy : dist z y < r - dist y x\n⊢ z ∈ Metric.ball x r",
+          "target": "z ∈ Metric.ball x r"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            },
+            {
+              "inaccessible": false,
+              "name": "z",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hz",
+              "type": "z ∈ Metric.ball y (r - dist y x)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hzy",
+              "type": "dist z y < r - dist y x"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\nz : X\nhz : z ∈ Metric.ball y (r - dist y x)\nhzy : dist z y < r - dist y x\n⊢ dist z x < r",
+          "target": "dist z x < r"
+        }
+      ]
+    },
+    {
+      "stepId": "bo.tri",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 31
+        },
+        "end": {
+          "col": 22,
+          "line": 33
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.calcTactic",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 31
+            },
+            "end": {
+              "col": 22,
+              "line": 33
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "refine_2",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "MetricSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "r",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "y",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hy",
+              "type": "y ∈ Metric.ball x r"
+            },
+            {
+              "inaccessible": false,
+              "name": "hyx",
+              "type": "dist y x < r"
+            },
+            {
+              "inaccessible": false,
+              "name": "z",
+              "type": "X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hz",
+              "type": "z ∈ Metric.ball y (r - dist y x)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hzy",
+              "type": "dist z y < r - dist y x"
+            }
+          ],
+          "pp": "case refine_2\nX : Type u_1\ninst✝ : MetricSpace X\nx : X\nr : ℝ\ny : X\nhy : y ∈ Metric.ball x r\nhyx : dist y x < r\nz : X\nhz : z ∈ Metric.ball y (r - dist y x)\nhzy : dist z y < r - dist y x\n⊢ dist z x < r",
+          "target": "dist z x < r"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.BallOpen.ball_isOpen'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 22,
+          "line": 33
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.BallOpen.ball_isOpen'": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

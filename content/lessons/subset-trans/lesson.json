@@ -1,0 +1,93 @@
+{
+  "id": "subset-trans",
+  "title": "集合：包含の推移律",
+  "order": 400,
+  "leanFile": "LeanProofLens/Lessons/SubsetTrans.lean",
+  "intro": "A ⊆ B と B ⊆ C から A ⊆ C。「⊆」を「どの元も…」と読み、元を一つ取って運ぶ、集合の証明のいちばん基本の形。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "A ⊆ B を「x ∈ A なら x ∈ B」（∀ と →）として読む",
+    "intro で元を一つ取る",
+    "仮定を関数のように元に当てる（hAB hx）"
+  ],
+  "prerequisites": [
+    "intro-inter-subset"
+  ],
+  "minutes": 8,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.SubsetTrans.subset_trans'",
+      "title": "包含の推移律",
+      "statement": {
+        "ja": "A ⊆ B かつ B ⊆ C なら A ⊆ C。",
+        "tex": "A \\subseteq B,\\ B \\subseteq C \\;\\Rightarrow\\; A \\subseteq C"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "sub.def",
+      "tex": "A \\subseteq C \\iff \\forall x,\\ x \\in A \\to x \\in C"
+    },
+    {
+      "id": "sub.b",
+      "tex": "x \\in A \\;\\Rightarrow\\; x \\in B \\quad (A \\subseteq B)"
+    },
+    {
+      "id": "sub.c",
+      "tex": "x \\in B \\;\\Rightarrow\\; x \\in C \\quad (B \\subseteq C)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "sub.intro",
+      "title": "任意の x ∈ A を取る",
+      "text": "示すのは $A \\subseteq C$、つまり「$A$ のどの元も $C$ の元である」こと。そこで $A$ の元 $x$ を一つ、何の条件も付けずに取り、$x \\in A$ を仮定する。この $x$ について $x \\in C$ が言えれば、$x$ は任意だったので $A \\subseteq C$ が示されたことになる。",
+      "texIds": [
+        "sub.def"
+      ],
+      "diagramRegions": [],
+      "changed": "元 x と仮定 hx : x ∈ A が加わり、示すことが A ⊆ C から x ∈ C になった。",
+      "why": "⊆ の定義が「∀ x, x ∈ A → x ∈ C」なので、∀ と → を開くと「x を取り、x ∈ A を仮定する」になる。",
+      "syntax": "intro x hx。A ⊆ C は定義を開くと ∀ x, x ∈ A → x ∈ C なので、intro で x と hx を一度に取れる。",
+      "hints": [
+        "A ⊆ C を ∀ と → で書くと？"
+      ]
+    },
+    {
+      "stepId": "sub.ab",
+      "title": "A ⊆ B を x に当てて x ∈ B",
+      "text": "仮定 $A \\subseteq B$ は「$A$ の元はどれも $B$ の元」という主張である。いま $x \\in A$ なので、これを $x$ に当てはめると $x \\in B$ が得られる。",
+      "texIds": [
+        "sub.b"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 hxB : x ∈ B が加わった。示すこと（x ∈ C）は変わらない。",
+      "why": "A ⊆ B は x ∈ A → x ∈ B の形なので、x ∈ A の証拠 hx を渡すと x ∈ B の証拠が返る。",
+      "syntax": "have hxB : x ∈ B := hAB hx。hAB は「x ∈ A の証拠を受け取って x ∈ B の証拠を返す関数」として使える（x は Lean が補う）。",
+      "hints": [
+        "hAB と hx を組み合わせると何が言える？"
+      ]
+    },
+    {
+      "stepId": "sub.bc",
+      "title": "B ⊆ C を当てて x ∈ C",
+      "text": "同じように、仮定 $B \\subseteq C$ を、いま分かった $x \\in B$ に当てはめると $x \\in C$ が得られる。これが示したいことそのものなので、証明が終わる。$x$ は $A$ の任意の元だったから、$A \\subseteq C$ である。",
+      "texIds": [
+        "sub.c"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "B ⊆ C を x ∈ B に使った。二つの包含をつなぐと、元は A → B → C と運ばれる。",
+      "syntax": "exact hBC hxB。hBC hxB の型がちょうど x ∈ C なので exact で閉じる。",
+      "hints": [
+        "x ∈ C を結論に持つ仮定はどれ？"
+      ]
+    }
+  ]
+}

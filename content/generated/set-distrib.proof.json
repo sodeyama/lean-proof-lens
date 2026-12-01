@@ -1,0 +1,859 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Distrib.lean",
+  "sourceHash": "e71dfc78d319ad3ba0f5df55c23c1ed5629dafcadaccdc8058f03b421d64b553",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 分配法則：A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)\n\n集合の等号は ext で「任意の x について、左に属する ↔ 右に属する」にする。\n両方向とも、「または」は場合分け（rintro のパターン）、「かつ」は組 ⟨_, _⟩ で扱う。\n-/\n\nnamespace LeanProofLens.Distrib\n\ntheorem inter_union_distrib' {α : Type*} (A B C : Set α) :\n    A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) := by\n  -- @step dist.ext\n  ext x\n  -- @step dist.split\n  constructor\n  · -- @step dist.fwd.intro\n    rintro ⟨hA, hB | hC⟩\n    · -- @step dist.fwd.left\n      exact Or.inl ⟨hA, hB⟩\n    · -- @step dist.fwd.right\n      exact Or.inr ⟨hA, hC⟩\n  · -- @step dist.bwd.intro\n    rintro (⟨hA, hB⟩ | ⟨hA, hC⟩)\n    · -- @step dist.bwd.left\n      exact ⟨hA, Or.inl hB⟩\n    · -- @step dist.bwd.right\n      exact ⟨hA, Or.inr hC⟩\n\nend LeanProofLens.Distrib\n",
+  "steps": [
+    {
+      "stepId": "dist.ext",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 7,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Elab.Tactic.Ext.ext",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 7,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            }
+          ],
+          "pp": "α : Type u_1\nA B C : Set α\n⊢ A ∩ (B ∪ C) = A ∩ B ∪ A ∩ C",
+          "target": "A ∩ (B ∪ C) = A ∩ B ∪ A ∩ C"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B C : Set α\nx : α\n⊢ x ∈ A ∩ (B ∪ C) ↔ x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ (B ∪ C) ↔ x ∈ A ∩ B ∪ A ∩ C"
+        }
+      ]
+    },
+    {
+      "stepId": "dist.split",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 13,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.constructor",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 13,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B C : Set α\nx : α\n⊢ x ∈ A ∩ (B ∪ C) ↔ x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ (B ∪ C) ↔ x ∈ A ∩ B ∪ A ∩ C"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B C : Set α\nx : α\n⊢ x ∈ A ∩ (B ∪ C) → x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ (B ∪ C) → x ∈ A ∩ B ∪ A ∩ C"
+        },
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B C : Set α\nx : α\n⊢ x ∈ A ∩ B ∪ A ∩ C → x ∈ A ∩ (B ∪ C)",
+          "target": "x ∈ A ∩ B ∪ A ∩ C → x ∈ A ∩ (B ∪ C)"
+        }
+      ]
+    },
+    {
+      "stepId": "dist.fwd.intro",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 19
+        },
+        "end": {
+          "col": 24,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rintro",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 19
+            },
+            "end": {
+              "col": 24,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B C : Set α\nx : α\n⊢ x ∈ A ∩ (B ∪ C) → x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ (B ∪ C) → x ∈ A ∩ B ∪ A ∩ C"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mp.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "case h.mp.inl\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhB : x ∈ B\n⊢ x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ B ∪ A ∩ C"
+        },
+        {
+          "case": "h.mp.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hC",
+              "type": "x ∈ C"
+            }
+          ],
+          "pp": "case h.mp.inr\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhC : x ∈ C\n⊢ x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ B ∪ A ∩ C"
+        }
+      ]
+    },
+    {
+      "stepId": "dist.fwd.left",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 21
+        },
+        "end": {
+          "col": 27,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 21
+            },
+            "end": {
+              "col": 27,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "case h.mp.inl\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhB : x ∈ B\n⊢ x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ B ∪ A ∩ C"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dist.fwd.right",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 23
+        },
+        "end": {
+          "col": 27,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 23
+            },
+            "end": {
+              "col": 27,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hC",
+              "type": "x ∈ C"
+            }
+          ],
+          "pp": "case h.mp.inr\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhC : x ∈ C\n⊢ x ∈ A ∩ B ∪ A ∩ C",
+          "target": "x ∈ A ∩ B ∪ A ∩ C"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dist.bwd.intro",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 25
+        },
+        "end": {
+          "col": 32,
+          "line": 25
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rintro",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 25
+            },
+            "end": {
+              "col": 32,
+              "line": 25
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B C : Set α\nx : α\n⊢ x ∈ A ∩ B ∪ A ∩ C → x ∈ A ∩ (B ∪ C)",
+          "target": "x ∈ A ∩ B ∪ A ∩ C → x ∈ A ∩ (B ∪ C)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mpr.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "case h.mpr.inl\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhB : x ∈ B\n⊢ x ∈ A ∩ (B ∪ C)",
+          "target": "x ∈ A ∩ (B ∪ C)"
+        },
+        {
+          "case": "h.mpr.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hC",
+              "type": "x ∈ C"
+            }
+          ],
+          "pp": "case h.mpr.inr\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhC : x ∈ C\n⊢ x ∈ A ∩ (B ∪ C)",
+          "target": "x ∈ A ∩ (B ∪ C)"
+        }
+      ]
+    },
+    {
+      "stepId": "dist.bwd.left",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 27
+        },
+        "end": {
+          "col": 27,
+          "line": 27
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 27
+            },
+            "end": {
+              "col": 27,
+              "line": 27
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "case h.mpr.inl\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhB : x ∈ B\n⊢ x ∈ A ∩ (B ∪ C)",
+          "target": "x ∈ A ∩ (B ∪ C)"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dist.bwd.right",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 29
+        },
+        "end": {
+          "col": 27,
+          "line": 29
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 29
+            },
+            "end": {
+              "col": 27,
+              "line": 29
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hC",
+              "type": "x ∈ C"
+            }
+          ],
+          "pp": "case h.mpr.inr\nα : Type u_1\nA B C : Set α\nx : α\nhA : x ∈ A\nhC : x ∈ C\n⊢ x ∈ A ∩ (B ∪ C)",
+          "target": "x ∈ A ∩ (B ∪ C)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Distrib.inter_union_distrib'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 27,
+          "line": 29
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Distrib.inter_union_distrib'": [
+        "propext",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

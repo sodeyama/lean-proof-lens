@@ -1,0 +1,830 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/ClosedSets.lean",
+  "sourceHash": "e246899fdd52d1708a53ca0a551e640ead9305ffb35b58da21949191d28b37fe",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 閉集合：補集合が開集合である集合\n\n閉集合の定義は「補集合が開」。Lean では isOpen_compl_iff : IsOpen sᶜ ↔ IsClosed s で行き来する。\n開集合の補集合は閉、閉集合二つの共通部分は閉（ド・モルガンで開集合の和に直す）を示す。\n-/\n\nnamespace LeanProofLens.ClosedSets\n\ntheorem closed_compl_of_open {X : Type*} [TopologicalSpace X] {U : Set X}\n    (hU : IsOpen U) : IsClosed Uᶜ := by\n  -- @step cl.def\n  rw [← isOpen_compl_iff]\n  -- @step cl.cc\n  rw [compl_compl]\n  -- @step cl.exact\n  exact hU\n\ntheorem closed_inter' {X : Type*} [TopologicalSpace X] {A B : Set X}\n    (hA : IsClosed A) (hB : IsClosed B) : IsClosed (A ∩ B) := by\n  -- @step ci.def\n  rw [← isOpen_compl_iff]\n  -- @step ci.dm\n  rw [Set.compl_inter]\n  -- @step ci.a\n  have hA' : IsOpen Aᶜ := hA.isOpen_compl\n  -- @step ci.b\n  have hB' : IsOpen Bᶜ := hB.isOpen_compl\n  -- @step ci.union\n  exact hA'.union hB'\n\nend LeanProofLens.ClosedSets\n",
+  "steps": [
+    {
+      "stepId": "cl.def",
+      "decl": "LeanProofLens.ClosedSets.closed_compl_of_open",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 25,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 25,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU : Set X\nhU : IsOpen U\n⊢ IsClosed Uᶜ",
+          "target": "IsClosed Uᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU : Set X\nhU : IsOpen U\n⊢ IsOpen Uᶜᶜ",
+          "target": "IsOpen Uᶜᶜ"
+        }
+      ]
+    },
+    {
+      "stepId": "cl.cc",
+      "decl": "LeanProofLens.ClosedSets.closed_compl_of_open",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 18,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 18,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU : Set X\nhU : IsOpen U\n⊢ IsOpen Uᶜᶜ",
+          "target": "IsOpen Uᶜᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU : Set X\nhU : IsOpen U\n⊢ IsOpen U",
+          "target": "IsOpen U"
+        }
+      ]
+    },
+    {
+      "stepId": "cl.exact",
+      "decl": "LeanProofLens.ClosedSets.closed_compl_of_open",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 10,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 10,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU : Set X\nhU : IsOpen U\n⊢ IsOpen U",
+          "target": "IsOpen U"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "ci.def",
+      "decl": "LeanProofLens.ClosedSets.closed_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 24
+        },
+        "end": {
+          "col": 25,
+          "line": 24
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 24
+            },
+            "end": {
+              "col": 25,
+              "line": 24
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\n⊢ IsClosed (A ∩ B)",
+          "target": "IsClosed (A ∩ B)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\n⊢ IsOpen (A ∩ B)ᶜ",
+          "target": "IsOpen (A ∩ B)ᶜ"
+        }
+      ]
+    },
+    {
+      "stepId": "ci.dm",
+      "decl": "LeanProofLens.ClosedSets.closed_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 26
+        },
+        "end": {
+          "col": 22,
+          "line": 26
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 26
+            },
+            "end": {
+              "col": 22,
+              "line": 26
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\n⊢ IsOpen (A ∩ B)ᶜ",
+          "target": "IsOpen (A ∩ B)ᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\n⊢ IsOpen (Aᶜ ∪ Bᶜ)",
+          "target": "IsOpen (Aᶜ ∪ Bᶜ)"
+        }
+      ]
+    },
+    {
+      "stepId": "ci.a",
+      "decl": "LeanProofLens.ClosedSets.closed_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 28
+        },
+        "end": {
+          "col": 41,
+          "line": 28
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 28
+            },
+            "end": {
+              "col": 41,
+              "line": 28
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\n⊢ IsOpen (Aᶜ ∪ Bᶜ)",
+          "target": "IsOpen (Aᶜ ∪ Bᶜ)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA'",
+              "type": "IsOpen Aᶜ"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\nhA' : IsOpen Aᶜ\n⊢ IsOpen (Aᶜ ∪ Bᶜ)",
+          "target": "IsOpen (Aᶜ ∪ Bᶜ)"
+        }
+      ]
+    },
+    {
+      "stepId": "ci.b",
+      "decl": "LeanProofLens.ClosedSets.closed_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 30
+        },
+        "end": {
+          "col": 41,
+          "line": 30
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 30
+            },
+            "end": {
+              "col": 41,
+              "line": 30
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA'",
+              "type": "IsOpen Aᶜ"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\nhA' : IsOpen Aᶜ\n⊢ IsOpen (Aᶜ ∪ Bᶜ)",
+          "target": "IsOpen (Aᶜ ∪ Bᶜ)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA'",
+              "type": "IsOpen Aᶜ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB'",
+              "type": "IsOpen Bᶜ"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\nhA' : IsOpen Aᶜ\nhB' : IsOpen Bᶜ\n⊢ IsOpen (Aᶜ ∪ Bᶜ)",
+          "target": "IsOpen (Aᶜ ∪ Bᶜ)"
+        }
+      ]
+    },
+    {
+      "stepId": "ci.union",
+      "decl": "LeanProofLens.ClosedSets.closed_inter'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 32
+        },
+        "end": {
+          "col": 21,
+          "line": 32
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 32
+            },
+            "end": {
+              "col": 21,
+              "line": 32
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "IsClosed A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "IsClosed B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA'",
+              "type": "IsOpen Aᶜ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB'",
+              "type": "IsOpen Bᶜ"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nA B : Set X\nhA : IsClosed A\nhB : IsClosed B\nhA' : IsOpen Aᶜ\nhB' : IsOpen Bᶜ\n⊢ IsOpen (Aᶜ ∪ Bᶜ)",
+          "target": "IsOpen (Aᶜ ∪ Bᶜ)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.ClosedSets.closed_inter'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 21
+        },
+        "end": {
+          "col": 21,
+          "line": 32
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.ClosedSets.closed_compl_of_open",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 10,
+          "line": 19
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.ClosedSets.closed_inter'": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.ClosedSets.closed_compl_of_open": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

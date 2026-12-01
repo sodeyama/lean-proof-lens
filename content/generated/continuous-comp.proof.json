@@ -1,0 +1,622 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/ContComp.lean",
+  "sourceHash": "1473510a6cf0bd2aa63b64b4eb497189cc61842294ff14dcaecb9671f46bf529",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 連続写像の合成は連続\n\n位相空間の間の写像 f が連続とは「開集合の逆像がいつも開集合」。\n(g ∘ f)⁻¹(U) = f⁻¹(g⁻¹(U)) なので、g で一回、f で一回、逆像を取ればよい。\n-/\n\nnamespace LeanProofLens.ContComp\n\ntheorem continuous_comp' {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]\n    [TopologicalSpace Z] {f : X → Y} {g : Y → Z}\n    (hf : Continuous f) (hg : Continuous g) : Continuous (g ∘ f) := by\n  -- @step cc.def\n  rw [continuous_def]\n  -- @step cc.intro\n  intro U hU\n  -- @step cc.g\n  have hV : IsOpen (g ⁻¹' U) := hg.isOpen_preimage U hU\n  -- @step cc.f\n  exact hf.isOpen_preimage (g ⁻¹' U) hV\n\nend LeanProofLens.ContComp\n",
+  "steps": [
+    {
+      "stepId": "cc.def",
+      "decl": "LeanProofLens.ContComp.continuous_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 16
+        },
+        "end": {
+          "col": 21,
+          "line": 16
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 16
+            },
+            "end": {
+              "col": 21,
+              "line": 16
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "Y",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "Z",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Y"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "X → Y"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "Y → Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Continuous f"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Continuous g"
+            }
+          ],
+          "pp": "X : Type u_1\nY : Type u_2\nZ : Type u_3\ninst✝² : TopologicalSpace X\ninst✝¹ : TopologicalSpace Y\ninst✝ : TopologicalSpace Z\nf : X → Y\ng : Y → Z\nhf : Continuous f\nhg : Continuous g\n⊢ Continuous (g ∘ f)",
+          "target": "Continuous (g ∘ f)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "Y",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "Z",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Y"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "X → Y"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "Y → Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Continuous f"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Continuous g"
+            }
+          ],
+          "pp": "X : Type u_1\nY : Type u_2\nZ : Type u_3\ninst✝² : TopologicalSpace X\ninst✝¹ : TopologicalSpace Y\ninst✝ : TopologicalSpace Z\nf : X → Y\ng : Y → Z\nhf : Continuous f\nhg : Continuous g\n⊢ ∀ (s : Set Z), IsOpen s → IsOpen (g ∘ f ⁻¹' s)",
+          "target": "∀ (s : Set Z), IsOpen s → IsOpen (g ∘ f ⁻¹' s)"
+        }
+      ]
+    },
+    {
+      "stepId": "cc.intro",
+      "decl": "LeanProofLens.ContComp.continuous_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 18
+        },
+        "end": {
+          "col": 12,
+          "line": 18
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 18
+            },
+            "end": {
+              "col": 12,
+              "line": 18
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "Y",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "Z",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Y"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "X → Y"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "Y → Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Continuous f"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Continuous g"
+            }
+          ],
+          "pp": "X : Type u_1\nY : Type u_2\nZ : Type u_3\ninst✝² : TopologicalSpace X\ninst✝¹ : TopologicalSpace Y\ninst✝ : TopologicalSpace Z\nf : X → Y\ng : Y → Z\nhf : Continuous f\nhg : Continuous g\n⊢ ∀ (s : Set Z), IsOpen s → IsOpen (g ∘ f ⁻¹' s)",
+          "target": "∀ (s : Set Z), IsOpen s → IsOpen (g ∘ f ⁻¹' s)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "Y",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "Z",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Y"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "X → Y"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "Y → Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Continuous f"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Continuous g"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            }
+          ],
+          "pp": "X : Type u_1\nY : Type u_2\nZ : Type u_3\ninst✝² : TopologicalSpace X\ninst✝¹ : TopologicalSpace Y\ninst✝ : TopologicalSpace Z\nf : X → Y\ng : Y → Z\nhf : Continuous f\nhg : Continuous g\nU : Set Z\nhU : IsOpen U\n⊢ IsOpen (g ∘ f ⁻¹' U)",
+          "target": "IsOpen (g ∘ f ⁻¹' U)"
+        }
+      ]
+    },
+    {
+      "stepId": "cc.g",
+      "decl": "LeanProofLens.ContComp.continuous_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 20
+        },
+        "end": {
+          "col": 55,
+          "line": 20
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 20
+            },
+            "end": {
+              "col": 55,
+              "line": 20
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "Y",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "Z",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Y"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "X → Y"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "Y → Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Continuous f"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Continuous g"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            }
+          ],
+          "pp": "X : Type u_1\nY : Type u_2\nZ : Type u_3\ninst✝² : TopologicalSpace X\ninst✝¹ : TopologicalSpace Y\ninst✝ : TopologicalSpace Z\nf : X → Y\ng : Y → Z\nhf : Continuous f\nhg : Continuous g\nU : Set Z\nhU : IsOpen U\n⊢ IsOpen (g ∘ f ⁻¹' U)",
+          "target": "IsOpen (g ∘ f ⁻¹' U)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "Y",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "Z",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Y"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "X → Y"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "Y → Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Continuous f"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Continuous g"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen (g ⁻¹' U)"
+            }
+          ],
+          "pp": "X : Type u_1\nY : Type u_2\nZ : Type u_3\ninst✝² : TopologicalSpace X\ninst✝¹ : TopologicalSpace Y\ninst✝ : TopologicalSpace Z\nf : X → Y\ng : Y → Z\nhf : Continuous f\nhg : Continuous g\nU : Set Z\nhU : IsOpen U\nhV : IsOpen (g ⁻¹' U)\n⊢ IsOpen (g ∘ f ⁻¹' U)",
+          "target": "IsOpen (g ∘ f ⁻¹' U)"
+        }
+      ]
+    },
+    {
+      "stepId": "cc.f",
+      "decl": "LeanProofLens.ContComp.continuous_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 22
+        },
+        "end": {
+          "col": 39,
+          "line": 22
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 22
+            },
+            "end": {
+              "col": 39,
+              "line": 22
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "Y",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "Z",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Y"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "X → Y"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "Y → Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Continuous f"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Continuous g"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set Z"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen (g ⁻¹' U)"
+            }
+          ],
+          "pp": "X : Type u_1\nY : Type u_2\nZ : Type u_3\ninst✝² : TopologicalSpace X\ninst✝¹ : TopologicalSpace Y\ninst✝ : TopologicalSpace Z\nf : X → Y\ng : Y → Z\nhf : Continuous f\nhg : Continuous g\nU : Set Z\nhU : IsOpen U\nhV : IsOpen (g ⁻¹' U)\n⊢ IsOpen (g ∘ f ⁻¹' U)",
+          "target": "IsOpen (g ∘ f ⁻¹' U)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.ContComp.continuous_comp'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 39,
+          "line": 22
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.ContComp.continuous_comp'": [
+        "propext"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

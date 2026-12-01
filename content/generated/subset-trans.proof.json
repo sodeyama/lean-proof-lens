@@ -1,0 +1,371 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/SubsetTrans.lean",
+  "sourceHash": "0e674e3e9f06e3e16e12f10c9098ddf90de89a672e6b2f9ac7b7be133c6eac60",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 包含の推移律：A ⊆ B かつ B ⊆ C なら A ⊆ C\n\n「⊆」は「A の元はどれも B の元」という ∀ と → の主張。\n任意の元 x を取り、仮定を二回つないで C まで運ぶ。\n-/\n\nnamespace LeanProofLens.SubsetTrans\n\ntheorem subset_trans' {α : Type*} {A B C : Set α} (hAB : A ⊆ B) (hBC : B ⊆ C) : A ⊆ C := by\n  -- @step sub.intro\n  intro x hx\n  -- @step sub.ab\n  have hxB : x ∈ B := hAB hx\n  -- @step sub.bc\n  exact hBC hxB\n\nend LeanProofLens.SubsetTrans\n",
+  "steps": [
+    {
+      "stepId": "sub.intro",
+      "decl": "LeanProofLens.SubsetTrans.subset_trans'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 14
+        },
+        "end": {
+          "col": 12,
+          "line": 14
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 14
+            },
+            "end": {
+              "col": 12,
+              "line": 14
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hAB",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hBC",
+              "type": "B ⊆ C"
+            }
+          ],
+          "pp": "α : Type u_1\nA B C : Set α\nhAB : A ⊆ B\nhBC : B ⊆ C\n⊢ A ⊆ C",
+          "target": "A ⊆ C"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hAB",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hBC",
+              "type": "B ⊆ C"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "α : Type u_1\nA B C : Set α\nhAB : A ⊆ B\nhBC : B ⊆ C\nx : α\nhx : x ∈ A\n⊢ x ∈ C",
+          "target": "x ∈ C"
+        }
+      ]
+    },
+    {
+      "stepId": "sub.ab",
+      "decl": "LeanProofLens.SubsetTrans.subset_trans'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 16
+        },
+        "end": {
+          "col": 28,
+          "line": 16
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 16
+            },
+            "end": {
+              "col": 28,
+              "line": 16
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hAB",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hBC",
+              "type": "B ⊆ C"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "α : Type u_1\nA B C : Set α\nhAB : A ⊆ B\nhBC : B ⊆ C\nx : α\nhx : x ∈ A\n⊢ x ∈ C",
+          "target": "x ∈ C"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hAB",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hBC",
+              "type": "B ⊆ C"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hxB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "α : Type u_1\nA B C : Set α\nhAB : A ⊆ B\nhBC : B ⊆ C\nx : α\nhx : x ∈ A\nhxB : x ∈ B\n⊢ x ∈ C",
+          "target": "x ∈ C"
+        }
+      ]
+    },
+    {
+      "stepId": "sub.bc",
+      "decl": "LeanProofLens.SubsetTrans.subset_trans'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 18
+        },
+        "end": {
+          "col": 15,
+          "line": 18
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 18
+            },
+            "end": {
+              "col": 15,
+              "line": 18
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "C",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hAB",
+              "type": "A ⊆ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hBC",
+              "type": "B ⊆ C"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx",
+              "type": "x ∈ A"
+            },
+            {
+              "inaccessible": false,
+              "name": "hxB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "α : Type u_1\nA B C : Set α\nhAB : A ⊆ B\nhBC : B ⊆ C\nx : α\nhx : x ∈ A\nhxB : x ∈ B\n⊢ x ∈ C",
+          "target": "x ∈ C"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.SubsetTrans.subset_trans'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 15,
+          "line": 18
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.SubsetTrans.subset_trans'": []
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

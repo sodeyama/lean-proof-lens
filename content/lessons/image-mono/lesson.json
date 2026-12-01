@@ -1,0 +1,102 @@
+{
+  "id": "image-mono",
+  "title": "写像：像は包含を保つ",
+  "order": 430,
+  "leanFile": "LeanProofLens/Lessons/ImageMono.lean",
+  "intro": "A ⊆ B なら f(A) ⊆ f(B)。像の元は「ある x で f(x)」という ∃ の形。∃ を開いて x を取り出し、同じ x を使い回す。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "像 f(A) の元 y を「ある x ∈ A で f(x) = y」と読む",
+    "obtain で ∃ を開き、rfl で y を f(x) に置き換える",
+    "refine ⟨x, ?_, rfl⟩ で、∃ の証拠を与えて残りをゴールにする"
+  ],
+  "prerequisites": [
+    "subset-trans",
+    "quantifiers"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.ImageMono.image_mono'",
+      "title": "像の単調性",
+      "statement": {
+        "ja": "A ⊆ B なら f(A) ⊆ f(B)。",
+        "tex": "A \\subseteq B \\;\\Rightarrow\\; f(A) \\subseteq f(B)"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "img.def",
+      "tex": "y \\in f(A) \\iff \\exists x,\\ x \\in A \\land f(x) = y"
+    },
+    {
+      "id": "img.goal",
+      "tex": "f(x) \\in f(B) \\Leftarrow x \\in B"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "img.intro",
+      "title": "任意の y ∈ f(A) を取る",
+      "text": "示すのは $f(A) \\subseteq f(B)$。そこで $f(A)$ の任意の元 $y$ を取り、$y \\in f(A)$ を仮定して、$y \\in f(B)$ を示す。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "元 y と仮定 hy : y ∈ f '' A が加わり、ゴールが y ∈ f '' B になった。",
+      "why": "⊆ は「どの元も」なので、元を一つ取る。",
+      "syntax": "intro y hy。Lean では像 f(A) を f '' A と書く。",
+      "hints": [
+        "f(A) ⊆ f(B) を ∀ と → で書くと？"
+      ]
+    },
+    {
+      "stepId": "img.obtain",
+      "title": "y = f(x) となる x ∈ A を取り出す",
+      "text": "$y \\in f(A)$ とは、ある $x$ があって $x \\in A$ かつ $f(x) = y$ であること。そのような $x$ を一つ取る。$y$ は $f(x)$ と等しいので、以後 $y$ を $f(x)$ と書き換えてしまう。示すことは $f(x) \\in f(B)$ になる。",
+      "texIds": [
+        "img.def"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定が x と hxA : x ∈ A になり、y は f x に置き換わった。ゴールは f x ∈ f '' B。",
+      "why": "∃ の仮定を使うときは、その証拠（x）を取り出す。等式 f(x) = y は、y を消すのに使える。",
+      "syntax": "obtain ⟨x, hxA, rfl⟩ := hy。rfl のパターンは、等式 f x = y を使って y を f x に置き換える（y が消える）。",
+      "hints": [
+        "y ∈ f '' A を ∃ で書くと？"
+      ]
+    },
+    {
+      "stepId": "img.refine",
+      "title": "∃ の証拠に同じ x を出す",
+      "text": "$f(x) \\in f(B)$ を示すには、「ある $x'$ で $x' \\in B$ かつ $f(x') = f(x)$」を示せばよい。$x'$ として同じ $x$ を選ぶ。すると $f(x) = f(x)$ は当たり前なので、残るのは $x \\in B$ だけ。",
+      "texIds": [
+        "img.def",
+        "img.goal"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが x ∈ B だけになった。",
+      "why": "∃ を示すには、具体的な証拠を一つ出せばよい。f(x) = f(x) は等号の反射律。",
+      "syntax": "refine ⟨x, ?_, rfl⟩。⟨証拠, x ∈ B の証明, f x = f x の証明⟩ のうち、?_ の所だけを新しいゴールとして残す。",
+      "hints": [
+        "f(x) が f(B) に入るための x' として、何を選ぶ？"
+      ]
+    },
+    {
+      "stepId": "img.exact",
+      "title": "A ⊆ B から x ∈ B",
+      "text": "$x \\in A$ で $A \\subseteq B$ なので、$x \\in B$。これで $f(x) \\in f(B)$、すなわち $y \\in f(B)$ が示された。$y$ は $f(A)$ の任意の元だったので、$f(A) \\subseteq f(B)$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "包含の仮定を、取り出した x に当てた。",
+      "syntax": "exact h hxA。h : A ⊆ B を x ∈ A の証拠に当てると x ∈ B の証拠になる。",
+      "hints": [
+        "x ∈ B を出せる仮定は？"
+      ]
+    }
+  ]
+}

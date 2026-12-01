@@ -1,0 +1,101 @@
+{
+  "id": "continuous-comp",
+  "title": "位相：連続写像の合成は連続",
+  "order": 460,
+  "leanFile": "LeanProofLens/Lessons/ContComp.lean",
+  "intro": "連続とは「開集合の逆像が開」。(g ∘ f)⁻¹(U) = f⁻¹(g⁻¹(U)) なので、g で一回、f で一回逆像を取る。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "連続の定義（開集合の逆像が開）を continuous_def で開く",
+    "合成の逆像は逆像の逆像（定義から同じ）",
+    "連続性の仮定を開集合に当てる（isOpen_preimage）"
+  ],
+  "prerequisites": [
+    "preimage-ops",
+    "injective-comp"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.ContComp.continuous_comp'",
+      "title": "合成の連続性",
+      "statement": {
+        "ja": "f と g が連続なら g ∘ f も連続。",
+        "tex": "f,\\ g \\text{ が連続} \\Rightarrow g \\circ f \\text{ が連続}"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "cc.def",
+      "tex": "h \\text{ が連続} \\iff \\forall U \\in \\mathcal{T}_Z,\\ h^{-1}(U) \\in \\mathcal{T}_X"
+    },
+    {
+      "id": "cc.comp",
+      "tex": "(g \\circ f)^{-1}(U) = f^{-1}(g^{-1}(U))"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "cc.def",
+      "title": "連続の定義を開く",
+      "text": "$g \\circ f$ が連続であるとは、$Z$ の任意の開集合 $U$ について、逆像 $(g \\circ f)^{-1}(U)$ が $X$ の開集合であること。この形に書き換える。",
+      "texIds": [
+        "cc.def"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが Continuous (g ∘ f) から ∀ s, IsOpen s → IsOpen ((g ∘ f) ⁻¹' s) になった。",
+      "why": "位相空間の間の連続性の定義（開集合の逆像が開）。",
+      "syntax": "rw [continuous_def]。continuous_def : Continuous f ↔ ∀ s, IsOpen s → IsOpen (f ⁻¹' s)。",
+      "hints": [
+        "連続の定義を開集合で言うと？"
+      ]
+    },
+    {
+      "stepId": "cc.intro",
+      "title": "開集合 U を取る",
+      "text": "$Z$ の任意の開集合 $U$ を取る。示すことは $(g \\circ f)^{-1}(U)$ が開であること。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "U と仮定 hU : IsOpen U が加わり、ゴールが IsOpen ((g ∘ f) ⁻¹' U) になった。",
+      "why": "∀ と → を開いた。",
+      "syntax": "intro U hU。",
+      "hints": [
+        "何を取ればよい？"
+      ]
+    },
+    {
+      "stepId": "cc.g",
+      "title": "g で一回：g⁻¹(U) は開",
+      "text": "$g$ は連続で $U$ は開なので、$g^{-1}(U)$ は $Y$ の開集合。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 hV : IsOpen (g ⁻¹' U) が加わった。",
+      "why": "g の連続性を開集合 U に当てた。",
+      "syntax": "have hV : IsOpen (g ⁻¹' U) := hg.isOpen_preimage U hU。Continuous.isOpen_preimage は「連続なら開集合の逆像は開」。",
+      "hints": [
+        "g の連続性を U に使うと？"
+      ]
+    },
+    {
+      "stepId": "cc.f",
+      "title": "f でもう一回：f⁻¹(g⁻¹(U)) は開",
+      "text": "$f$ も連続で $g^{-1}(U)$ は開なので、$f^{-1}(g^{-1}(U))$ は $X$ の開集合。ところで $x \\in (g \\circ f)^{-1}(U)$ は $g(f(x)) \\in U$ のことで、これは $f(x) \\in g^{-1}(U)$、つまり $x \\in f^{-1}(g^{-1}(U))$ と同じ。だから $(g \\circ f)^{-1}(U) = f^{-1}(g^{-1}(U))$ は開。$U$ は任意だったので、$g \\circ f$ は連続。",
+      "texIds": [
+        "cc.comp"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "合成の逆像は逆像の逆像（定義を開けば同じ）。f の連続性を開集合 g⁻¹(U) に当てた。",
+      "syntax": "exact hf.isOpen_preimage (g ⁻¹' U) hV。(g ∘ f) ⁻¹' U と f ⁻¹' (g ⁻¹' U) は定義から同じなので、Lean はそのまま受け取る。",
+      "hints": [
+        "(g ∘ f)⁻¹(U) を f と g の逆像で書くと？"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "id": "ball-open",
+  "title": "距離空間：開球は開集合",
+  "order": 470,
+  "leanFile": "LeanProofLens/Lessons/BallOpen.lean",
+  "intro": "開球 B(x, r) のどの点 y のまわりにも、まるごと入る小さな球がある。半径 ε = r − d(y, x) を取り、三角不等式で確かめる。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "距離空間の開集合の定義（各点のまわりに球が入る）を Metric.isOpen_iff で開く",
+    "∃ ε > 0 を示すには ε を具体的に出す（refine）",
+    "三角不等式を calc でつなぐ"
+  ],
+  "prerequisites": [
+    "subset-trans",
+    "open-union"
+  ],
+  "minutes": 20,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "title": "開球は開",
+      "statement": {
+        "ja": "距離空間で、開球 B(x, r) は開集合。",
+        "tex": "B(x, r) = \\{ z \\mid d(z, x) < r \\} \\text{ は開集合}"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "bo.def",
+      "tex": "S \\text{ が開} \\iff \\forall y \\in S,\\ \\exists \\varepsilon > 0,\\ B(y, \\varepsilon) \\subseteq S"
+    },
+    {
+      "id": "bo.eps",
+      "tex": "\\varepsilon = r - d(y, x)"
+    },
+    {
+      "id": "bo.tri",
+      "tex": "d(z, x) \\le d(z, y) + d(y, x) < (r - d(y, x)) + d(y, x) = r"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "bo.def",
+      "title": "開集合の定義を開く",
+      "text": "距離空間で集合 $S$ が開であるとは、$S$ のどの点 $y$ についても、ある $\\varepsilon > 0$ があって、$y$ を中心とする半径 $\\varepsilon$ の開球 $B(y, \\varepsilon)$ がまるごと $S$ に含まれること。$S = B(x, r)$ についてこれを示す。",
+      "texIds": [
+        "bo.def"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが IsOpen (ball x r) から ∀ y ∈ ball x r, ∃ ε > 0, ball y ε ⊆ ball x r になった。",
+      "why": "距離空間の開集合の定義（距離から決まる位相）。",
+      "syntax": "rw [Metric.isOpen_iff]。Metric.ball x r は開球 B(x, r)。",
+      "hints": [
+        "距離空間の開集合の定義は？"
+      ]
+    },
+    {
+      "stepId": "bo.intro",
+      "title": "球の中の点 y を取る",
+      "text": "$B(x, r)$ の任意の点 $y$ を取る。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "y と仮定 hy : y ∈ ball x r が加わり、ゴールが ∃ ε > 0, ball y ε ⊆ ball x r になった。",
+      "why": "∀ y ∈ S を開いた。",
+      "syntax": "intro y hy。",
+      "hints": [
+        "何を取る？"
+      ]
+    },
+    {
+      "stepId": "bo.hy",
+      "title": "y ∈ B(x, r) は d(y, x) < r",
+      "text": "$y \\in B(x, r)$ とは、開球の定義により $d(y, x) < r$ ということ。この不等式を後で使う。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 hyx : dist y x < r が加わった。",
+      "why": "開球の定義を開いただけ。",
+      "syntax": "have hyx : dist y x < r := hy。y ∈ ball x r は定義から dist y x < r なので、hy をそのまま渡せる。",
+      "hints": [
+        "y ∈ B(x, r) を距離で言うと？"
+      ]
+    },
+    {
+      "stepId": "bo.eps",
+      "title": "ε = r − d(y, x) と選ぶ",
+      "text": "$y$ から球の縁までの「残りの距離」$\\varepsilon = r - d(y, x)$ を半径に選ぶ。示すことは二つ：(1) $\\varepsilon > 0$、(2) $B(y, \\varepsilon) \\subseteq B(x, r)$。",
+      "texIds": [
+        "bo.eps"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが二つになった：r − dist y x > 0 と ball y (r − dist y x) ⊆ ball x r。",
+      "why": "∃ を示すには具体的な ε を出せばよい。縁までの残りなら、その半径の球ははみ出さない（と期待できる）。",
+      "syntax": "refine ⟨r - dist y x, ?_, ?_⟩。∃ ε > 0, P は ∃ ε, ε > 0 ∧ P なので、⟨ε, ε > 0 の証明, P の証明⟩ の二つの ?_ がゴールになる。",
+      "hints": [
+        "どんな ε なら球がはみ出さない？"
+      ]
+    },
+    {
+      "stepId": "bo.pos",
+      "title": "(1) ε > 0",
+      "text": "$d(y, x) < r$ なので、$r - d(y, x) > 0$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "一つ目のゴールが閉じた。",
+      "why": "不等式の移項。",
+      "syntax": "linarith。仮定の一次不等式（hyx）から、一次不等式のゴールを自動で導く。",
+      "hints": [
+        "hyx から r − d(y, x) > 0 が言える？"
+      ]
+    },
+    {
+      "stepId": "bo.sub",
+      "title": "(2) 小さい球の点 z を取る",
+      "text": "$B(y, \\varepsilon) \\subseteq B(x, r)$ を示すため、$B(y, \\varepsilon)$ の任意の点 $z$ を取り、$z \\in B(x, r)$ を示す。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "z と仮定 hz : z ∈ ball y (r − dist y x) が加わり、ゴールが z ∈ ball x r になった。",
+      "why": "⊆ は「どの元も」。",
+      "syntax": "intro z hz。",
+      "hints": [
+        "⊆ を示すには？"
+      ]
+    },
+    {
+      "stepId": "bo.hz",
+      "title": "z ∈ B(y, ε) は d(z, y) < ε",
+      "text": "$z \\in B(y, \\varepsilon)$ とは $d(z, y) < \\varepsilon = r - d(y, x)$ のこと。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 hzy : dist z y < r − dist y x が加わった。",
+      "why": "開球の定義を開いた。",
+      "syntax": "have hzy : dist z y < r - dist y x := hz。",
+      "hints": [
+        "z ∈ B(y, ε) を距離で言うと？"
+      ]
+    },
+    {
+      "stepId": "bo.show",
+      "title": "示すことを d(z, x) < r に",
+      "text": "$z \\in B(x, r)$ とは $d(z, x) < r$ のこと。この形で示す。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールの見た目が dist z x < r になった。",
+      "why": "開球の定義を開いただけ。",
+      "syntax": "show dist z x < r。",
+      "hints": [
+        "z ∈ B(x, r) を距離で言うと？"
+      ]
+    },
+    {
+      "stepId": "bo.tri",
+      "title": "三角不等式でつなぐ",
+      "text": "三角不等式により $d(z, x) \\le d(z, y) + d(y, x)$。さらに $d(z, y) < r - d(y, x)$ なので、$d(z, y) + d(y, x) < (r - d(y, x)) + d(y, x)$。右辺を計算すると $r$。まとめて $d(z, x) < r$、つまり $z \\in B(x, r)$。$z$ は任意だったので $B(y, \\varepsilon) \\subseteq B(x, r)$、$y$ も任意だったので $B(x, r)$ は開集合。",
+      "texIds": [
+        "bo.tri"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールがすべて閉じた。",
+      "why": "三角不等式 d(z, x) ≤ d(z, y) + d(y, x) と、hzy、移項。",
+      "syntax": "calc で ≤ と < と = をつなぐ。各行の := の右が、その一歩の証明（dist_triangle、linarith、ring）。≤ と < がつながると全体は <。",
+      "hints": [
+        "d(z, x) を y を経由して上から押さえると？"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,755 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/OpenUnion.lean",
+  "sourceHash": "0c25c82ea7e4ae93aa27fa98345c32b81fb54d32a9db4e1f10752d321521ef0a",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 開集合の和は開集合\n\n位相の公理「開集合をいくつ（無限個でも）集めても、その和集合は開」（isOpen_sUnion）から、\n二つの和 U ∪ V が開であることを示す。U ∪ V を「集まり {U, V} の和集合」と見直すのが要点。\n-/\n\nnamespace LeanProofLens.OpenUnion\n\ntheorem open_union_from_axiom {X : Type*} [TopologicalSpace X] {U V : Set X}\n    (hU : IsOpen U) (hV : IsOpen V) : IsOpen (U ∪ V) := by\n  -- @step ou.pair\n  rw [← Set.sUnion_pair U V]\n  -- @step ou.axiom\n  apply isOpen_sUnion\n  -- @step ou.each\n  intro W hW\n  -- @step ou.cases\n  rcases hW with rfl | rfl\n  · -- @step ou.left\n    exact hU\n  · -- @step ou.right\n    exact hV\n\ntheorem open_iUnion' {X ι : Type*} [TopologicalSpace X] {U : ι → Set X}\n    (h : ∀ i, IsOpen (U i)) : IsOpen (⋃ i, U i) := by\n  -- @step oi.lib\n  exact isOpen_iUnion h\n\nend LeanProofLens.OpenUnion\n",
+  "steps": [
+    {
+      "stepId": "ou.pair",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 28,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 28,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU V : Set X\nhU : IsOpen U\nhV : IsOpen V\n⊢ IsOpen (U ∪ V)",
+          "target": "IsOpen (U ∪ V)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU V : Set X\nhU : IsOpen U\nhV : IsOpen V\n⊢ IsOpen (⋃₀ {U, V})",
+          "target": "IsOpen (⋃₀ {U, V})"
+        }
+      ]
+    },
+    {
+      "stepId": "ou.axiom",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 21,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.apply",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 21,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\nU V : Set X\nhU : IsOpen U\nhV : IsOpen V\n⊢ IsOpen (⋃₀ {U, V})",
+          "target": "IsOpen (⋃₀ {U, V})"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            }
+          ],
+          "pp": "case h\nX : Type u_1\ninst✝ : TopologicalSpace X\nU V : Set X\nhU : IsOpen U\nhV : IsOpen V\n⊢ ∀ t ∈ {U, V}, IsOpen t",
+          "target": "∀ t ∈ {U, V}, IsOpen t"
+        }
+      ]
+    },
+    {
+      "stepId": "ou.each",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 12,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 12,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            }
+          ],
+          "pp": "case h\nX : Type u_1\ninst✝ : TopologicalSpace X\nU V : Set X\nhU : IsOpen U\nhV : IsOpen V\n⊢ ∀ t ∈ {U, V}, IsOpen t",
+          "target": "∀ t ∈ {U, V}, IsOpen t"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            },
+            {
+              "inaccessible": false,
+              "name": "W",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hW",
+              "type": "W ∈ {U, V}"
+            }
+          ],
+          "pp": "case h\nX : Type u_1\ninst✝ : TopologicalSpace X\nU V : Set X\nhU : IsOpen U\nhV : IsOpen V\nW : Set X\nhW : W ∈ {U, V}\n⊢ IsOpen W",
+          "target": "IsOpen W"
+        }
+      ]
+    },
+    {
+      "stepId": "ou.cases",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 21
+        },
+        "end": {
+          "col": 26,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rcases",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 26,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            },
+            {
+              "inaccessible": false,
+              "name": "W",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hW",
+              "type": "W ∈ {U, V}"
+            }
+          ],
+          "pp": "case h\nX : Type u_1\ninst✝ : TopologicalSpace X\nU V : Set X\nhU : IsOpen U\nhV : IsOpen V\nW : Set X\nhW : W ∈ {U, V}\n⊢ IsOpen W",
+          "target": "IsOpen W"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            },
+            {
+              "inaccessible": false,
+              "name": "W",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen W"
+            }
+          ],
+          "pp": "case h.inl\nX : Type u_1\ninst✝ : TopologicalSpace X\nV : Set X\nhV : IsOpen V\nW : Set X\nhU : IsOpen W\n⊢ IsOpen W",
+          "target": "IsOpen W"
+        },
+        {
+          "case": "h.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "W",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen W"
+            }
+          ],
+          "pp": "case h.inr\nX : Type u_1\ninst✝ : TopologicalSpace X\nU : Set X\nhU : IsOpen U\nW : Set X\nhV : IsOpen W\n⊢ IsOpen W",
+          "target": "IsOpen W"
+        }
+      ]
+    },
+    {
+      "stepId": "ou.left",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 23
+        },
+        "end": {
+          "col": 12,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 23
+            },
+            "end": {
+              "col": 12,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "V",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen V"
+            },
+            {
+              "inaccessible": false,
+              "name": "W",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen W"
+            }
+          ],
+          "pp": "case h.inl\nX : Type u_1\ninst✝ : TopologicalSpace X\nV : Set X\nhV : IsOpen V\nW : Set X\nhU : IsOpen W\n⊢ IsOpen W",
+          "target": "IsOpen W"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "ou.right",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 25
+        },
+        "end": {
+          "col": 12,
+          "line": 25
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 25
+            },
+            "end": {
+              "col": 12,
+              "line": 25
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hU",
+              "type": "IsOpen U"
+            },
+            {
+              "inaccessible": false,
+              "name": "W",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hV",
+              "type": "IsOpen W"
+            }
+          ],
+          "pp": "case h.inr\nX : Type u_1\ninst✝ : TopologicalSpace X\nU : Set X\nhU : IsOpen U\nW : Set X\nhV : IsOpen W\n⊢ IsOpen W",
+          "target": "IsOpen W"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "oi.lib",
+      "decl": "LeanProofLens.OpenUnion.open_iUnion'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 30
+        },
+        "end": {
+          "col": 23,
+          "line": 30
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 30
+            },
+            "end": {
+              "col": 23,
+              "line": 30
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "ι",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "U",
+              "type": "ι → Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "∀ (i : ι), IsOpen (U i)"
+            }
+          ],
+          "pp": "X : Type u_1\nι : Type u_2\ninst✝ : TopologicalSpace X\nU : ι → Set X\nh : ∀ (i : ι), IsOpen (U i)\n⊢ IsOpen (⋃ i, U i)",
+          "target": "IsOpen (⋃ i, U i)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.OpenUnion.open_iUnion'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 27
+        },
+        "end": {
+          "col": 23,
+          "line": 30
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 12,
+          "line": 25
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.OpenUnion.open_iUnion'": [
+        "propext",
+        "Quot.sound"
+      ],
+      "LeanProofLens.OpenUnion.open_union_from_axiom": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

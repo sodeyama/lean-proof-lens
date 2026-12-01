@@ -1,0 +1,159 @@
+{
+  "id": "open-union",
+  "title": "位相：開集合の和は開集合",
+  "order": 440,
+  "leanFile": "LeanProofLens/Lessons/OpenUnion.lean",
+  "intro": "位相の公理「開集合をいくつ集めても、その和は開」を、二つの和 U ∪ V に使う。U ∪ V を集まり {U, V} の和と見直すのが要点。",
+  "course": "4. 集合と位相の入門",
+  "learn": [
+    "位相の公理（和集合）を Lean の isOpen_sUnion として使う",
+    "U ∪ V = ⋃{U, V} と書き直す（rw ←）",
+    "集まり {U, V} の元は U か V（rcases で場合分け）"
+  ],
+  "prerequisites": [
+    "open-inter"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "pair",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "title": "二つの和を公理から",
+      "statement": {
+        "ja": "U と V が開なら、U ∪ V も開。",
+        "tex": "U, V \\in \\mathcal{T} \\Rightarrow U \\cup V \\in \\mathcal{T}"
+      },
+      "notes": []
+    },
+    {
+      "id": "any",
+      "decl": "LeanProofLens.OpenUnion.open_iUnion'",
+      "title": "任意個の和（ライブラリ）",
+      "statement": {
+        "ja": "開集合の族 (U_i) の和は開。",
+        "tex": "\\forall i,\\ U_i \\in \\mathcal{T} \\Rightarrow \\bigcup_i U_i \\in \\mathcal{T}"
+      },
+      "notes": [
+        "共通部分（open-inter）は有限個まで。和集合は無限個でもよい。この非対称が位相の公理の特徴。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ou.axiom",
+      "tex": "\\mathcal{S} \\subseteq \\mathcal{T} \\Rightarrow \\bigcup \\mathcal{S} \\in \\mathcal{T}\\quad(\\text{位相の公理})"
+    },
+    {
+      "id": "ou.pair",
+      "tex": "U \\cup V = \\bigcup \\{U, V\\}"
+    },
+    {
+      "id": "ou.mem",
+      "tex": "W \\in \\{U, V\\} \\iff W = U \\lor W = V"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ou.pair",
+      "title": "U ∪ V を {U, V} の和と見る",
+      "text": "公理は「集合の集まり $\\mathcal{S}$ の和集合 $\\bigcup \\mathcal{S}$」について述べている。そこで、二つの集合からなる集まり $\\{U, V\\}$ を考えると、その和集合 $\\bigcup\\{U, V\\}$（$U$ か $V$ のどちらかに属する元全体）は $U \\cup V$ と同じである。示すことを「$\\bigcup\\{U, V\\}$ が開」に書き換える。",
+      "texIds": [
+        "ou.pair"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが IsOpen (U ∪ V) から IsOpen (⋃₀ {U, V}) になった。",
+      "why": "Set.sUnion_pair : ⋃₀ {U, V} = U ∪ V。等式なので、ゴールの中の右辺を左辺に置き換えてよい。",
+      "syntax": "rw [← Set.sUnion_pair U V]。← は等式を右から左へ使う（U ∪ V を ⋃₀ {U, V} に）。⋃₀ は「集まりの和集合」。",
+      "hints": [
+        "公理が話しているのは、どんな形の和集合？"
+      ]
+    },
+    {
+      "stepId": "ou.axiom",
+      "title": "公理を当てる",
+      "text": "位相の公理により、集まり $\\mathcal{S}$ のどの元も開集合なら、$\\bigcup \\mathcal{S}$ は開集合。したがって $\\{U, V\\}$ のどの元 $W$ も開であることを示せばよい。",
+      "texIds": [
+        "ou.axiom"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが ∀ W ∈ {U, V}, IsOpen W になった。",
+      "why": "公理の結論（和が開）をゴールに合わせ、前提（どの元も開）を示すことにした。",
+      "syntax": "apply isOpen_sUnion。isOpen_sUnion : (∀ t ∈ S, IsOpen t) → IsOpen (⋃₀ S)。",
+      "hints": [
+        "公理を使うには、何を確かめればよい？"
+      ]
+    },
+    {
+      "stepId": "ou.each",
+      "title": "集まりの元 W を一つ取る",
+      "text": "$\\{U, V\\}$ の任意の元 $W$ を取り、$W \\in \\{U, V\\}$ を仮定して、$W$ が開であることを示す。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "元 W と仮定 hW : W ∈ {U, V} が加わり、ゴールが IsOpen W になった。",
+      "why": "「どの W も」なので、W を一つ取る。",
+      "syntax": "intro W hW。",
+      "hints": [
+        "∀ W ∈ {U, V} を開くと？"
+      ]
+    },
+    {
+      "stepId": "ou.cases",
+      "title": "W は U か V",
+      "text": "$W \\in \\{U, V\\}$ とは、$W = U$ または $W = V$ ということ。二つの場合に分ける。",
+      "texIds": [
+        "ou.mem"
+      ],
+      "diagramRegions": [],
+      "changed": "場合ごとに W が U（または V）に置き換わり、ゴールが IsOpen U と IsOpen V の二つになった。",
+      "why": "{U, V} の元はちょうど U と V。",
+      "syntax": "rcases hW with rfl | rfl。| で「または」を分け、rfl で W を U（V）に置き換える。",
+      "hints": [
+        "W ∈ {U, V} を等式で言うと？"
+      ]
+    },
+    {
+      "stepId": "ou.left",
+      "title": "W = U の場合",
+      "text": "$W = U$ の場合、$U$ は仮定により開。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "この場合のゴールが閉じた。",
+      "why": "仮定そのもの。",
+      "syntax": "exact hU。",
+      "hints": [
+        "どの仮定？"
+      ]
+    },
+    {
+      "stepId": "ou.right",
+      "title": "W = V の場合",
+      "text": "$W = V$ の場合、$V$ も仮定により開。これで $\\{U, V\\}$ のどの元も開と分かったので、公理により $U \\cup V = \\bigcup\\{U, V\\}$ は開。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールがすべて閉じた。",
+      "why": "仮定そのもの。",
+      "syntax": "exact hV。",
+      "hints": [
+        "どの仮定？"
+      ]
+    },
+    {
+      "stepId": "oi.lib",
+      "title": "任意個の和はライブラリの定理で",
+      "text": "添字 $i$ ごとに開集合 $U_i$ があるとき、和集合 $\\bigcup_i U_i$ は開。これは位相の公理（和集合）そのもので、Mathlib では isOpen_iUnion という名前で使える。前の証明と同じく、族 $(U_i)$ の像 $\\{U_i\\}$ に公理を当てたもの。",
+      "texIds": [
+        "ou.axiom"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "公理の族（添字つき）版。",
+      "syntax": "exact isOpen_iUnion h。h : ∀ i, IsOpen (U i) を渡すだけ。⋃ i, U i は添字つきの和集合。",
+      "hints": [
+        "公理の名前は？（Ctrl+K で深掘り）"
+      ]
+    }
+  ]
+}
