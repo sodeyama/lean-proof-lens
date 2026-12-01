@@ -20,6 +20,7 @@ import type { Lesson } from "../core/types.ts";
 import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { LeanServer } from "../node/leanServer.ts";
 import { createProgressStore } from "../node/progress.ts";
+import { createChatLog } from "../node/chatLog.ts";
 import { loadCurricula, loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
 import { CONTENT_DIR, PRIVATE_COURSES_DIR } from "../node/paths.ts";
 import { loadLessons } from "../node/lessons.ts";
@@ -68,6 +69,7 @@ math.imager?.prepare(lessons.flatMap((l) => collectLessonMath(l.content)));
 // 端末内音声認識の補助コマンドが無ければ、初回だけビルドする（swiftc があるとき）
 const listenBuild = await ensureListenBinary();
 if (listenBuild.message) notes.push(listenBuild.message);
+const chatLog = createChatLog();
 const voiceSupport = detectVoice();
 
 // 秘密：--secrets <ファイル> があれば op read で読む。環境変数にあればメモリへ移して環境変数から消す
@@ -105,12 +107,23 @@ const startup = [
     : voiceSupport.output
       ? "読み上げ: macOS の say（手元で処理）。Gemini の声にするには npm run start:gemini。"
       : "読み上げは未設定。",
-  `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話と音声は保存しません。`,
+  `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話は手元に保存します（${chatLog.dir}）。音声は保存しません。`,
   ...notes,
   ...errors,
 ];
 
 const progress = createProgressStore();
+
+/** Lean に名前の主張を問い合わせる（#check）。開いている名前空間の違いに備えて、よくある前置きも試す */
+async function lookup(name: string): Promise<string> {
+  if (!leanServer) throw new Error("常駐の Lean が無効です");
+  for (const n of [name, `Set.${name}`, `Finset.${name}`, `Metric.${name}`, `Function.${name}`]) {
+    const raw = await leanServer.check(`import Mathlib\n#check @${n}\n`, "Lookup.lean");
+    const info = raw.messages.find((m) => m.severity === "information");
+    if (info && !raw.messages.some((m) => m.severity === "error")) return info.text.trim();
+  }
+  return "（Lean で見つかりませんでした。ローカルの仮定や、教材の中だけの名前かもしれません）";
+}
 
 const instance = render(
   <App
@@ -139,6 +152,8 @@ const instance = render(
         return () => speakListeners.delete(fn);
       },
       progress,
+      lookup,
+      chatLog: (e) => chatLog.write(e),
       makeLesson: leanServer
         ? (topic, provider, currentLesson, onProgress, plan) =>
             makeLesson(topic, { provider, extract: (code) => leanServer.check(code, "Generated.lean"), currentLesson, onProgress, ...(plan ?? {}) }).then((r) => {
