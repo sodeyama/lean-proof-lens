@@ -9,6 +9,7 @@ export interface Seg {
   bold?: boolean;
   dim?: boolean;
   inverse?: boolean;
+  strike?: boolean;
   /** 途中で折り返さない・切り詰めない（数式の画像のプレースホルダ） */
   atomic?: boolean;
 }
@@ -111,6 +112,18 @@ export function clipLine(line: Line, width: number): Line {
   return out;
 }
 
+/** 二つの行の列を左右に並べる（左は leftWidth に切りそろえて空白で埋める） */
+export function sideBySide(left: Line[], right: Line[], leftWidth: number, gap = 2): Line[] {
+  const n = Math.max(left.length, right.length);
+  const out: Line[] = [];
+  for (let i = 0; i < n; i++) {
+    const l = clipLine(left[i] ?? [], leftWidth);
+    const pad = Math.max(0, leftWidth - lineWidth(l)) + gap;
+    out.push([...l, { text: " ".repeat(pad) }, ...(right[i] ?? [])]);
+  }
+  return out;
+}
+
 export function Lines({ lines, width, height }: { lines: Line[]; width: number; height: number }) {
   const shown = lines.slice(0, height);
   while (shown.length < height) shown.push([]);
@@ -119,7 +132,7 @@ export function Lines({ lines, width, height }: { lines: Line[]; width: number; 
       {shown.map((line, i) => (
         <Text key={i} wrap="truncate">
           {clipLine(line, width).map((s, j) => (
-            <Text key={j} color={s.color} backgroundColor={s.bg} bold={s.bold} dimColor={s.dim} inverse={s.inverse}>
+            <Text key={j} color={s.color} backgroundColor={s.bg} bold={s.bold} dimColor={s.dim} inverse={s.inverse} strikethrough={s.strike}>
               {s.text}
             </Text>
           ))}
