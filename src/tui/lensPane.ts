@@ -185,6 +185,8 @@ export function lensLines(
   W: number,
   height: number,
   inspect: boolean,
+  /** 別の教材から移ってきたなら、その教材の名前（Esc で戻れることを示す） */
+  backTo?: string,
 ): Line[] {
   const { lesson } = ctx;
   const pg = pageOf(lesson, state.stepIndex);
@@ -299,7 +301,12 @@ export function lensLines(
 
   // 下：開いている道筋と、いまの手の Lean の状態（補助）
   const crumbs = chain.map((c) => (c.focus.kind === "step" ? `手 ${c.from + 1}` : focusLabel(c.focus, lesson, state.stepIndex)));
-  const foot: Line = [{ text: "── ", color: LENS.faint }, ...(crumbs.length ? [{ text: crumbs.join(" › "), color: C.accent, bold: true }] : [{ text: "全容", color: "#7b818d" }]), { text: " " }];
+  const foot: Line = [
+    { text: "── ", color: LENS.faint },
+    ...(crumbs.length ? [{ text: crumbs.join(" › "), color: C.accent, bold: true }] : [{ text: "全容", color: "#7b818d" }]),
+    { text: " " },
+    ...(backTo && crumbs.length === 0 ? [{ text: `← Esc で「${backTo}」に戻る `, color: C.hl }] : []),
+  ];
   foot.push({ text: "─".repeat(Math.max(0, W - width(foot))), color: LENS.faint });
   const s = lesson.steps[state.stepIndex]!;
   const targets = (gs: typeof s.proof.goalsBefore) => gs.map((g) => g.target.replace(/\s+/g, " ")).join(" ／ ");

@@ -652,6 +652,32 @@ describe("定義のページ", () => {
 
 });
 
+describe("別の教材へ移って戻る", () => {
+  it("開いた定義の「この定義を使う教材」から別の教材へ移ると、Esc で元の教材の元の形に戻る", async () => {
+    const i = lessons().findIndex((l) => l.content.id === "open-inter");
+    const r = render(<App lessons={lessons()} initialLesson={i} size={{ columns: 170, rows: 60 }} services={{ providers: [fixed()] }} />);
+    const f0 = () => r.lastFrame() ?? "";
+    await settled(f0);
+    r.stdin.write("\r"); // 1 手目を開く
+    await settled(f0);
+    for (let k = 0; k < 10 && !/›\s+定義\s+IsOpen/.test(f0()); k++) (r.stdin.write("\x1b[B"), await settled(f0));
+    r.stdin.write("\r"); // 開集合を開く
+    await settled(f0);
+    expect(f0()).toContain("── 手 1 › 開集合");
+    for (let k = 0; k < 20 && !/›\s+教材[^\n]*開集合の和/.test(f0()); k++) (r.stdin.write("\x1b[B"), await settled(f0));
+    r.stdin.write("\r"); // 別の教材へ
+    await settled(f0);
+    expect(f0()).toMatch(/^位相：開集合の和は開集合/);
+    expect(f0()).toContain("← Esc で「位相：開集合 2 つの共通部分」に戻る");
+    r.stdin.write("\x1b"); // Esc で戻る
+    await settled(f0);
+    expect(f0()).toMatch(/^位相：開集合 2 つの共通部分/);
+    expect(f0()).toContain("── 手 1 › 開集合"); // 開いていた形も戻る
+    expect(f0()).toContain("に戻りました");
+    r.unmount();
+  }, 20000);
+});
+
 describe("読み上げ", () => {
   it("Ctrl+O で ON にし、もう一度 Ctrl+O で OFF にすると、読んでいる途中の声を止め、以後は読まない", async () => {
     const spoken: string[] = [];

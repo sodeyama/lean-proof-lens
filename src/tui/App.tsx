@@ -134,6 +134,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const pendingLens = useRef<{ chain: OpenLevel[]; cursor: Cursor } | null>(null);
   /** 自分で手を移した（↑↓・開く）ときは、手の移動に合わせてレンズを動かさない */
   const lensMovedStep = useRef(false);
+  /** レンズから別の教材へ移ったときの、戻り先（Esc で戻る） */
+  const [lensReturn, setLensReturn] = useState<{ lessonIndex: number; stepIndex: number; chain: OpenLevel[]; cursor: Cursor; title: string }[]>([]);
   const [infos, setInfos] = useState<Record<string, NameInfo | undefined>>({});
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
@@ -519,6 +521,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const openFromLibrary = (i: number) => {
     const l = lessonsRef.current[i];
     if (!l) return;
+    setLensReturn([]); // 教材ページから開き直したら、戻り先は忘れる
     dispatch({ type: "open_lesson", lessonIndex: i });
     const last = services.progress?.all()[l.content.id]?.lastStepId;
     if (last) dispatch({ type: "command", command: { name: "go_to_step", stepId: last } });
@@ -777,7 +780,11 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   /** レンズの動き（開く・閉じる・選ぶ）を画面に当てる */
   function applyLens(m: LensMove) {
-    if (m.openLesson !== undefined) return dispatch({ type: "open_lesson", lessonIndex: m.openLesson });
+    if (m.openLesson !== undefined) {
+      // 戻れるように、いまの教材・手・開いている形を覚えておく
+      setLensReturn((r) => [...r, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex, chain, cursor, title: lesson.content.title }].slice(-20));
+      return dispatch({ type: "open_lesson", lessonIndex: m.openLesson });
+    }
     setChain(m.chain);
     setCursor(m.cursor);
     if (m.goStep !== undefined && m.goStep !== state.stepIndex) {
@@ -802,6 +809,20 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   /** Enter：選んだ行を開く（開いていれば閉じる） */
   function lensOpen(at?: Cursor) {
     applyLens(activate(lensCtx(), chain, at ?? cursor, state.stepIndex));
+  }
+
+  /** レンズから移ってきた教材から、元の教材の元の形へ戻る。戻り先が無ければ false */
+  function lensGoBack(): boolean {
+    const back = lensReturn.at(-1);
+    const l = back ? lessonsRef.current[back.lessonIndex] : undefined;
+    if (!back || !l) return false;
+    setLensReturn((r) => r.slice(0, -1));
+    pendingLens.current = { chain: back.chain, cursor: back.cursor };
+    dispatch({ type: "open_lesson", lessonIndex: back.lessonIndex });
+    const st = l.steps[back.stepIndex];
+    if (st) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
+    dispatch({ type: "notice", text: `「${back.title}」に戻りました。` });
+    return true;
   }
 
   /** Esc / ←：いちばん内側を閉じる。閉じるものが無ければ false */
@@ -936,6 +957,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       if (input) return setInput("");
       if (state.tour) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
       if (lensActive() && lensClose()) return;
+      if (lensActive() && lensGoBack()) return;
       if (state.check) return (dispatch({ type: "check_clear" }), dispatch({ type: "notice", text: "確認の質問をとばしました。" }));
       if (practice) return (setPractice(null), dispatch({ type: "notice", text: "書くのをやめました（Ctrl+W で書いた内容に戻れます）。" }));
       if (showHelp) return setShowHelp(false);
@@ -999,7 +1021,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       : (tourLines(lesson, state, w, h, practice ? { lines: practice.editor.lines, label: "自分で書いたコード" } : undefined) ??
         (practice && practiceLesson
           ? practiceLines(practiceLesson, practice, leanStatus, focus === "edit", w, h)
-          : lensLines({ lessons, lesson, infos }, chain, cursor, state, w, h, !!services.inspect)));
+          : lensLines({ lessons, lesson, infos }, chain, cursor, state, w, h, !!services.inspect, lensReturn.at(-1)?.title)));
 
   const progressMap = (() => {
     void progressTick;
@@ -1053,7 +1075,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             ? "解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問はそのまま打つ／話す"
             : practice
               ? `←→ 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材`
-              : `↑↓ 選ぶ · Enter 開く/閉じる · Esc/← 内側から閉じる · Backspace 全容 · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明して · Ctrl+W 書く · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+              : `${lensReturn.length > 0 && chain.length === 0 ? `Esc 「${lensReturn.at(-1)!.title}」へ戻る · ` : ""}↑↓ 選ぶ · Enter 開く/閉じる · Esc/← 内側から閉じる · Backspace 全容 · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明して · Ctrl+W 書く · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
     </Text>
   );
 
