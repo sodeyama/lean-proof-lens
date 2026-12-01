@@ -1,275 +1,465 @@
 # Lean Proof Lens
 
-Lean 4 の証明を一手ずつ、紙の証明（数式・図・日本語）と対応させて読むための学習ツール。
-目標は AI に証明を書かせることではなく、学習者が「この Lean の一手は、紙の証明で何をしているか」を自分で説明できるようになること。
+English | [日本語](README.ja.md)
 
-いまは **ターミナルで動く TUI** が本体。Web 版は、同じ `src/core` を使う前提で層を分けてあり、API サーバー（`npm run serve`）だけがある。
+A learning tool for reading Lean 4 proofs one tactic at a time, side by side with the paper proof (formulas, diagrams, and prose).
+The goal is not to have an AI write proofs for you. It is for you to be able to explain, in your own words, what each Lean step does in the paper proof.
 
-基本は「声とチャットで質問する → チューターが左のステージ（数式・Lean・状態の変化）で説明する → 確認の質問で自分の言葉にする」。
+The main program is a **terminal UI (TUI)**, started with the `plens` command. A web version is planned. The code is split into layers that share `src/core`, and only the API server (`npm run serve`) exists so far.
+
+The basic loop:
+
+1. Ask a question by voice or chat.
+2. The tutor explains it on the stage on the left (formulas, Lean, and how the proof state changes).
+3. A check question asks you to put it in your own words.
+
+> **Language.** Every public lesson comes in Japanese (`lesson.json`) and English (`lesson.en.json`). Start with `plens --lang en` to read the English lessons; the tutor then answers in the language you use. The on-screen interface text (menus, key hints, notices) is still Japanese.
 
 ```
-ド・モルガンの法則  Lean 検証済み  ●●●●●●●●●●●  5/19
-定理  和集合の補集合は、補集合どうしの共通部分に等しい。 (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ
-一手 5/19  「かつ」を二つのゴールに分ける               │ チューター  AI（claude）
-── 紙の証明 ───────────────────────────────           │ あなた  なんでゴールが二つに増えるの？
-  x ∉ A  かつ  x ∉ B   （組版した数式の画像）            │ AI（claude）  「かつ」は両方示すので…
-── Lean（DeMorgan.lean） ─────────────────           │ ┌ 確認の質問
-▶ 29     constructor                                   │ │ 最初のゴールは h のどこを使えば示せる？
-── 前 → 後（Lean の出力）  ゴールが 1 つから 2 つになった │ └ 声か文字で答えると、チューターが見る
-  仮定  h : ¬(x ∈ A ∨ x ∈ B)                            │ ╭──────────────────────────────╮
-  前 ⊢ ¬x ∈ A ∧ ¬x ∈ B（消えた）  後 ⊢ ¬x ∈ A  ⊢ ¬x ∈ B │ │ ● 聞いています…                │
+De Morgan's law  Verified by Lean  ●●●●●●●●●●●  5/19
+Theorem  (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ
+Step 5/19  Split "and" into two goals                       │ Tutor  AI (claude)
+ Lean                     │ Paper proof                     │ You  Why are there two goals now?
+┃ 29   constructor        │ To prove "x ∉ A and x ∉ B",    │ AI  Proving "and" means proving both…
+                          │ prove each part separately.     │ ┌ Check question
+── How this step changed what we must show                  │ │ Which part of h proves the first goal?
+  before ⊢ x ∉ A ∧ x ∉ B (gone)   after ⊢ x ∉ A   ⊢ x ∉ B   │ └ Answer by voice or text
 ```
 
-## 起動（利用者向け）
+## Setup
 
-必要なもの：Node.js 20 以上、[elan](https://github.com/leanprover/elan)（Lean のツールチェーン管理）。
-任意：`claude` か `codex` の CLI（AI のチューター）、`ffmpeg` と `whisper`（音声入力、macOS）、
-[terminal-math](https://github.com/sodeyama/terminal-math) の `tmath`（数式を TeX の組版で画像にする）。
+The tool is tested on macOS (Apple Silicon). Voice input works only on macOS. The other features should also work on Linux, but this has not been tested.
 
-```sh
-npm install
-cd lean && lake exe cache get && lake build && cd ..   # Mathlib の取得とビルド（初回のみ。数 GB）
-npm start                    # 教材ページから始まる
-npm start -- de-morgan       # 教材の ID（または番号）を指定すると、その教材の学習画面から
-```
-
-`content/generated/*.proof.json`（Lean のビルドから抽出した証明データ）はリポジトリに入っているので、
-教材を読むだけなら Lean のビルドなしでも起動できる。AI が作った Lean の例の検証には Lean のビルドが要る。
-
-### 画面と操作
-
-起動するとまず **教材ページ**（コースごとの教材・進み具合・「次はこれ」）。`Enter` で開くと **学習画面**：
-左 2/3 が **ステージ**（紙の証明の数式 → Lean の該当行 → 前後の状態の差分。消えたゴールは赤、出たゴール・増えた仮定は緑）、
-右 1/3 に **チューター** が常に出る（会話・確認の質問・入力欄）。幅 100 桁未満では、ステージの下にチューターを出す。
-入力欄はいつでも打てる（閲覧モードは無い）。
-
-| 操作 | キー・入力 |
-| --- | --- |
-| 質問する | 声（`Ctrl+R`）か、打って `Enter`。「次の一手」「一つ戻って」「図を強調して」は操作として、ほかは質問として扱う |
-| 話す | `Ctrl+R` を押したまま話して離す（キーリピートが途切れたら離したと見なす）。1 回だけ押すと、黙ると自動で止まる。話している途中の文字が入力欄に流れる。操作はすぐ実行、質問は確かめて `Enter`（外部の AI に送るため） |
-| 次 / 前 | 入力欄が空のとき `→` / `←`（解説中は段、ふだんは一手）。`Ctrl+N` / `Ctrl+P` でも一手 |
-| Lean の行を選ぶ | 入力欄が空のとき `↑` `↓`（その行の手に移る） |
-| この一手を説明して | `Ctrl+E`（ステージで段ごとに説明し、最後に確認の質問） |
-| 自分で書く | `Ctrl+W`（ステージが練習の画面になる）。書いたものを見てもらう `Ctrl+T` |
-| 確認の質問に答える | 確認の質問が出ている間の次の発言は、その答えとしてチューターが見る（採点はせず、ずれを指摘）。`Esc` でとばす |
-| 教材を作る | 「〇〇の教材を作って」と話す・打つ（下の「チャットから教材を作る」） |
-| 教材ページ | `Tab`（`↑` `↓` で選び `Enter` で続きから開く） |
-| 読み上げ | `Ctrl+O`（ON の間は手を移るたび、解説の段ごと、返答を読む） |
-| 閉じる | `Esc`：入力を消す → 解説を閉じる → 確認の質問をとばす → 書くのをやめる |
-| その他 | `?`（入力欄が空のとき）操作一覧、`Ctrl+G` 移動の提案に従う、`/tutor claude` `/go 3` `/diagram outside`、`Ctrl+C` 終了 |
-
-### チャットから教材を作る
-
-「偶数どうしの和は偶数、の教材を作って」のように頼むと、チューター（claude か codex）が教材の案（定理・Lean・一手ごとの説明・確認の質問）を作り、
-常駐の Lean で検証する。受理されなければ Lean のエラーを渡して作り直させ（最大 3 回）、受理されたものだけを教材ページの「チャットから作った教材」に足す。
-作った教材は手元（`~/.local/share/lean-proof-lens/generated/`、`LPL_DATA_DIR` で変更可）に保存し、次回も読み込む。公開リポジトリには入れない。
-ゴールと仮定は Lean の出力、説明と数式は「AI の説明・未検証」と表示する。
-
-### 学習の記録
-
-読んだ手・確認の質問に答えた回数・最後に開いた手だけを、手元の `~/.local/share/lean-proof-lens/progress.json` に残す（会話の中身は残さない）。
-教材ページの進み具合と「続きから開く」に使う。
-
-### 解説の道のり（真ん中のペインで教える）
-
-チューターの説明は、右の欄に長文で出すのではなく、2〜6 段の「解説の道のり」に分けて真ん中のペインで見せる。
-段ごとに、見るべき Lean の行が光り（同じ行の中の一部分だけを強く光らせることもある）、そのすぐ下に説明と組版した数式が出る。
-前後の状態（Lean の出力）を見せる段もある。右の欄には要約と段の一覧だけを出す。
-
-- `→` / `Enter` で次の段、`←` で前の段、`Esc` で閉じてステージに戻る。
-- 読み上げ（`Ctrl+O`）が ON なら段ごとに読み、読み終えると次の段へ進む。
-- 固定ヒント（AI ではない）でも、`Ctrl+E`（説明して）で教材の説明を「紙の証明では → 前の状態 → Lean の書き方 → 何が変わったか → なぜ正当か」の段にして見せる。
-- AI が指した行番号・部分は、実在する範囲・文字列かを検査してから使う（無ければ行を指さない段にする）。
-- 「これが最後の一手です」などの案内は会話に残さず、画面の下に 3 秒だけ出す。
-
-### 自分で書く（練習）
-
-`Ctrl+W`（または「自分で書く」と入力）で、ステージが練習の画面になる。
-いま開いている定理の主張（名前は `example` に替える）の下に、自分で証明を書く。
-
-- 打つのをやめて 0.6 秒で、常駐の Lean が検査する（`Ctrl+S` ですぐ検査）。エラーの行に ✗、判定（✓ 受理 / △ ゴールが残る / ✗ エラー）を出す。
-- カーソルの行の時点の状態（仮定と ⊢ のゴール。Lean の出力）を下に出す。教材のどの手の前と同じ状態かも、固定の照合で示す。
-- よくあるエラーは、固定の日本語の説明（AI ではない）を Lean の原文と並べて出す。
-- `Ctrl+T`（または「書いたのを見て」）で、書いたコード・Lean の判定とメッセージ・カーソルの行の状態をチューターに渡して見てもらう（mode: review）。
-  AI は、何をしているかの説明・Lean のメッセージを根拠にした誤りの指摘・直す方向のヒント一つを返し、完成したコードは出さない。
-  固定ヒントのチューターでは、Lean の判定と教材の照合だけから講評を作る。書いている間に入力欄から質問すると、書いたものも一緒に渡す。
-- 記号は VS Code の Lean と同じく `\in`→∈、`\and`→∧、`\or`→∨、`\not`→¬、`\to`→→、`\iff`→↔、`\sub`→⊆、`\cup`→∪、`\cap`→∩、`\^c`→ᶜ、`\<` `\>`→⟨ ⟩、`\.`→·、`\R`→ℝ。
-- `Esc` で質問欄へ（書いた内容は残る。もう一度 `Ctrl+W` で戻る）。入力欄が空のときの `Esc` で書くのをやめる。教材ごとに下書きを覚えている（保存はしない。終了すると消える）。
-
-**常駐の Lean**：起動と同時に `lean/Extract.lean` の `--server` を裏で動かし、Mathlib を一度だけ読み込む。以後の検査は 0.01〜2.5 秒。
-読み込みは、空きメモリが十分なら数十秒、メモリが逼迫してスワップが多いと数分かかる（この Mac では約 3 分だった。スワップ 13 GB 中 11.9 GB 使用中）。
-準備中も書き始められ、準備ができたらすぐ検査する。`Ctrl+L` で起動し直す。AI の例の検証も、準備ができていれば常駐の Lean を使う。
-学習者のコードはファイルに書かず、標準入力で Lean に渡す。import は `import Mathlib` だけを受け付ける。
-
-### 数式の画像（terminal-math）
-
-`tmath` があり、端末が Kitty グラフィックスの Unicode プレースホルダを描ける（Ghostty・kitty・herdr・WezTerm）とき、
-定理・TeX 断片・説明文の `$…$`・チューターの返答の数式を、`tmath mod-render` で組版した画像で出す。
-起動時に全教材の数式をまとめて組版して端末に送り（仮想配置 `U=1`、画像 ID は 1〜255）、画面にはプレースホルダの文字を書くので、
-ink の再描画や折り返しにそのまま乗る。tmux の中では passthrough で包む（`allow-passthrough on` が要る）。
-画像にできないとき（`tmath` が無い、端末が分からない、組版に失敗した、幅に収まらない）は、今までどおり Unicode の文字で出す。
-`t` で TeX の原表記にすると画像は出さない。起動時のチューター欄に、どちらで出しているかを書く。
-
-数式の選択（左）と Lean の範囲（右）と図の領域は、どれも「いまの一手」一つを共有している。
-Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲と前後の状態が、同時に変わる。
-チューターの返答は画面を動かさない（別の手についての返答には「（dm.unfold について）」と付く）。
-
-## Gemini の声で読み上げる
-
-数学アプリ（obsidian の教材の読み上げ）と同じ Gemini TTS（`gemini-3.8-flash-tts`、声 Charon、「落ち着いて、はっきりと」の話し方）で読み上げられる。
-`Ctrl+O` で ON にすると、解説の段・チューターの返答を読む。解説では次の段を先に作っておくので、2 段目からの待ちは短い（1 段目は 4 秒ほど）。
-
-```sh
-cp .env.example .env.op      # 中身は 1Password の参照（op://…）だけ。.env.op は .gitignore 済み
-# .env.op の GEMINI_API_KEY= に、自分の 1Password の項目の参照を書く
-npm run start:gemini         # = tsx src/tui/main.tsx --secrets .env.op（起動時に op read で読む）
-```
-
-- **鍵は公開リポジトリに入れない**：API キーは起動時に `op read` で 1Password から読み、プロセスのメモリにだけ置く。環境変数には入れない（claude・codex・lake などの子プロセスに渡さない）。ファイル・引数・ログには書かない。
-  `op run` で包まないのは、op run が出力をパイプで受けるため TUI から端末が見えなくなり、画面が崩れるから。Gemini にはヘッダー（`x-goog-api-key`）で渡し、URL に載せない。エラーの文に鍵が混じっても伏せて表示する。
-- `op://` の参照（Vault・項目の名前）も公開しないため、`.env.op` は手元だけに置く。リポジトリには形だけの `.env.example` を置く。
-- **コミット・push の前の検査**：`.githooks/` の pre-commit と pre-push で gitleaks を動かし、秘密が見つかれば止める。`npm install`（prepare）か `git config core.hooksPath .githooks` で有効になる。全体の検査は `npm run secrets:scan`。
-- **送るもの**：読み上げる文だけ（Google の Gemini API へ）。画面のチューター欄に送り先を出す。音声は一時ファイルで再生してすぐ消す。
-- 鍵が無いとき・`LPL_TTS=say` のときは macOS の say で読む（手元で処理）。声やモデルは `LPL_GEMINI_VOICE`・`LPL_GEMINI_TTS_MODEL`・`LPL_GEMINI_STYLE` で変えられる。
-
-## 声と AI の設定
-
-| 環境変数 | 意味 | 既定 |
+| You need | For | How to install |
 | --- | --- | --- |
-| `LPL_TUTOR` | `claude` / `codex` / `fixed`（固定ヒント） | claude があれば claude、なければ codex、なければ fixed |
-| `LPL_CLAUDE_MODEL` | `claude -p --model` に渡す | claude の設定どおり |
-| `LPL_CODEX_MODEL` | `codex exec -m` に渡す | codex の設定どおり |
-| `LPL_CLAUDE_BIN` / `LPL_CODEX_BIN` | CLI の場所 | `claude` / `codex` |
-| `LPL_TUTOR_TIMEOUT_MS` | 返答の待ち時間 | 180000 |
-| `LPL_VOICE` | `whisper` にすると端末内音声認識を使わない | 端末内音声認識 |
-| `LPL_MIC_NAME` | 端末内音声認識で使うマイクの名前の一部（例 `EMEET`。一覧は `native/bin/lpl-listen --list-devices`） | システムの既定の入力 |
-| `LPL_VOICE_LOCALE` | 端末内音声認識の言語 | `ja-JP` |
-| `LPL_MIC` | 録音デバイス（whisper のとき。ffmpeg avfoundation） | `:default` |
-| `LPL_WHISPER_MODEL` | 文字起こしのモデル | `small` |
-| `LPL_SAY_VOICE` | 読み上げの声（macOS の say） | `Kyoko` |
-| `LPL_LEAN_SERVER` | `0` で常駐の Lean を起動しない（練習の検査が使えなくなる） | 起動する |
-| `LPL_LEAN_TIMEOUT_MS` | 常駐の Lean の 1 件の検査の上限（超えたら起動し直す） | 90000 |
-| `LPL_MATH_IMAGES` | `1` で端末の判定を飛ばして数式を画像に、`0` で文字に | 対応する端末なら画像 |
-| `LPL_TMATH_BIN` | tmath の場所 | `tmath` |
-| `LPL_MATH_FG` | 数式の画像の色（`#rrggbb`） | `#f0b4ff` |
+| Node.js 20 or later | the app | <https://nodejs.org/> or `brew install node` |
+| git | getting the code | `xcode-select --install` (macOS) |
+| [elan](https://github.com/leanprover/elan) (Lean toolchain manager) | practice checks, lesson verification, verifying the AI's examples | `curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf \| sh` |
+| [terminal-math](https://github.com/sodeyama/terminal-math) (`tmath`), optional | typesetting formulas as images | see "Install terminal-math" below |
+| `claude` (Claude Code) or `codex` (Codex CLI), optional | the AI tutor and lesson generation | install each with its vendor's instructions and sign in yourself (see "The AI tutor and the vendors' terms") |
+| Xcode command line tools (`swiftc`), optional | on-device speech recognition (macOS) | `xcode-select --install` |
 
-- **外部に送るもの**：claude / codex を選んでいるときだけ、質問・選択中の一手の Lean コードと前後の状態・教材の説明・直前のやり取り 2 件を、それぞれの CLI 経由で Anthropic / OpenAI に送る。画面のチューター欄に送り先を常に出す。固定ヒントは何も送らない。
-- **音声**：第一候補は macOS の端末内音声認識（Speech の SpeechAnalyzer）。`native/listen/listen.swift` を初回起動時に `swiftc` でビルドする（`npm run build:native` でも可）。話している途中の文字が 0.1〜0.5 秒で出る。教材の言葉を手がかりとして渡し、認識しやすい誤り（和集号→和集合、補修号→補集合 など）は `src/core/speech.ts` で直す。初回はターミナルにマイクの許可が求められる。
-  補助コマンドが無いときは、録音 ffmpeg と手元の whisper（止めてからまとめて文字にする。1 回 7 秒ほど）。どちらも音声は外部に送らず、ファイルにも残さない（whisper のときの一時ファイルはすぐ消す）。
-- **保存しない**：会話・音声・AI の Lean の例は保存しない（claude は `--no-session-persistence`、codex は `--ephemeral`）。
-- **AI の呼び方**：`claude -p --json-schema … --tools "" --system-prompt …` と `codex exec --sandbox read-only --output-schema …`。どちらも空の一時フォルダで動かし、ツールは使わせない。返答は JSON スキーマで受け、出典の stepId と画面操作の提案を検査してから使う。
-- **AI がなくても**：固定ヒント（教材に人が書いたもの。「AI ではない」と表示）と、教材・画面の同期はすべて動く。AI の呼び出しが失敗したら理由を出し、固定ヒントで続ける。
-- **AI の Lean の例**：返答に Lean のコードがあれば、危ない命令（`#eval`・`IO`・`set_option`・`sorry`・独自の `axiom`、Mathlib 以外の `import` など）を拒否してから手元の Lean で処理する。受理されれば `o` で一手ずつ開ける。そのときゴールと仮定は Lean の出力で、数式と説明は「AI の説明・未検証」と表示する。AI の返答だけで「証明済み」とは扱わない。
+### 1. Install the app
 
-## 実際に実行した検査（2026-12-01）
+```sh
+git clone https://github.com/sodeyama/lean-proof-lens.git
+cd lean-proof-lens
+npm install
+npm link                     # installs the plens command into npm's global bin (on your PATH)
+plens --help
+```
 
-| コマンド | 結果 |
+If you do not want to use `npm link`, run `npm start` inside the repository. To open a specific lesson, use `npm start -- de-morgan`.
+
+The repository includes `content/generated/*.proof.json`, the proof data extracted from the Lean build. You can therefore start the app and read lessons without setting up Lean (step 2).
+
+### 2. Set up Lean and Mathlib (for practice and verification)
+
+```sh
+cd lean
+lake exe cache get           # download prebuilt Mathlib files (several GB, first time only)
+lake build                   # build the lessons' Lean files
+cd ..
+```
+
+The Lean version is pinned in `lean/lean-toolchain` (Lean 4.30.0), and the Mathlib version in `lean/lake-manifest.json` (Mathlib v4.30.0). elan installs the matching Lean version automatically.
+
+### 3. Install terminal-math (optional, for typeset formulas)
+
+`tmath` is a CLI by the same author that typesets Markdown and LaTeX as images. It is written in Rust and uses no TeX, no browser, and no network.
+
+With it installed, `plens` shows typeset images for these formulas:
+
+- the theorems
+- the paper proofs
+- the tutor's replies
+
+Without it, formulas are shown as Unicode text.
+
+1. Install a Rust toolchain from <https://rustup.rs>. The installer builds `tmath` from source.
+2. Install `tmath`. The binary goes under `~/.local/share/tmath`, and a launcher script goes into `~/.local/bin`. The installer does not edit your shell rc files or `PATH`.
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/sodeyama/terminal-math/main/scripts/install.sh | bash
+   # to read the script before running it:
+   #   git clone https://github.com/sodeyama/terminal-math.git && bash terminal-math/scripts/install.sh
+   ```
+
+3. Check the install. If `~/.local/bin` is not on your `PATH`, add it with the command the installer prints.
+
+   ```sh
+   tmath --version              # 0.4.0 or later (plens uses tmath mod-render)
+   tmath diagnose               # checks the terminal, the launcher, and the tmux graphics path
+   ```
+
+4. Use a terminal that can draw Kitty graphics Unicode placeholders: Ghostty, kitty, WezTerm, or herdr. It has been tested on Ghostty and herdr.
+   Inside tmux, run `tmux set-option -g allow-passthrough on`, and put the same setting in `~/.tmux.conf`.
+5. To update, run the same install command again. If `tmath` is installed somewhere else, point `LPL_TMATH_BIN` at it.
+
+When it works, the tutor panel says at startup that formulas are typeset images by tmath. If images look wrong, `LPL_MATH_IMAGES=0` switches back to text.
+
+### 4. Start
+
+```sh
+plens                        # start at the lesson library
+plens de-morgan              # open a lesson by ID (or number) directly
+plens --lang en              # English lessons
+plens --gemini               # read aloud with a Gemini voice (see "Read aloud with Gemini")
+```
+
+Press `?` for the list of keys. Quit with `Ctrl+C`.
+
+### The AI tutor and the vendors' terms
+
+The AI tutor runs your own copy of `claude` (Anthropic's Claude Code) or `codex` (OpenAI's Codex CLI) as a child process. You install it on your own machine and sign in to it yourself.
+
+- **How it calls them.** The app uses `claude -p` and `codex exec`. Both are non-interactive modes that each vendor documents.
+- **Your credentials.** The app does not show any vendor's sign-in screen. It never reads, stores, or relays your tokens or API keys.
+- **The CLIs themselves.** The app does not modify the CLIs and does not bundle them.
+- **Billing.** Usage counts against your own plan: your subscription's usage limits, or your API billing.
+- **Without AI.** The app also works with fixed hints only (`LPL_TUTOR=fixed`).
+
+What we checked in each vendor's terms (as of 2026-12-01). Terms change, so check each vendor's current documents before you rely on this.
+
+**Anthropic (Claude Code)**
+
+- An end user signing in to the unmodified Claude Code binary with their own subscription is not restricted. [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) says: "Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription".
+- `claude -p` is documented as a CLI for scripts ([Run Claude Code programmatically](https://code.claude.com/docs/en/headless)).
+- Third-party developers may not offer Claude.ai login in their own products. They also may not route requests through subscription credentials on behalf of their users. Developers building products are asked to use API keys (same page).
+- The usage limits of the Pro, Max, and Ultra plans assume "ordinary, individual usage" (same page).
+- This app stays on the permitted side: it provides no login and relays no credentials, and it only runs your own CLI on your own machine.
+- If you plan a use where the subscription question is unclear, such as letting other people use it or running it heavily all the time, run `claude` with `ANTHROPIC_API_KEY` (an API key from the Claude Console).
+
+**OpenAI (Codex CLI)**
+
+- `codex exec` reuses the CLI's saved sign-in.
+- For automation, API keys are the recommended default ([Non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode): "API keys are the right default for automation").
+- [Sign in with ChatGPT](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) says: "ChatGPT plan usage is available to open-source projects, personal projects that run locally, and selected private apps."
+- Paid apps and remotely hosted apps need to apply first (same page).
+- The Codex CLI itself is licensed under Apache-2.0.
+
+**For everyone**
+
+- Do not share accounts.
+- What the app sends to the tutor is processed under each vendor's terms and usage policy. This is the question, the selected step's Lean code and proof states, the lesson text, and the last two exchanges.
+- This is an unofficial tool and is not affiliated with Anthropic or OpenAI. "Claude Code" and "Codex" are those companies' product names, and the tool's name does not use them.
+- If a future web version let other people use the AI (a hosted service), the conditions would change. Anthropic would require an API key, and OpenAI would require an application.
+
+## Screens and keys
+
+The app starts at the **lesson library**, which shows the courses, your progress, and a "next up" suggestion. `Enter` opens a lesson in the **learning screen**:
+
+- **Stage** (left two thirds): the Lean proof and the paper proof side by side, then the before/after proof state, the Lean words used, how to read the step, and the definitions that appear in it.
+- **Tutor** (right third): always visible, with the conversation, check questions, and the input box.
+
+Below 100 columns, the tutor moves under the stage. You can always type in the input box; there is no separate browsing mode.
+
+| Action | Keys / input |
 | --- | --- |
-| `npm run lean:check` | `lake build` 成功。4 教材とも再抽出の結果が `content/generated` と完全に一致。sorry・admit・独自 axiom・未完のゴールの陰性対照 4 本を、実際に Lean にかけてすべて弾いた |
-| `npm test`（vitest 68 件） | すべて通過。下の受入条件をそれぞれ検査している |
-| `npm run typecheck` | エラーなし |
-| `npx tsx scripts/ask.ts claude de-morgan dm.unfold "…"` | 約 28 秒で返答。返答の Lean の例（2 つの example）を手元の Lean が受理し、前後のゴールを抽出できた |
-| `npx tsx scripts/ask.ts codex intro-inter-subset in.exact "答えは言わずヒントだけ"` | 約 13 秒で、答えを言わずヒントだけの返答 |
-| pty 上で `npm start`（fixed） | 起動・閲覧モード・次の一手・終了を確認 |
-| pty 上で `npm start`（claude） | 質問 → AI の返答 → AI の Lean の例を Lean が受理、まで確認 |
-| ffmpeg の `:default` で 1 秒録音、`say` で作った音声を whisper small で文字起こし | 「次の一手。」と認識（手がかりの文を渡さないと「次の言って」になったので、手がかりの文と言い換えを入れた） |
+| Ask | Voice (`Ctrl+R`) or type and press `Enter`. "Next step", "go back one", and "highlight the diagram" are treated as commands; anything else is a question |
+| Talk | Hold `Ctrl+R` while you speak and release it. A gap in key repeat counts as release. A single press stops automatically after silence. The words appear in the input box as you speak. Commands run at once; questions wait for you to press `Enter`, because they are sent to an external AI |
+| Next / previous | `→` / `←` when the input box is empty. These move by explanation stage during an explanation and by step otherwise. `Ctrl+N` / `Ctrl+P` also move by step |
+| Pick a Lean line | `↑` `↓` when the input box is empty. This moves to the step on that line |
+| Explain this step | `Ctrl+E`. The stage explains in stages and ends with a check question |
+| Write it yourself | `Ctrl+W` turns the stage into a practice editor. `Ctrl+T` asks the tutor to review what you wrote |
+| Answer a check question | While a check question is shown, your next message counts as the answer. The tutor does not grade it; it points out gaps. `Esc` skips the question |
+| Make a lesson | Say or type "make a lesson on …" (see "Making lessons from chat") |
+| Lesson library | `Tab`. Choose with `↑` `↓`, and press `Enter` to continue where you left off |
+| Read aloud | `Ctrl+O` turns reading on or off. Turning it off also stops speech in progress. You can also say or type "読み上げを止めて" / "読み上げオン", or `/speak on` / `/speak off`. While it is on, the app reads each step as you move, each explanation stage, and each reply |
+| Deep dive | `Ctrl+K` lists the definitions, theorem names, and tactics in the current step. Choosing one shows the paper definition, its statement in Lean (from `#check` on the resident Lean), and a short meaning. If a lesson proves that theorem step by step, `Enter` jumps to it |
+| Mouse | Click a row of the Lean or paper proof to go to that step. Click rows in the deep dive and the library to select them, and click again to open. The wheel moves between steps. While the mouse is on, hold Option (Shift in some terminals) and drag to select text. `LPL_MOUSE=0` turns the mouse off |
+| Close | `Esc` closes things in this order: clear input, close the explanation, skip the check question, stop writing |
+| Other | `?` (with an empty input box) shows the key list. `Ctrl+G` follows a suggested move. `/tutor claude`, `/go 3`, `/diagram outside`. `Ctrl+C` quits |
 
-受入条件とテストの対応：
+### Definitions
 
-- 同じ教材が固定した Lean / Mathlib でビルドでき、sorry / admit / 独自 axiom がなく、未完のゴールを検証済み扱いしない → `lean:check`、`test/proofData.test.ts`
-- 数式 → Lean の範囲、Lean の行 → 数式と図、前へ／次へ → 前後の状態が一致し、表示している状態がビルドから作ったデータと一致する → `test/lesson.test.ts`、`test/proofData.test.ts`（ソースのハッシュ一致）、`test/app.test.tsx`
-- 「この一手を説明して」が現在の stepId を使い、古い返答で画面が動かない。「一つ戻って」で三つの表示がそろって戻る → `test/state.test.ts`、`test/app.test.tsx`
-- 音声認識の失敗・許可拒否、モデルの障害でも手入力と固定教材で続けられ、未設定の機能を動くように見せない → `test/app.test.tsx`
-- 音声・テキストの操作は allowlist に限り、存在しない stepId は拒否、曖昧なら聞き返す → `test/commands.test.ts`
+In the library, each lesson is followed by 📖 rows for the definitions it uses. For example, "Intersection of two open sets" is followed by topological space and open set.
 
-マイクの許可を実際に拒否した状態での確認と、ネットワークを切った状態での実機確認はしていない（どちらもテストの模擬で確認）。
+- Selecting a 📖 row shows the paper definition on the right.
+- `Enter`, or a second click, opens the definition page. It has the paper definition, a plain explanation, examples and non-examples, the Lean names, and the lessons that use it.
+- The learning screen also shows the definitions that appear in the current step.
 
-## 教材
+The definitions in `src/core/definitions.ts` are standard mathematics, written from scratch.
 
-| コース | ID | 内容 | Lean |
+### Making lessons from chat
+
+Ask for a lesson, for example "make a lesson on: the sum of two even numbers is even".
+
+1. The tutor (claude or codex) drafts a lesson: the theorem, the Lean proof, an explanation of each step, and check questions.
+2. The resident Lean checks the draft.
+3. If Lean rejects it, the Lean errors go back to the tutor for a new draft, up to 3 times.
+
+Only drafts that Lean accepts are added to the library under "lessons made from chat". They are saved locally in `~/.local/share/lean-proof-lens/generated/` (`LPL_DATA_DIR` changes the location) and loaded again next time. They never go into the public repository.
+
+Goals and hypotheses come from Lean's output. Explanations and formulas are labelled "AI explanation, unverified".
+
+### Learning record
+
+Only three things are saved, in `~/.local/share/lean-proof-lens/progress.json`:
+
+- the steps you have read
+- how many check questions you answered
+- the last step you opened
+
+They are used for the progress bars and for "continue where you left off".
+
+### Guided explanations on the stage
+
+The tutor does not put long explanations in the right column. It splits them into a 2–6 stage "guided explanation" shown on the stage:
+
+- Each stage highlights the Lean lines to look at, sometimes only part of a line, and shows the explanation and typeset formulas right below them.
+- Some stages show the before/after proof state, which is Lean's output.
+- The right column shows only a summary and the list of stages.
+
+Keys and behavior:
+
+- `→` / `Enter` moves to the next stage, `←` to the previous one, and `Esc` closes the explanation.
+- With read-aloud on, each stage is read, and the app moves on when the reading ends.
+- Fixed hints (not AI) work too. `Ctrl+E` turns a lesson's own explanation into stages: the paper proof → the state before → how Lean writes it → what changed → why it is valid.
+- Line numbers and text that the AI points at are checked against the real code before they are used. If they do not exist, that stage points at no line.
+
+### Writing it yourself (practice)
+
+`Ctrl+W`, or typing "自分で書く", turns the stage into a practice editor. You write your own proof under the statement of the current theorem, renamed to `example`.
+
+- When you stop typing for 0.6 seconds, the resident Lean checks your proof. `Ctrl+S` checks at once. Error lines get ✗, and you see a verdict: ✓ accepted / △ goals remain / ✗ error.
+- The proof state at the cursor line (hypotheses and the ⊢ goal, from Lean) is shown below. A fixed comparison tells you which lesson step has the same state.
+- Common errors get a fixed explanation (not AI), shown next to Lean's original message.
+- `Ctrl+T` sends your code, Lean's verdict and messages, and the state at the cursor to the tutor for review (mode: review).
+  - The AI explains what your code does, points out mistakes based on Lean's messages, and gives one hint about the direction of a fix. It never gives finished code.
+  - The fixed-hint tutor builds its review from Lean's verdict and the lesson comparison only.
+- Symbols work as in VS Code's Lean mode: `\in`→∈, `\and`→∧, `\or`→∨, `\not`→¬, `\to`→→, `\iff`→↔, `\sub`→⊆, `\cup`→∪, `\cap`→∩, `\^c`→ᶜ, `\<` `\>`→⟨ ⟩, `\.`→·, `\R`→ℝ.
+- `Esc` returns to the question box and keeps your text; `Ctrl+W` goes back to it. `Esc` with an empty input box stops writing.
+- Drafts are kept per lesson until you quit. They are not saved to disk.
+
+**Resident Lean.** At startup, `lean/Extract.lean --server` starts in the background and loads Mathlib once.
+
+- After that, each check takes 0.01–2.5 seconds.
+- Loading takes tens of seconds with enough free memory, and several minutes when memory is tight and swapping.
+- You can start writing while it loads; checking starts as soon as Lean is ready. `Ctrl+L` restarts it.
+- Your code is passed to Lean on standard input and never written to a file. Only `import Mathlib` is accepted.
+
+### Typeset formulas (terminal-math)
+
+This needs `tmath` and a terminal that draws Kitty graphics Unicode placeholders (Ghostty, kitty, herdr, WezTerm). With both, `tmath mod-render` typesets these formulas as images:
+
+- the theorems
+- the TeX fragments
+- `$…$` in explanations
+- the tutor's replies
+
+At startup, all lesson formulas are typeset in one batch and sent to the terminal as virtual placements. The screen itself only contains placeholder characters, so ink's redraws and line wrapping keep working. Inside tmux the images are wrapped for passthrough, which needs `allow-passthrough on`.
+
+When an image cannot be made, the formula is shown as Unicode text. This happens when `tmath` is missing, the terminal is unknown, typesetting fails, or the image does not fit. `t` switches to raw TeX.
+
+## Read aloud with Gemini
+
+The app can read aloud with Gemini TTS (`gemini-3.8-flash-tts`, voice Charon). `Ctrl+O` turns reading on and off.
+
+```sh
+cp .env.example .env.op      # contains only 1Password references (op://…); .env.op is git-ignored
+# set GEMINI_API_KEY= in .env.op to the reference of your own 1Password item
+plens --gemini               # = --secrets <repo>/.env.op (read with op read at startup)
+```
+
+How the key is handled:
+
+- **Keys never go into the public repository.** The API key is read from 1Password with `op read` at startup and kept only in the process's memory.
+  - It is not put in the environment, so child processes such as claude, codex, and lake never get it.
+  - It is never written to files, command arguments, or logs.
+  - It is sent to Gemini in a header (`x-goog-api-key`), never in a URL.
+  - If an error message contains the key, it is masked.
+- **Why not `op run`.** `op run` captures output through a pipe. The TUI then cannot see the terminal, and the screen breaks.
+- **References stay local too.** `op://` references name your vault and item, so `.env.op` stays on your machine. The repository has only the template `.env.example`.
+- **Checks before commit and push.** gitleaks runs in the `.githooks/` pre-commit and pre-push hooks and blocks any secret it finds. `npm install` (prepare) or `git config core.hooksPath .githooks` enables the hooks. `npm run secrets:scan` scans everything.
+
+What is sent, and the alternatives:
+
+- **What is sent.** Only the text being read, to Google's Gemini API. The tutor panel shows where it goes. Audio is played from a temporary file, which is deleted right away.
+- **Without a key.** Without a key, or with `LPL_TTS=say`, the app reads with macOS `say` on your machine.
+- **Changing the voice.** `LPL_GEMINI_VOICE`, `LPL_GEMINI_TTS_MODEL`, and `LPL_GEMINI_STYLE` change the voice, model, and speaking style.
+
+## Settings for voice and AI
+
+| Environment variable | Meaning | Default |
+| --- | --- | --- |
+| `LPL_LANG` | `en` reads the English lessons (`lesson.en.json`); the tutor answers in the learner's language | `ja` |
+| `LPL_TUTOR` | `claude` / `codex` / `fixed` (fixed hints) | claude if present, else codex, else fixed |
+| `LPL_CLAUDE_MODEL` | passed to `claude -p --model` | claude's own setting |
+| `LPL_CODEX_MODEL` | passed to `codex exec -m` | codex's own setting |
+| `LPL_CLAUDE_BIN` / `LPL_CODEX_BIN` | where the CLIs are | `claude` / `codex` |
+| `LPL_TUTOR_TIMEOUT_MS` | how long to wait for a reply | 180000 |
+| `LPL_VOICE` | `whisper` turns off on-device speech recognition | on-device recognition |
+| `LPL_MIC_NAME` | part of the microphone name for on-device recognition (for example `EMEET`; list with `native/bin/lpl-listen --list-devices`) | system default input |
+| `LPL_VOICE_LOCALE` | language for on-device recognition | `ja-JP` |
+| `LPL_MIC` | recording device for whisper (ffmpeg avfoundation) | `:default` |
+| `LPL_WHISPER_MODEL` | transcription model | `small` |
+| `LPL_SAY_VOICE` | macOS `say` voice | `Kyoko` |
+| `LPL_LEAN_SERVER` | `0` does not start the resident Lean (practice checks stop working) | on |
+| `LPL_LEAN_TIMEOUT_MS` | time limit for one resident-Lean check (Lean restarts past it) | 90000 |
+| `LPL_MATH_IMAGES` | `1` forces formula images, `0` forces text | images on supported terminals |
+| `LPL_TMATH_BIN` | where `tmath` is | `tmath` |
+| `LPL_MATH_FG` | color of formula images (`#rrggbb`) | `#f0b4ff` |
+| `LPL_MOUSE` | `0` turns off mouse reporting | on |
+| `LPL_DATA_DIR` | where chats, generated lessons, and progress are saved | `~/.local/share/lean-proof-lens` |
+
+### What is sent
+
+Data is sent only while claude or codex is the selected tutor. It goes through the CLI to Anthropic or OpenAI, and the tutor panel always shows where it goes:
+
+- the question
+- the selected step's Lean code and proof states
+- the lesson text
+- the last two exchanges
+
+Fixed hints send nothing.
+
+### Voice
+
+The first choice is macOS on-device speech recognition (Speech's SpeechAnalyzer).
+
+- `native/listen/listen.swift` is built with `swiftc` on first start (or with `npm run build:native`).
+- Partial text appears within 0.1–0.5 seconds.
+- Lesson vocabulary is passed as hints, and common recognition errors are fixed in `src/core/speech.ts`.
+- The first time, macOS asks for microphone permission for the terminal.
+
+Without the helper, the app records with ffmpeg and transcribes locally with whisper, after you stop speaking. Either way, audio is never sent anywhere or saved. The whisper temporary file is deleted right away.
+
+### Saved locally
+
+Chats and the Lean examples from them are saved in `~/.local/share/lean-proof-lens/chats/<start time>/` (`chat.jsonl` and `examples/<n>.lean`). Audio is not saved.
+
+Nothing is kept on the vendors' CLI side: claude runs with `--no-session-persistence`, and codex with `--ephemeral`.
+
+### How the AI is called
+
+The AI is called with `claude -p --json-schema … --tools "" --system-prompt …` or `codex exec --sandbox read-only --output-schema …`.
+
+- Both run in an empty temporary folder, with no tools.
+- Replies come back as schema-checked JSON.
+- The cited step IDs and any suggested screen moves are validated before use.
+
+### Without AI
+
+Fixed hints, written by a person for each lesson and labelled "not AI", work without any AI. Keeping the lesson and the screen in sync also works without AI. If an AI call fails, the app shows why and continues with fixed hints.
+
+### The AI's Lean examples
+
+When a reply contains Lean code, the app first rejects dangerous commands: `#eval`, `IO`, `set_option`, `sorry`, custom `axiom`s, and imports other than Mathlib. The rest is run with the local Lean.
+
+If Lean accepts the code, `o` opens it step by step. Goals and hypotheses come from Lean's output, while formulas and explanations are labelled "AI explanation, unverified". An AI reply alone is never treated as proved.
+
+## Lessons
+
+| Course | ID | Content | Lean |
 | --- | --- | --- | --- |
-| 1. 論理と集合 | `logic-imp` | 命題と証明：→ と intro・exact、三段論法 | `Imp.lean` |
-| | `logic-and-or` | かつ・または：obtain・constructor・rcases・left/right | `AndOr.lean` |
-| | `intro-inter-subset` | 入口：A ∩ B ⊆ A（intro・exact・`.1`・example） | `Intro.lean` |
-| | `de-morgan` | (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ を ext・所属の言い換え・両方向で。対の法則で排中律の使いどころ | `DeMorgan.lean` |
-| | `quantifiers` | ∀ と ∃：intro・h x・use・obtain | `Quant.lean` |
-| 2. 等式・数・帰納法 | `rewrite-calc` | rw・calc・ring | `Rewrite.lean` |
-| | `even-add` | 偶数＋偶数は偶数（Even を ∃ として読む） | `EvenAdd.lean` |
-| | `induction-sum` | 2·(0+1+…+n) = n(n+1) を帰納法で | `InductionSum.lean` |
-| 3. 関数・位相・統計 | `injective-comp` | 単射の合成は単射（apply で後ろ向きに） | `InjComp.lean` |
-| | `open-inter` | 開集合 2 つの共通部分。`hs.inter ht` と公理 `isOpen_inter`、3 つなら 2 回 | `Topology.lean` |
-| | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値と、隣のゾーンが交わらないこと | `SpeedZones.lean` |
+| 1. Logic and sets | `logic-imp` | Propositions and proofs: → with intro and exact, syllogism | `Imp.lean` |
+| | `logic-and-or` | And / or: obtain, constructor, rcases, left/right | `AndOr.lean` |
+| | `intro-inter-subset` | First steps: A ∩ B ⊆ A (intro, exact, `.1`, example) | `Intro.lean` |
+| | `de-morgan` | (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ via ext, rewriting membership, and both directions; the dual law shows where excluded middle is needed | `DeMorgan.lean` |
+| | `quantifiers` | ∀ and ∃: intro, h x, use, obtain | `Quant.lean` |
+| 2. Equations, numbers, induction | `rewrite-calc` | rw, calc, ring | `Rewrite.lean` |
+| | `even-add` | even + even is even (reading Even as ∃) | `EvenAdd.lean` |
+| | `induction-sum` | 2·(0+1+…+n) = n(n+1) by induction | `InductionSum.lean` |
+| 3. Functions, topology, statistics | `injective-comp` | A composition of injections is injective (working backwards with apply) | `InjComp.lean` |
+| | `open-inter` | The intersection of two open sets: `hs.inter ht` and the axiom `isOpen_inter`; twice for three sets | `Topology.lean` |
+| | `speed-zones` | A bar chart of synthetic speeds split into half-open zones: boundary values and disjoint neighbouring zones | `SpeedZones.lean` |
+| 4. Introduction to sets and topology | `subset-trans` | Transitivity of ⊆: take an element and carry it along | `SubsetTrans.lean` |
+| | `set-distrib` | Distributive law A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) (ext, case split with rintro, Or.inl/inr) | `Distrib.lean` |
+| | `preimage-ops` | Preimages preserve ∩ and complements (unfold with show, close with Iff.rfl) | `Preimage.lean` |
+| | `image-mono` | Images preserve ⊆ (open ∃ with obtain, give the witness with refine) | `ImageMono.lean` |
+| | `open-union` | A union of open sets is open: the axiom isOpen_sUnion applied to U ∪ V = ⋃{U, V}; arbitrary unions | `OpenUnion.lean` |
+| | `closed-sets` | Closed = complement is open; the complement of an open set is closed; two closed sets intersect in a closed set (De Morgan) | `ClosedSets.lean` |
+| | `continuous-comp` | A composition of continuous maps is continuous (take preimages of open sets twice) | `ContComp.lean` |
+| | `ball-open` | Open balls in a metric space are open (ε = r − d(y, x), triangle inequality with calc) | `BallOpen.lean` |
 
+Course 4 is a sample written from scratch with standard material. It does not follow the chapters or text of any particular book, and lessons will be added little by little.
 
-公理の検査の結果、`compl_union_eq` は `propext, Quot.sound` だけで `Classical.choice` を使わず、`compl_inter_eq` は `by_cases` のため `Classical.choice` を使う。画面の Lean 欄の下に、定理ごとの公理を出している。
+Every public lesson has a Japanese version (`lesson.json`) and an English version (`lesson.en.json`). `test/lessonLang.test.ts` checks two things:
 
-### git に入れない教材（content/private）
+- The English version has the same IDs, step IDs, TeX fragment IDs, and Lean declarations as the Japanese one.
+- No Japanese is left in the English text.
 
-著作権に配慮が要る教材（市販の本の章立てに沿ったカリキュラムなど）や個人の教材は、`.gitignore` 済みの場所に置く。
-アプリと抽出スクリプトは、公開の教材と同じ形で読み込む。リポジトリにコミットするのは枠組み（コード）だけ。
+The axiom check shows that `compl_union_eq` uses only `propext` and `Quot.sound`, not `Classical.choice`. `compl_inter_eq` uses `Classical.choice` because of `by_cases`. The axioms of each theorem are shown below the Lean panel.
 
-| 置き場所 | 中身 |
+### Lessons kept out of git (content/private)
+
+Some lessons have copyright concerns, such as a curriculum that follows a commercial book's chapters. Personal lessons are in the same position. Both go in places that are already listed in `.gitignore`. The app and the extraction scripts load them the same way as public lessons, and only the framework (code) is committed.
+
+| Location | Contents |
 | --- | --- |
-| `content/private/courses/*.json` | カリキュラム（章・節と、作成済み／予定の教材。`src/core/curriculum.ts` の形） |
-| `content/private/lessons/<id>/lesson.json` | 教材の説明 |
-| `content/private/generated/<id>.proof.json` | Lean から抽出した証明データ（`npm run lean:extract -- --server <id>` で作る） |
-| `lean/LeanProofLens/Private/*.lean` | 教材の Lean（`leanFile` は `LeanProofLens/Private/…`） |
+| `content/private/courses/*.json` | curricula: chapters, sections, and finished or planned lessons, in the shape defined in `src/core/curriculum.ts` |
+| `content/private/lessons/<id>/lesson.json` | lesson text |
+| `content/private/generated/<id>.proof.json` | proof data extracted from Lean (`npm run lean:extract -- --server <id>`) |
+| `lean/LeanProofLens/Private/*.lean` | the lessons' Lean (`leanFile` is `LeanProofLens/Private/…`) |
 
-カリキュラムの予定の節は、教材ページで選んで `Enter`、またはまとめて `npx tsx scripts/make-curriculum.ts` で教材にできる（保存先は手元の `~/.local/share/lean-proof-lens/generated`）。
+### Adding a lesson
 
-### 教材の追加方法
+1. Write the theorem in `lean/LeanProofLens/Lessons/<Name>.lean` and put `-- @step <stepId>` on the line before each step.
+   - A step runs from one marker to the next marker, or to the end of the declaration. A step may span several lines and tactics.
+   - A marker can share a line with a bullet: `· -- @step …`.
+   - Every tactic must belong to some marker.
+2. Add the import to `lean/LeanProofLens.lean` and run `npm run lean:build`.
+3. Write `content/lessons/<lesson id>/lesson.json` (the `LessonContent` type in `src/core/types.ts`), and `lesson.en.json` with the same skeleton for English.
+   - `course`, `learn`, `prerequisites`, and `minutes` appear in the library.
+   - `parts[].decl` is the theorem's full name, or `example@<line>` for an example.
+   - Each entry in `steps[]` has a step ID, TeX fragment IDs, diagram region IDs, what changed, why it is valid, the syntax, and fixed hints.
+   - Diagrams are `venn` (regions `outside` `a` `b` `ab`), `bars` (regions `zone<i>` and `edge:<value>`), or `none`.
+4. Create `content/generated/<lesson id>.proof.json` with one of these commands. Either exits with code 1 if verification fails.
+   - `npm run lean:extract -- --server <lesson id>…` runs them all with the resident Lean, loading Mathlib once.
+   - `npm run lean:extract -- <lesson id>` runs one lesson.
+5. Run `npm test`. Loading stops if a step ID is missing or extra between the lesson and the Lean file, or if a TeX fragment or diagram region does not exist.
 
-1. `lean/LeanProofLens/Lessons/<名前>.lean` に定理を書き、各手の前の行に `-- @step <stepId>` を付ける。印から次の印まで（または宣言の終わりまで）が一手。一手が複数行・複数タクティクでもよい。`· -- @step …` のように箇条の印と同じ行にも書ける。すべてのタクティクがどれかの印に入っている必要がある。
-2. `lean/LeanProofLens.lean` に import を足し、`npm run lean:build`。
-3. `content/lessons/<教材 ID>/lesson.json` を書く（`course`・`learn`・`prerequisites`・`minutes` は教材ページに出る）（`src/core/types.ts` の `LessonContent`）。`parts[].decl` は定理の完全名（example なら `example@<行>`）。各 `steps[]` に stepId・TeX 断片 ID・図の領域 ID・何が変わったか／なぜ正当か／文法・固定ヒントを書く。図は `venn`（領域 `outside` `a` `b` `ab`）か `bars`（領域 `zone<i>` と `edge:<値>`）か `none`。
-4. `npm run lean:extract -- --server <教材 ID>…`（常駐の Lean でまとめて。Mathlib の読み込みは 1 回）か `npm run lean:extract -- <教材 ID>` で `content/generated/<教材 ID>.proof.json` を作る。検証に失敗すると終了コード 1。
-5. `npm test`。教材と Lean の stepId の過不足、存在しない TeX 断片・図の領域があれば読み込みで止まる。
+The TeX, diagrams, and prose are written by people and are not formally verified. On screen, only the before/after proof states are marked as Lean's output.
 
-TeX と図と日本語は人が書いたもので、形式検証はされていない。画面でも「Lean の出力」は前後の状態だけと区別している。
-
-## 構成（Web 版を前提にした層）
+## Architecture (layers ready for a web version)
 
 ```
-lean/                 Lean 4.30.0 + Mathlib v4.30.0（lake-manifest で commit まで固定）
-  Extract.lean        InfoTree を走査し、タクティクの範囲・前後のゴール・メッセージ・公理を raw JSON に出す
-src/core/             表示にも実行環境にも依存しない（Node の API・ink・react を import しない。テストで検査）
-  types.ts            教材・証明データの型
-  proofData.ts        raw → ProofData の変換と検証。Lean 側との境界（抽出方式や版を替えるときはここだけ）
-  lesson.ts           教材と証明データを stepId で結合・検査、行 ↔ 手の対応
-  state.ts            画面全体で共有する選択状態と会話（純粋な reducer）
-  commands.ts         音声・テキスト → allowlist のコマンド／質問／聞き返し
-  tutor.ts            チューターへの依頼の組み立て、返答の検査、固定ヒント
-  generated.ts        AI の Lean の例の事前検査と、教材への変換
-  tex.ts diagram.ts   端末向けの TeX→Unicode、図のモデル（Web では KaTeX と SVG に置き換える）
-src/node/             Node 専用：lake の実行、教材の読み込み、claude/codex の CLI、録音と文字起こし
-src/tui/              ink（React）の TUI
-src/server/           Web 用 API（127.0.0.1 のみ。画面はまだ無い）
+lean/                 Lean 4.30.0 + Mathlib v4.30.0 (pinned to a commit in lake-manifest)
+  Extract.lean        walks the InfoTree and emits tactic ranges, goals before/after, messages, and axioms as raw JSON
+src/core/             no dependency on display or runtime (does not import Node APIs, ink, or react; tested)
+  types.ts            lesson and proof data types
+  proofData.ts        raw → ProofData conversion and validation; the boundary with Lean
+  lesson.ts           joins lessons and proof data by step ID; line ↔ step mapping
+  state.ts            shared selection state and conversation (pure reducer)
+  commands.ts         voice/text → allow-listed commands, questions, or clarifications
+  tutor.ts            building tutor requests, validating replies, fixed hints
+  generated.ts        pre-checks for the AI's Lean examples and conversion into lessons
+  tex.ts diagram.ts   TeX→Unicode for terminals and the diagram model (KaTeX and SVG on the web)
+src/node/             Node only: running lake, loading lessons, the claude/codex CLIs, recording and transcription
+src/tui/              the ink (React) TUI
+src/server/           web API (127.0.0.1 only; no web UI yet)
+bin/plens.mjs         the plens command
 ```
 
-Web 版にするときの方針：
+Plans for the web version:
 
-- ブラウザは `src/core` と `GET /api/lessons/:id` の教材データだけで、画面の同期・コマンド解釈・固定ヒントまで動かせる（Lean も AI も要らない）。
-- `POST /api/tutor` は教材 ID・stepId・質問だけを受け、依頼はサーバーが検証済みデータから組み立てる（ブラウザが送るゴールは信用しない）。API キーや CLI はサーバー側だけ。
-- AI の Lean の例の検証（`/api/verify`）は既定で無効。公開するなら、ネットワークを持たないコンテナなどの別サービスに分ける。いまの事前検査は禁止語の一覧で、サンドボックスの代わりにはならない。
-- 音声はブラウザの録音と、サーバー側の文字起こしに置き換える（`src/node/voice.ts` の役割）。
+- **The browser.** It can run screen sync, command parsing, and fixed hints with only `src/core` and the lesson data from `GET /api/lessons/:id`. It needs neither Lean nor an AI.
+- **The tutor API.** `POST /api/tutor` takes only a lesson ID, a step ID, and a question.
+  - The server builds the request from verified data and does not trust goals sent by the browser.
+  - API keys and CLIs stay on the server.
+- **Verifying the AI's Lean (`/api/verify`).** This is off by default.
+  - To expose it, run it as a separate service, such as a container without network access.
+  - The current pre-check is a deny list and is not a sandbox.
+- **Voice.** It would move to browser recording plus server-side transcription, which is the role `src/node/voice.ts` plays now.
 
-## 参考にした OSS と採否
+## Open source we looked at
 
-| 対象 | 扱い |
+| Project | Status |
 | --- | --- |
-| SubVerso（第一候補） | 未採用・未評価。まず Lean の `InfoTree` を直接読む自前の抽出器（`lean/Extract.lean`、約 110 行）で、範囲・前後の状態・公理が過不足なく取れたため。SubVerso に替える場合は `src/core/proofData.ts` の変換器を書き足し、UI は `ProofData` のまま |
-| Verso Blueprint | 「数式と Lean の対応を ID で結ぶ」考え方だけ参考。コードは使っていない |
-| ProofWidgets / lean4web | 使っていない（将来、図のウィジェットとライブエディタの候補） |
-| LeanTutor（論文）・Hydor | 「答えを言わずにヒント」「押して話す・文字起こしの確認」の考え方だけ参考 |
-| 使っている依存 | Mathlib（Apache-2.0）、ink・react・string-width（MIT） |
+| SubVerso (first candidate) | Not used and not evaluated. Our own extractor (`lean/Extract.lean`, about 110 lines) reads Lean's `InfoTree` directly and already gets ranges, states, and axioms. Switching would mean adding a converter in `src/core/proofData.ts`; the UI keeps `ProofData` |
+| Verso Blueprint | Only the idea of linking formulas and Lean by ID; no code used |
+| ProofWidgets / lean4web | Not used (candidates for diagram widgets and a live editor later) |
+| LeanTutor (paper), Hydor | Only the ideas of "hints without the answer" and "push to talk, confirm the transcript" |
+| Dependencies | Mathlib (Apache-2.0); ink, react, string-width, tsx (MIT) |
 
-## 未実装の範囲
+## Not implemented yet
 
-- 練習の画面は 1 つの定理の証明の中身だけを書く（定理の主張や補題を自分で書くことはできない）。マウス・範囲選択・元に戻す（undo）は無い
-- 練習の検査はタクティクの範囲と状態だけで、教材のような TeX・図との対応は付かない
-- 任意の Lean コードをサーバーで実行する Web 版、ライブエディタ（lean4web など）
-- Web の画面（KaTeX・SVG のベン図と棒グラフ）。API と core だけがある
-- マウスでの選択（TUI はキーボードのみ）
-- 常時録音・話し終わりの自動検出（意図的に作っていない。Ctrl+R で始めて止める）。音声入力は macOS のみ
-- 統計の題材の平均・検定（データ構造は `bars` の図と同じ形で足せる）。度数の集計は TypeScript で、Lean では検証していない
-- 位相の題材の図はベン図の流用（円は直観の例で、証明ではないと表示）
+- The on-screen interface text (menus, key hints, notices) is only in Japanese. Lessons are available in English.
+- The practice editor only edits the body of one theorem's proof. You cannot write statements or lemmas yourself, and there is no range selection or undo.
+- Practice checks give only tactic ranges and states. They are not linked to TeX or diagrams the way lessons are.
+- There is no web version that runs arbitrary Lean on a server, and no live editor (such as lean4web).
+- There is no web UI (KaTeX, SVG Venn diagrams, and bar charts). Only the API and core exist.
+- There is no always-on recording. Voice input works only on macOS.
+- The statistics material has no means or tests yet. Frequency counting is done in TypeScript and not verified in Lean.
+- The topology diagrams reuse Venn diagrams. The circles are only intuition and are labelled as not a proof.
