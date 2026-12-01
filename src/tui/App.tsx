@@ -112,7 +112,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     // 教材ページで最初に選ぶ行：指定の教材（カリキュラムにだけある教材なら、その行）
     const id = baseLessons[initialLesson]?.content.id ?? "";
     const { keys } = libraryItems(baseLessons, curricula);
-    return keys.find((k) => k === `lesson:${id}`) ?? keys.find((k) => k === `c:lesson:${id}`) ?? keys[0] ?? "";
+    // カリキュラム（一番上）にある教材は、そちらの行を選ぶ
+    return keys.find((k) => k === `c:lesson:${id}`) ?? keys.find((k) => k === `lesson:${id}`) ?? keys[0] ?? "";
   });
   const [progressTick, setProgressTick] = useState(0);
   const [making, setMaking] = useState<string | null>(null);

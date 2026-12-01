@@ -410,32 +410,44 @@ describe("教材ページと確認の質問", () => {
   });
 });
 
-describe("カリキュラム（本の章・節）", () => {
+describe("カリキュラム（章・節の木）", () => {
   it("章・節の木で並び、予定の節で Enter を押すと、その節の内容で教材を作る", async () => {
-    const { loadCurricula } = await import("../src/node/lessonMaker.ts");
-    const curricula = loadCurricula(`${process.cwd()}/content/courses`);
+    // 見本のカリキュラム（公開している教材だけで組む。市販の本の章立ては git に入れない）
+    const curricula = [
+      {
+        id: "sample",
+        title: "見本：論理から集合へ",
+        source: "テスト用",
+        chapters: [
+          {
+            n: 1,
+            title: "論理",
+            sections: [
+              { n: 1, title: "含意", lessons: ["logic-imp"], planned: [] },
+              { n: 2, title: "かつ・または", lessons: ["logic-and-or"], planned: [{ id: "plan-sample-xor", title: "排他的論理和", topic: "排他的論理和の教材を作って" }] },
+            ],
+          },
+        ],
+      },
+    ];
     const made: { topic: string; plan?: { planId: string; course: string } }[] = [];
     const makeLesson = async (topic: string, _p: unknown, _c: string, _o: unknown, plan?: { planId: string; course: string }) => {
       made.push({ topic, plan });
       return { ok: false as const, reason: "テスト", attempts: 1 };
     };
-    const i = lessons().findIndex((l) => l.content.id === "st-image-preimage");
+    const i = lessons().findIndex((l) => l.content.id === "logic-and-or");
     const r = render(<App lessons={lessons()} initialLesson={i} size={{ columns: 170, rows: 60 }} services={{ providers: [fixed()], makeLesson }} startInLibrary curricula={curricula} />);
     await tick();
     const f = r.lastFrame() ?? "";
-    expect(f).toContain("第1章 集合と写像");
-    expect(f).toContain("§4 写像に関する諸概念");
-    expect(f).toContain("全射の合成は全射（予定）");
-    // 像と逆像の往復 → 単射の合成 → 全射の合成（予定）
-    r.stdin.write("\x1b[B");
-    await tick();
-    r.stdin.write("\x1b[B");
+    expect(f).toContain("第1章 論理");
+    expect(f).toContain("§2 かつ・または");
+    expect(f).toContain("排他的論理和（予定）");
+    r.stdin.write("\x1b[B"); // かつ・または → 排他的論理和（予定）
     await tick();
     expect(r.lastFrame()).toContain("Enter でこの節の教材を作る");
     r.stdin.write("\r");
     await tick(100);
-    expect(made[0]?.plan?.planId).toBe("plan-1-4-surj-comp");
-    expect(made[0]?.topic).toContain("全射");
+    expect(made[0]).toEqual({ topic: "排他的論理和の教材を作って", plan: { planId: "plan-sample-xor", course: "見本：論理から集合へ" } });
     r.unmount();
   });
 });
