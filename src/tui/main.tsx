@@ -7,7 +7,8 @@
  *   LPL_MIC_NAME       端末内音声認識で使うマイクの名前の一部（例 EMEET。既定はシステムの既定の入力）
  *   LPL_MIC            録音デバイス（ffmpeg avfoundation の指定。既定 ":default"）
  *   LPL_WHISPER_MODEL  文字起こしのモデル（既定 small）
- *   GEMINI_API_KEY     あれば読み上げを Gemini TTS にする（1Password から op run で渡す：npm run start:gemini。ファイルに書かない）
+ *   GEMINI_API_KEY     あれば読み上げを Gemini TTS にする。npm run start:gemini（--secrets .env.op）なら 1Password から op read で読む。
+ *                      値はメモリにだけ置き、環境変数から消す（子プロセスに渡さない）
  *   LPL_TTS            say にすると Gemini があっても macOS の say で読む
  *   LPL_LEAN_SERVER    0 で常駐の Lean を起動しない（自分で書く練習の検査が使えなくなる）
  *   LPL_MATH_IMAGES    1 で数式を必ず tmath の画像に、0 で文字に（既定：対応端末なら画像）
@@ -22,6 +23,7 @@ import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
 import { createGeminiSpeaker } from "../node/geminiTts.ts";
+import { getSecret, loadOpRefs, takeFromEnv } from "../node/secrets.ts";
 import { detectVoice, ensureListenBinary, LiveListener, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
 import { App } from "./App.tsx";
 import { setMathImager } from "./math.ts";
@@ -62,11 +64,16 @@ const listenBuild = await ensureListenBinary();
 if (listenBuild.message) notes.push(listenBuild.message);
 const voiceSupport = detectVoice();
 
+// 秘密：--secrets <ファイル> があれば op read で読む。環境変数にあればメモリへ移して環境変数から消す
+takeFromEnv(["GEMINI_API_KEY"]);
+const secretsArg = process.argv.indexOf("--secrets");
+if (secretsArg >= 0) notes.push(...loadOpRefs(process.argv[secretsArg + 1] ?? ".env.op", ["GEMINI_API_KEY"]));
+
 // 読み上げ：GEMINI_API_KEY があれば Gemini TTS（数学アプリと同じモデル・声）、なければ macOS の say
 const speakListeners = new Set<(msg: string) => void>();
 const gemini =
-  process.env.GEMINI_API_KEY && process.env.LPL_TTS !== "say"
-    ? createGeminiSpeaker({ apiKey: () => process.env.GEMINI_API_KEY, onError: (m) => speakListeners.forEach((fn) => fn(m)) })
+  getSecret("GEMINI_API_KEY") && process.env.LPL_TTS !== "say"
+    ? createGeminiSpeaker({ apiKey: () => getSecret("GEMINI_API_KEY"), onError: (m) => speakListeners.forEach((fn) => fn(m)) })
     : null;
 
 // 常駐の Lean（自分で書く練習の検査と、AI の例の検証に使う）。Mathlib の読み込みに時間がかかるので裏で始める
@@ -75,7 +82,7 @@ void leanServer?.start();
 const ptt = new PushToTalk();
 const live = new LiveListener();
 
-const arg = process.argv[2];
+const arg = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--secrets");
 const byNumber = Number(arg);
 const initialLesson = arg
   ? Number.isInteger(byNumber) && byNumber >= 1 && byNumber <= lessons.length

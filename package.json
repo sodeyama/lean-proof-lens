@@ -16,7 +16,7 @@
     "build:native": "swiftc -O -parse-as-library native/listen/listen.swift -o native/bin/lpl-listen",
     "prepare": "git config core.hooksPath .githooks || true",
     "secrets:scan": "gitleaks git --redact --no-banner --config .gitleaks.toml . && gitleaks dir --redact --no-banner --config .gitleaks.toml src scripts test content native README.md",
-    "start:gemini": "op run --env-file=.env.op -- tsx src/tui/main.tsx"
+    "start:gemini": "tsx src/tui/main.tsx --secrets .env.op"
   },
   "engines": {
     "node": ">=20"
