@@ -6,6 +6,7 @@
 import { diffGoals, type GoalView } from "../core/goalDiff.ts";
 import { glossForCode, isMarkerOrCommentLine, tokenizeLean, type TokenKind } from "../core/leanGloss.ts";
 import { isAutoName, readHyp, readTarget } from "../core/leanReading.ts";
+import { definitionsIn } from "../core/definitions.ts";
 import type { ViewState } from "../core/state.ts";
 import type { Lesson } from "../core/types.ts";
 import stringWidth from "string-width";
@@ -226,19 +227,45 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   // 対訳：左に Lean、右にその手の紙の証明（省略しない文）。一手ごとに高さをそろえる
   lines.push(box(`対訳　Lean（${lesson.generated ? "AI の例" : lesson.content.leanFile.split("/").pop()}） ⇄ 紙の証明${lesson.generated ? "（AI の説明・未検証）" : ""}`, width));
   lines.push(...bilingualBlock(lesson, state, width, Math.max(10, Math.floor(height * 0.55))));
-  // いまの手で使ったタクティク・補題の意味と、この手の数式
+  // いまの手で使ったタクティク・補題の意味と、読み方・この手の数式（まとまりごとに空行を入れて読みやすく）
   const src0 = lesson.proof.source.split("\n");
   const code0 = src0.slice(step.proof.range.start.line - 1, step.proof.range.end.line).join("\n");
-  for (const g of glossForCode(code0)) {
-    lines.push(...wrapSegs([{ text: "  ", }, { text: g.term, color: g.kind === "tactic" ? "cyan" : "blue", bold: true }, { text: `  ${g.meaning}` }], width, "      "));
-  }
-  if (step.content.syntax) lines.push(...wrapSegs([{ text: "  読み方  ", color: C.hl, bold: true }, ...inline(step.content.syntax, width - 12)], width, "          "));
-  for (const t of step.tex) lines.push(...displayMath(t.tex, state, width));
   lines.push([]);
+  const glosses = glossForCode(code0);
+  if (glosses.length > 0) {
+    lines.push(plain("  この手で使っている Lean の言葉", { bold: true, color: C.accent }));
+    for (const g of glosses) {
+      lines.push(...wrapSegs([{ text: "    " }, { text: g.term, color: g.kind === "tactic" ? "cyan" : "blue", bold: true }, { text: "   " }, { text: g.meaning }], width, "        "));
+    }
+    lines.push([]);
+  }
+  if (step.content.syntax) {
+    lines.push(plain("  読み方", { bold: true, color: C.accent }));
+    lines.push(...wrapSegs([{ text: "    " }, ...inline(step.content.syntax, width - 6)], width, "    "));
+    lines.push([]);
+  }
+  if (step.tex.length > 0) {
+    for (const t of step.tex) lines.push(...displayMath(t.tex, state, width));
+    lines.push([]);
+  }
+  // この手に出てくる定義（紙の定義。辞書にあるものだけ）
+  const goalsText = [...step.proof.goalsBefore, ...step.proof.goalsAfter].map((g) => g.pp).join("\n");
+  const defs = definitionsIn(`${code0}\n${goalsText}`).slice(0, 3);
+  if (defs.length > 0) {
+    lines.push(plain("  この手に出てくる定義", { bold: true, color: C.accent }));
+    for (const d of defs) {
+      lines.push(...wrapSegs([{ text: "    " }, { text: d.title, bold: true }, { text: `   （Lean：${d.lean.filter((x) => /[A-Za-z]/.test(x)).join("・") || d.lean[0]}）`, dim: true }], width, "      "));
+      lines.push(...wrapSegs([{ text: "      " }, ...inline(d.paper, width - 8)], width, "      "));
+    }
+    lines.push(plain("    （ほかの名前や定理は Ctrl+K の深掘りで）", { dim: true }));
+    lines.push([]);
+  }
 
   // 前後の状態の差分
   lines.push([...box("この一手で、示すことがどう変わったか（Lean の出力）", Math.min(width, 56)), { text: `  ${diff.summary}`, color: C.hl, bold: true }]);
+  lines.push([]);
   lines.push(...wrapSegs([{ text: "  ⊢ の右が「いま示すこと（ゴール）」、その上に並ぶ「名前 : 内容」が「使ってよい仮定」。赤の取り消し線はこの一手で消えた（示し終えた・言い換えた）もの、緑は新しく出たもの。", dim: true }], width, "  "));
+  lines.push([]);
   const last = lesson.steps.filter((s) => s.proof.decl === step.proof.decl).at(-1);
   const closed = last?.stepId === step.stepId ? "証明が完了した" : "この枝は閉じた";
   // 前の最初のゴールの仮定のうち、後のどのゴールにも同じものがあるものは「共通の仮定」として一度だけ出す
@@ -251,6 +278,7 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
     for (const h of sharedHyps) {
       lines.push(...wrapSegs([{ text: "    " }, { text: h.name, bold: true, dim: isAutoName(h.name) }, { text: " : " }, { text: h.type }, { text: `   ${readHyp(h.name, h.type)}`, dim: true }], width, "        "));
     }
+    lines.push([]);
   }
   if (width >= 80) {
     const colW = Math.floor((width - 3) / 2);
@@ -265,7 +293,10 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   // 何が変わったか・なぜ（短く）
   const notes: Line[] = [[]];
   const field = (name: string, text: string) => {
-    if (text) notes.push(...wrapSegs([{ text: `${name}  `, bold: true, color: C.accent }, ...inline(text, width - 4)], width, "    "));
+    if (!text) return;
+    notes.push(plain(`  ${name}`, { bold: true, color: C.accent }));
+    notes.push(...wrapSegs([{ text: "    " }, ...inline(text, width - 6)], width, "    "));
+    notes.push([]);
   };
   field("何が変わったか", step.content.changed);
   field(lesson.generated ? "なぜ（AI）" : "なぜ正当か", step.content.why);
