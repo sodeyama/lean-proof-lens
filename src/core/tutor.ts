@@ -348,10 +348,10 @@ export function fixedHintReply(lesson: Lesson, stepId: string, mode: TutorMode, 
   if (mode === "hint") {
     return { answer: hint ?? "この一手には固定ヒントがありません。", reading: null, reason: null, hint: null, refs: [stepId], tex: [], lean: null, suggest: null };
   }
-  const check = `この一手「${step.content.title}」で、ゴール（⊢ の右）はどう変わりましたか？ 紙の証明の言葉で説明してみてください。`;
+  const check = `この一手（${step.content.title}）で、ゴール（⊢ の右）はどう変わりましたか？ 紙の証明の言葉で説明してみてください。`;
   if (mode === "explain") {
     // 説明は段に分けて、真ん中のペインで見せる（本文は要約だけ）
-    return { answer: `「${step.content.title}」を ${fixedTour(step).steps.length} 段で説明します（→ で次へ）。`, reading: null, reason: null, hint, refs: [stepId], tex: [], lean: null, suggest: null, tour: fixedTour(step), check };
+    return { answer: `この一手（${step.content.title}）を ${fixedTour(step).steps.length} 段で説明します。左のステージを見てください（→ で次の段）。`, reading: null, reason: null, hint, refs: [stepId], tex: [], lean: null, suggest: null, tour: fixedTour(step), check };
   }
   return {
     answer: inlineToPlain(step.content.text),

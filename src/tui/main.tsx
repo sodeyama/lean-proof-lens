@@ -19,6 +19,7 @@ import { createFixedHintProvider, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
 import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { LeanServer } from "../node/leanServer.ts";
+import { createProgressStore } from "../node/progress.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
@@ -92,7 +93,7 @@ const initialLesson = arg
 
 const provider = providers.find((p) => p.id === initialProviderId)!;
 const startup = [
-  "ようこそ。左が教科書の証明と図、中央が Lean とその前後の状態、ここがチューターです。何でも質問できます（例：ここ、何を証明してる？／なぜここで「または」が「かつ」になる？／答えは言わずヒントだけ）。",
+  "ようこそ。声（Ctrl+R）か文字で、何でも質問してください。答えは左のステージ（数式・Lean・状態の変化）で見せます。",
   math.reason,
   gemini
     ? `読み上げ: ${gemini.label}。s で ON にすると、${gemini.destination}。`
@@ -104,10 +105,13 @@ const startup = [
   ...errors,
 ];
 
+const progress = createProgressStore();
+
 const instance = render(
   <App
     lessons={lessons}
     initialLesson={initialLesson}
+    startInLibrary={!arg}
     startupMessages={startup}
     services={{
       providers,
@@ -128,6 +132,7 @@ const instance = render(
         speakListeners.add(fn);
         return () => speakListeners.delete(fn);
       },
+      progress,
       practice: leanServer
         ? {
             get status() {

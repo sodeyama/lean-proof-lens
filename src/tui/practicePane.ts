@@ -104,7 +104,7 @@ export function practiceLines(lesson: Lesson, p: PracticeView, lean: LeanStatusV
   rest.push([]);
   rest.push(
     ...wrapSegs(
-      [{ text: editing ? "Ctrl+T チューターに見てもらう · Ctrl+S すぐ検査 · \\in→∈ \\and→∧ \\<→⟨ \\.→· · Esc 閲覧（x で書くのをやめる）" : "w で書き続ける · x で書くのをやめる · Ctrl+T チューターに見てもらう", dim: true }],
+      [{ text: editing ? "Ctrl+T チューターに見てもらう · Ctrl+S すぐ検査 · \\in→∈ \\and→∧ \\<→⟨ \\.→· · Esc 質問欄へ" : "Ctrl+W で書き続ける · Esc（入力が空のとき）で書くのをやめる · Ctrl+T 見てもらう", dim: true }],
       width,
       "  ",
     ),

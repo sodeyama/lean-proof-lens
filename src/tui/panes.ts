@@ -24,7 +24,7 @@ export const C = {
 } as const;
 
 /** 文中の $…$ を数式にする。画像が使えれば tmath の画像、だめなら Unicode の文字 */
-function inline(text: string, width: number, base: Omit<Seg, "text"> = {}): Seg[] {
+export function inline(text: string, width: number, base: Omit<Seg, "text"> = {}): Seg[] {
   return splitInlineMath(text).map((p) => {
     if (p.kind !== "math") return { text: p.text, ...base };
     return (p.tex !== undefined ? inlineMathSeg(p.tex, base, width - 4) : undefined) ?? { text: p.text, color: C.math, ...base };
@@ -32,13 +32,13 @@ function inline(text: string, width: number, base: Omit<Seg, "text"> = {}): Seg[
 }
 
 /** 別行立ての数式の行。画像が使えて原表記を見ていなければ画像、だめなら Unicode の文字 */
-function displayMath(tex: string, state: ViewState, width: number, suffix: Seg[] = []): Line[] {
+export function displayMath(tex: string, state: ViewState, width: number, suffix: Seg[] = []): Line[] {
   const img = state.showTexSource ? undefined : displayMathLines(tex, width, [{ text: "  " }], suffix);
   return img ?? wrapSegs([{ text: "  " }, { text: texLine(tex, state.showTexSource), color: C.math, bold: true }, ...suffix], width, "    ");
 }
 
-function heading(text: string, width: number): Line {
-  return [{ text: `─ ${text} `, bold: true, color: C.accent }, { text: "─".repeat(Math.max(0, width - text.length * 2 - 3)), dim: true }];
+export function heading(text: string, width: number): Line {
+  return [{ text: `─ ${text} `, bold: true, color: C.accent }, { text: "─".repeat(Math.max(0, width - stringWidth(text) - 3)), dim: true }];
 }
 
 export function texLine(tex: string, showSource: boolean): string {
@@ -198,7 +198,7 @@ export function diagramLines(lesson: Lesson, step: JoinedStep, state: ViewState,
 // ---------------------------------------------------------------------------
 // 右：Lean のコードと前後の状態
 
-function goalLines(goals: Goal[], width: number, emptyText: string): Line[] {
+export function goalLines(goals: Goal[], width: number, emptyText: string): Line[] {
   if (goals.length === 0) return [plain(`  ${emptyText}`, { color: "green" })];
   const lines: Line[] = [];
   goals.forEach((g, i) => {
@@ -358,11 +358,11 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
   const cur = lesson.steps[state.stepIndex];
   const about = e.stepId && e.stepId !== cur?.stepId ? `（${e.stepId} について）` : "";
   const otherLesson = e.lessonId && e.lessonId !== lesson.content.id ? `（教材 ${e.lessonId}）` : "";
-  lines.push([sourceSeg(e), { text: ` ${about}${otherLesson}`, dim: true }]);
   if (e.role === "system") {
-    lines.push(...wrapSegs([{ text: e.text, dim: true }], width, " "));
-    return lines;
+    // 案内は見出しを付けず、目立たない一行で
+    return wrapSegs([{ text: "· ", dim: true }, { text: e.text, dim: true }], width, "  ");
   }
+  lines.push([sourceSeg(e), { text: ` ${about}${otherLesson}`, dim: true }]);
   lines.push(...wrapSegs(inline(e.text, width), width, " "));
   const r = e.reply;
   if (r) {
@@ -375,7 +375,7 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
       lines.push(...wrapSegs([{ text: open ? "  ▶ 真ん中で解説中：" : "  解説（r で開く）：", color: C.accent, bold: true }, { text: r.tour.steps.map((s, i) => `${open && i === state.tour!.index ? "●" : `${i + 1}.`}${s.title}`).join("  ") }], width, "    "));
     }
     if (r.refs.length) lines.push(plain(`  出典の手: ${r.refs.join(", ")}`, { dim: true }));
-    if (r.suggest?.name === "go_to_step") lines.push(plain(`  提案: ${r.suggest.stepId} へ移動（閲覧モードで g）`, { color: C.accent }));
+    if (r.suggest?.name === "go_to_step") lines.push(plain(`  提案: ${r.suggest.stepId} へ移動（Ctrl+G）`, { color: C.accent }));
     if (r.lean) {
       lines.push(...wrapSegs([{ text: "  Lean の例: ", bold: true }, { text: r.lean.purpose }], width, "    "));
       const g = e.generated;
@@ -387,27 +387,33 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
             ? { text: `  実行を拒否: ${g.reason}`, color: C.warn }
             : g.state === "failed"
               ? { text: `  Lean が受理しなかった: ${g.problems[0] ?? ""}`, color: C.warn }
-              : { text: "  Lean が受理した（ゴールは Lean の出力）。閲覧モードで o を押すと一手ずつ開く", color: "green" };
+              : { text: "  Lean が受理した。教材ページ（Tab）の「チャットから作った教材」に追加した", color: "green" };
       lines.push(...wrapSegs([status], width, "    "));
     }
-    if (e.isAI) lines.push(plain("  ※ AI の説明。Lean が確認したのは上の「前後の状態」だけ", { dim: true }));
+    if (r.check) {
+      const waiting = state.check?.requestId === e.requestId;
+      lines.push([]);
+      lines.push(plain("┌ 確認の質問", { color: C.hl, bold: true }));
+      lines.push(...wrapSegs([{ text: "│ ", color: C.hl }, ...inline(r.check, width - 2, { bold: true })], width, "│ ").map((l) => l.map((sg, i) => (i === 0 && sg.text === "│ " ? { ...sg, color: C.hl } : sg))));
+      lines.push(plain(waiting ? "└ 声か文字で答えると、チューターが見る（Esc でとばす）" : "└ （答えた／とばした）", { color: C.hl, dim: !waiting }));
+    }
+    if (e.isAI) lines.push(plain("  ※ AI の説明。Lean が確認したのは「前後の状態」だけ", { dim: true }));
   }
   return lines;
 }
 
 export function tutorLines(lesson: Lesson, state: ViewState, view: TutorView, width: number, height: number): Line[] {
   const head: Line[] = [
-    heading("チューター", width),
-    [{ text: view.provider.label, bold: true, color: view.provider.isAI ? C.ai : C.fixed }],
-    ...wrapSegs([{ text: view.provider.external ? `⚠ 送信先: ${view.provider.destination}` : view.provider.destination, color: view.provider.external ? C.hl : C.dim }], width),
-    ...wrapSegs([{ text: `音声: ${view.voiceText}${view.speakOn ? "・読み上げ ON" : ""}`, dim: true }], width),
+    [{ text: "チューター  ", bold: true, color: C.accent }, { text: view.provider.label, bold: true, color: view.provider.isAI ? C.ai : C.fixed }, { text: view.speakOn ? "  🔊 読み上げ ON" : "", color: C.ai }],
+    ...wrapSegs([{ text: view.provider.external ? `⚠ ${view.provider.destination}` : view.provider.destination, color: view.provider.external ? C.hl : C.dim, dim: !view.provider.external }], width),
+    [{ text: "─".repeat(width), dim: true }],
   ];
   const body: Line[] = [];
   for (const e of state.chat) {
     body.push(...chatEntryLines(e, lesson, state, width));
     body.push([]);
   }
-  if (state.pending) body.push(plain(`… ${state.pending.stepId} について問い合わせ中`, { color: C.hl }));
+  if (state.pending) body.push(plain("… 考えています", { color: C.hl, bold: true }));
   if (view.recording === "recording") body.push(plain("● 聞いています（Ctrl+R を押したまま話して離す／1 回押しなら黙ると止まる）", { color: "red", bold: true }));
   if (view.recording === "transcribing") body.push(plain("… 文字にしています", { color: C.hl }));
   if (state.clarification) {
@@ -421,28 +427,23 @@ export function tutorLines(lesson: Lesson, state: ViewState, view: TutorView, wi
 
 export function helpLines(width: number): Line[] {
   const rows: [string, string][] = [
-    ["質問モード（既定）", "文字を打って Enter で送る。「次の一手」「一つ戻って」などは操作として扱う"],
-    ["Tab / Esc", "質問モード ⇄ 閲覧モード"],
-    ["Ctrl+N / Ctrl+P", "次 / 前の一手（どちらのモードでも）"],
-    ["← →（入力が空のとき）", "前 / 次の一手"],
-    ["↑ ↓", "Lean の行を選ぶ（その行の手に移る）"],
-    ["Ctrl+R", "押して話す（もう一度押すと止める）"],
-    ["閲覧: n p j k", "次 / 前の一手、Lean の行の上下"],
-    ["閲覧: e h", "この一手を説明して / 答えは言わずヒントだけ"],
-    ["閲覧: d t", "図を強調 / TeX の原表記を表示"],
-    ["閲覧: u g o", "履歴を戻る / AI の提案へ移動 / AI の例を開く"],
-    ["閲覧: [ ] m s v", "教材を切替 / チューターを切替 / 読み上げ / 録音"],
-    ["閲覧: 1 2 3", "狭い画面：教科書 / Lean / チューター"],
-    ["閲覧: w / x", "自分で書く（いまの定理を Lean で） / 書くのをやめる"],
-    ["書く: \\in \\and \\or \\< \\. …", "Lean の記号（∈ ∧ ∨ ⟨ ·）。空白か記号を打つと置き換わる"],
-    ["書く: Ctrl+T / Ctrl+S / Esc", "チューターに見てもらう / すぐ検査 / 閲覧モードへ"],
-    ["/next /prev /go 3 /back", "テキストでの操作（/help でこの表）"],
-    ["/diagram [領域]", "図を強調（例 /diagram outside、/diagram zone2）"],
-    ["/tutor claude|codex|fixed", "チューターを切替"],
-    ["/lesson [番号]", "教材の一覧・切替"],
-    ["q / Ctrl+C", "終了"],
+    ["話す・打つ", "何でも質問する。「次の一手」「一つ戻って」「図を強調して」は操作として、ほかは質問として扱う"],
+    ["Ctrl+R", "話す（押したまま話して離す／1 回押しなら黙ると止まる）"],
+    ["← →", "次・前（解説中は段、ふだんは一手）。入力欄が空のとき"],
+    ["↑ ↓", "Lean の行を選ぶ（その行の手に移る）。入力欄が空のとき"],
+    ["Enter", "送る（入力欄が空で解説中なら次の段）"],
+    ["Esc", "入力を消す → 解説を閉じる → 確認の質問をとばす → 書くのをやめる"],
+    ["Ctrl+E", "この一手を説明して（ステージで段ごとに）"],
+    ["Ctrl+W", "自分で書く（いまの定理を Lean で。\\in → ∈ のように記号を入れる）"],
+    ["Ctrl+T", "書いたものをチューターに見てもらう"],
+    ["Ctrl+O", "読み上げ ON / OFF"],
+    ["Ctrl+G", "チューターの移動の提案に従う"],
+    ["Tab", "教材ページ ⇄ 学習画面"],
+    ["/tutor claude|codex|fixed", "チューターを切り替える"],
+    ["/go 3 /go dm.split /diagram outside", "テキストでの操作"],
+    ["Ctrl+C", "終了"],
   ];
-  const lines: Line[] = [heading("操作", width)];
+  const lines: Line[] = [heading("操作（? で閉じる）", width)];
   for (const [k, v] of rows) lines.push(...wrapSegs([{ text: k, bold: true, color: C.accent }, { text: `  ${v}` }], width, "    "));
   return lines;
 }

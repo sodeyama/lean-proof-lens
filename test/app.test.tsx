@@ -39,46 +39,42 @@ function mount(services: Partial<Services> = {}, columns = 180) {
   return { ...r, type, frame: () => r.lastFrame() ?? "" };
 }
 
-/** 画面の Lean ペインで ▶ が付いた行番号 */
+/** ステージの Lean で ▶ が付いた行番号 */
 function highlightedLines(frame: string): number[] {
-  return [...frame.matchAll(/[ ›]▶\s+(\d+) /g)].map((m) => Number(m[1]));
+  return [...frame.matchAll(/(?:^|\n)▶\s*(\d+) /g)].map((m) => Number(m[1]));
 }
 
 describe("TUI", () => {
-  it("次へ・一つ戻って で、教科書・Lean の範囲・前後の状態がそろって動く", async () => {
+  it("次へ・一つ戻って で、ステージの紙の証明・Lean の行・前後の状態がそろって動く", async () => {
     const app = mount();
     const l = lessons()[DM()]!;
     await app.type("\x0e"); // Ctrl+N
-    await app.type("\x0e");
-    expect(app.frame()).toContain("一手 3/19");
-    expect(app.frame()).toMatch(/●\s+3\. ↔ を二方向に分ける/);
+    await app.type("\x1b[C"); // →（入力欄が空なら次の一手）
+    expect(app.frame()).toContain("一手 3/19  ↔ を二方向に分ける");
     expect(highlightedLines(app.frame())).toEqual([l.steps[2]!.proof.range.start.line]);
-    expect(app.frame()).toContain("case h.mp");
+    expect(app.frame()).toContain("ゴールが 1 つから 2 つになった");
 
     await app.type("一つ戻って");
     await app.type("\r");
     const f = app.frame();
-    expect(f).toContain("一手 2/19");
-    expect(f).toMatch(/●\s+2\. 所属を論理式に言い換える/);
+    expect(f).toContain("一手 2/19  所属を論理式に言い換える");
     expect(highlightedLines(f)).toEqual([l.steps[1]!.proof.range.start.line]);
     expect(f).toContain("¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B");
     app.unmount();
   });
 
-  it("Lean の行を選ぶと、左の手と図がその行の手に移る", async () => {
+  it("↑↓ で Lean の行を選ぶと、その行の手に移る", async () => {
     const app = mount();
     // 21 行（1 手目）→ 22 行（印の行。どの手にも入らないのでカーソルだけ）→ 23 行（2 手目）
     await app.type("\x1b[B");
-    expect(app.frame()).toMatch(/●\s+1\. 任意の点 x/);
+    expect(app.frame()).toContain("一手 1/19");
     await app.type("\x1b[B");
-    expect(app.frame()).toMatch(/●\s+2\. 所属を論理式に言い換える/);
-    expect(app.frame()).toContain("一手 2/19");
+    expect(app.frame()).toContain("一手 2/19  所属を論理式に言い換える");
     for (let i = 0; i < 4; i++) await app.type("\x1b[B");
-    expect(app.frame()).toMatch(/●\s+4\. （→）x ∈ \(A ∪ B\)ᶜ を仮定する/);
+    expect(app.frame()).toContain("一手 4/19");
     await app.type("\x1b[A");
     await app.type("\x1b[A");
-    const f = app.frame();
-    expect(f).toMatch(/●\s+3\. ↔ を二方向に分ける/);
+    expect(app.frame()).toContain("一手 3/19");
     app.unmount();
   });
 
@@ -114,7 +110,7 @@ describe("TUI", () => {
     const f = app.frame();
     expect(f).toContain("返答を得られませんでした");
     expect(f).toContain("固定ヒント（AI ではない）");
-    expect(f).toContain("一手 1/19");
+    expect(f).toContain("1/19"); // 画面は動かない
     app.unmount();
   });
 
@@ -229,18 +225,18 @@ describe("TUI", () => {
     app.unmount();
   });
 
-  it("狭い画面ではタブで切り替える", async () => {
+  it("狭い画面では、ステージの下にチューターと入力欄を出す", async () => {
     const app = mount({}, 90);
-    expect(app.frame()).toContain("1 教科書と図");
-    await app.type("\t"); // 閲覧モード
-    await app.type("2");
-    expect(app.frame()).toContain("前の状態（Lean の出力）");
+    const f = app.frame();
+    expect(f).toContain("一手 1/19");
+    expect(f).toContain("チューター");
+    expect(f).toContain("前 → 後（Lean の出力）");
     app.unmount();
   });
 });
 
 describe("AI の例", () => {
-  it("Lean が受理した例を o で開き、一手ずつ読める", async () => {
+  it("Lean が受理した AI の例は教材ページに追加され、Tab から開ける", async () => {
     const { p, calls } = deferredProvider();
     const l = lessons()[0]!;
     const genLesson = { ...l, content: { ...l.content, id: "generated-1", title: "AI の例：テスト" }, generated: true };
@@ -251,12 +247,14 @@ describe("AI の例", () => {
     await app.type("例を見せて");
     await app.type("\r");
     calls[0]!.resolve({ answer: "例です", reading: null, reason: null, hint: null, refs: [], tex: [], lean: { code: "example : True := trivial", purpose: "p", stepNotes: [] }, suggest: null });
-    await tick(150);
+    await waitFor(app.frame, "Lean が受理した");
     expect(app.frame()).toContain("Lean が受理した");
     await app.type("\t");
-    await app.type("o");
+    expect(app.frame()).toContain("チャットから作った教材");
+    for (let i = 0; i < 8; i++) await app.type("\x1b[B");
+    await app.type("\r");
     expect(app.frame()).toContain("AI の例：テスト");
-    expect(app.frame()).toContain("Lean が受理（AI の例）");
+    expect(app.frame()).toContain("Lean が受理（AI 作）");
     app.unmount();
   });
 });
@@ -285,11 +283,10 @@ describe("自分で書く", () => {
     return { svc, codes };
   }
 
-  it("w で定理の主張が出て、書くと Lean が検査し、カーソルの行の時点の状態とエラーの日本語の説明が出る", async () => {
+  it("Ctrl+W で定理の主張が出て、書くと Lean が検査し、カーソルの行の時点の状態とエラーの日本語の説明が出る", async () => {
     const { svc, codes } = fakeLean({ error: "unknown identifier 'hx'" });
     const app = mount({ practice: svc });
-    await app.type("\x1b"); // 閲覧モード
-    await app.type("w");
+    await app.type("\x17"); // Ctrl+W
     expect(app.frame()).toContain("自分で書く：");
     expect(app.frame()).toContain("example (A B : Set α) : (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ := by");
     await app.type("ext x");
@@ -308,8 +305,7 @@ describe("自分で書く", () => {
     const { svc } = fakeLean();
     const { p, calls } = deferredProvider();
     const app = mount({ practice: svc, providers: [p, fixed()] });
-    await app.type("\x1b");
-    await app.type("w");
+    await app.type("\x17"); // Ctrl+W
     await app.type("ext x");
     await waitFor(app.frame, "△ ここまでは通っています");
     expect(app.frame()).toContain("△ ここまでは通っています");
@@ -329,18 +325,16 @@ describe("自分で書く", () => {
 
   it("Lean の検査が無くても書けて、判定が出ないことを示す", async () => {
     const app = mount();
-    await app.type("\x1b");
-    await app.type("w");
+    await app.type("\x17"); // Ctrl+W
     expect(app.frame()).toContain("Lean が使えません");
     app.unmount();
   });
 });
 
 describe("解説の道のり（真ん中のペインが段ごとに切り替わる）", () => {
-  it("e で説明を頼むと、真ん中が段ごとの解説になり、→ で次の段（前の状態）へ、Esc で Lean に戻る", async () => {
+  it("Ctrl+E で説明を頼むと、ステージが段ごとの解説になり、→ で次の段（前の状態）へ、Esc で戻る", async () => {
     const app = mount();
-    await app.type("\x1b");
-    await app.type("e");
+    await app.type("\x05"); // Ctrl+E
     await waitFor(app.frame, "解説 1/");
     expect(app.frame()).toContain("解説 1/");
     expect(app.frame()).toContain("紙の証明では");
@@ -351,9 +345,7 @@ describe("解説の道のり（真ん中のペインが段ごとに切り替わ�
     expect(app.frame()).toContain("前の状態（Lean の出力）");
     await app.type("\x1b");
     expect(app.frame()).not.toContain("解説 2/");
-    expect(app.frame()).toContain("Lean（DeMorgan.lean）");
-    await app.type("r");
-    expect(app.frame()).toContain("解説 1/");
+    expect(app.frame()).toContain("前 → 後（Lean の出力）");
     app.unmount();
   });
 
@@ -378,6 +370,46 @@ describe("解説の道のり（真ん中のペインが段ごとに切り替わ�
     await tick(100);
     expect(app.frame()).toContain("解説 1/1");
     expect(app.frame()).toMatch(/▶\s+19 theorem compl_union_eq/);
+    app.unmount();
+  });
+});
+
+describe("教材ページと確認の質問", () => {
+  it("教材ページから始まり、コースごとに並ぶ。Enter で開くと読んだ手を記録する", async () => {
+    const visits: string[] = [];
+    const progress = {
+      all: () => ({ "de-morgan": { visited: ["dm.ext"], checks: 1, lastStepId: "dm.split" } }),
+      visit: (l: string, s: string) => void visits.push(`${l}/${s}`),
+      answeredCheck() {},
+    };
+    const r = render(<App lessons={lessons()} initialLesson={DM()} size={{ columns: 180, rows: 50 }} services={{ providers: [fixed()], progress }} startInLibrary />);
+    await tick();
+    const f = r.lastFrame() ?? "";
+    expect(f).toContain("1. 論理と集合で Lean に慣れる");
+    expect(f).toContain("3. 関数・位相・統計");
+    expect(f).toContain("学ぶこと");
+    expect(f).toContain("1/19 手を読んだ・確認の質問に 1 回答えた");
+    r.stdin.write("\r");
+    await tick();
+    // 続きから（最後に開いた手 dm.split）
+    expect(r.lastFrame()).toContain("一手 3/19");
+    expect(visits).toContain("de-morgan/dm.split");
+    r.unmount();
+  });
+
+  it("確認の質問が出たら、次の発言はその答えとしてチューターに見てもらう", async () => {
+    const { p, calls } = deferredProvider();
+    const app = mount({ providers: [p] });
+    await app.type("なぜ ext？");
+    await app.type("\r");
+    calls[0]!.resolve({ answer: "要約", reading: null, reason: null, hint: null, refs: [], tex: [], lean: null, suggest: null, check: "ext x の後、何を示せばよい？" });
+    await tick(100);
+    expect(app.frame()).toContain("確認の質問");
+    expect(app.frame()).toContain("ext x の後、何を示せばよい？");
+    await app.type("x が左に属することと右に属することが同値");
+    await app.type("\r");
+    expect(calls[1]!.req.mode).toBe("check");
+    expect(calls[1]!.req.checkAnswer).toEqual({ question: "ext x の後、何を示せばよい？", answer: "x が左に属することと右に属することが同値" });
     app.unmount();
   });
 });

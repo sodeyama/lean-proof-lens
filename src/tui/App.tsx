@@ -9,8 +9,10 @@ import type { RawExtraction } from "../core/proofData.ts";
 import { buildTutorRequest, fixedHintReply, fixedReviewReply, type TutorAttempt, type TutorMode, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
 import type { VerifyResult } from "../node/generatedRunner.ts";
-import { Lines, type Line } from "./lines.tsx";
-import { headerLines, helpLines, leanLines, textbookLines, tourLines, tutorLines } from "./panes.ts";
+import { clipLine, Lines, type Line, type Seg } from "./lines.tsx";
+import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
+import { libraryLines, libraryOrder, type LessonProgressView } from "./library.ts";
+import { stageLines } from "./stage.ts";
 import { tourReply } from "../core/state.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
@@ -38,6 +40,12 @@ export interface Services {
   onSpeakError?: (fn: (message: string) => void) => () => void;
   verifyGenerated?: (gen: NonNullable<import("../core/tutor.ts").TutorReply["lean"]>, meta: { title: string; question: string }) => Promise<VerifyResult>;
   newRequestId?: () => string;
+  /** 学習の記録（手元のファイル） */
+  progress?: {
+    all(): Record<string, LessonProgressView | undefined>;
+    visit(lessonId: string, stepId: string): void;
+    answeredCheck(lessonId: string): void;
+  };
   /** 自分で書いた Lean の検査（常駐の Lean） */
   practice?: {
     status: LeanStatusView;
@@ -54,10 +62,12 @@ export interface AppProps {
   /** テスト用に画面の大きさを固定する */
   size?: { columns: number; rows: number };
   startupMessages?: string[];
+  /** 教材ページから始める（教材を指定して起動したときは学習画面から） */
+  startInLibrary?: boolean;
 }
 
-type Focus = "input" | "browse" | "edit";
-type Tab = "text" | "lean" | "tutor";
+type Focus = "input" | "edit";
+type View = "learn" | "library";
 
 let reqCounter = 0;
 
@@ -68,7 +78,7 @@ function levelBar(db: number | undefined): string {
   return "▇".repeat(n) + "▁".repeat(5 - n);
 }
 
-export function App({ lessons: baseLessons, services, initialLesson = 0, size, startupMessages = [] }: AppProps) {
+export function App({ lessons: baseLessons, services, initialLesson = 0, size, startupMessages = [], startInLibrary = false }: AppProps) {
   const { exit } = useApp();
   const { stdout } = useStdout();
   const [lessons, setLessons] = useState<Lesson[]>(baseLessons);
@@ -86,7 +96,10 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const stateRef = useRef(state);
   stateRef.current = state;
   const [focus, setFocus] = useState<Focus>("input");
-  const [tab, setTab] = useState<Tab>("text");
+  const [view, setView] = useState<View>(startInLibrary ? "library" : "learn");
+  const [libSel, setLibSel] = useState(initialLesson);
+  const [progressTick, setProgressTick] = useState(0);
+  const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
   const [providerId, setProviderId] = useState(services.initialProviderId ?? services.providers[0]?.id ?? "fixed");
   const [speakOn, setSpeakOn] = useState(false);
@@ -139,7 +152,20 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         .filter((e) => e.role === "tutor" && e.lessonId === l.content.id && e.requestId)
         .slice(-2)
         .map((e) => ({ q: s.chat.find((u) => u.role === "user" && u.requestId === e.requestId)?.text ?? "", a: e.text }));
-      const req = buildTutorRequest(l, st, question, { requestId, mode, recent, attempt: attempt ?? currentAttempt() });
+      // 確認の質問への答えなら、その問いと一緒に見てもらう
+      const chk = !mode && s.check && s.check.lessonId === l.content.id ? s.check : null;
+      if (chk) {
+        dispatch({ type: "check_clear" });
+        services.progress?.answeredCheck(l.content.id);
+        setProgressTick((n) => n + 1);
+      }
+      const req = buildTutorRequest(l, st, question, {
+        requestId,
+        mode,
+        recent,
+        attempt: attempt ?? currentAttempt(),
+        ...(chk ? { checkAnswer: { question: chk.question, answer: question } } : {}),
+      });
       dispatch({ type: "tutor_request", requestId, lessonId: l.content.id, stepId: st.stepId, question });
       const p = provider;
       p.ask(req)
@@ -251,7 +277,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   function reviewPractice() {
     const p = practiceRef.current;
     if (!p) {
-      system("まだ自分で書いていません。閲覧モードで w（または /write）で始められます。");
+      system("まだ自分で書いていません。Ctrl+W（または「自分で書く」）で始められます。");
       return;
     }
     const attempt = currentAttempt();
@@ -361,6 +387,27 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speakOn, stepForSpeech?.stepId, state.lessonIndex]);
 
+  // 読んだ手を記録する（手元のファイル）
+  useEffect(() => {
+    if (view !== "learn") return;
+    const l = lessonsRef.current[state.lessonIndex];
+    const st = l?.steps[state.stepIndex];
+    if (l && st && !l.generated) {
+      services.progress?.visit(l.content.id, st.stepId);
+      setProgressTick((n) => n + 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, state.lessonIndex, state.stepIndex]);
+
+  const openFromLibrary = (i: number) => {
+    const l = lessonsRef.current[i];
+    if (!l) return;
+    dispatch({ type: "open_lesson", lessonIndex: i });
+    const last = services.progress?.all()[l.content.id]?.lastStepId;
+    if (last) dispatch({ type: "command", command: { name: "go_to_step", stepId: last } });
+    setView("learn");
+  };
+
   const toggleSpeak = () => {
     if (!services.speak) {
       system("読み上げは未設定です（macOS の say が見つからない）。");
@@ -455,7 +502,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       });
   };
 
-  /** Ctrl+R（と閲覧モードの v）：押して話す／1 回押して話す の両方 */
+  /** Ctrl+R：押して話す／1 回押して話す の両方 */
   const toggleRecording = () => {
     const now = Date.now();
     const gap = now - lastRKey.current;
@@ -534,13 +581,16 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       if (n >= 1 && n <= state.clarification.options.length) chooseClarification(n - 1);
       return;
     }
-    // 自分で書く：Lean の列で編集する
+    // どこでも効くキー
+    if (key.ctrl && ch === "r") return toggleRecording();
+    if (key.ctrl && ch === "o") return toggleSpeak();
+    if (key.ctrl && ch === "t") return reviewPractice();
+
+    // 自分で書く：ステージで編集する
     if (focus === "edit" && practice) {
-      if (key.escape) return setFocus("browse");
-      if (key.ctrl && ch === "t") return reviewPractice();
+      if (key.escape || key.tab) return setFocus("input");
       if (key.ctrl && ch === "s") return (editPractice(flushAbbrev), runCheck(practice.template, editorText(flushAbbrev(practice.editor))));
       if (key.ctrl && ch === "l") return services.practice?.restart();
-      if (key.ctrl && ch === "r") return toggleRecording();
       if (key.ctrl && ch === "a") return editPractice((e) => move(e, "home"));
       if (key.ctrl && ch === "e") return editPractice((e) => move(e, "end"));
       if (key.ctrl && ch === "n") return dispatch({ type: "command", command: { name: "next_step" } });
@@ -551,192 +601,195 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       if (key.rightArrow) return editPractice((e) => move(e, "right"));
       if (key.return) return editPractice(newline);
       if (key.backspace || key.delete) return editPractice(backspace);
-      if (key.tab) return editPractice((e) => insertText(flushAbbrev(e), "  "));
+      if (key.ctrl && ch === "i") return editPractice((e) => insertText(flushAbbrev(e), "  "));
       if (key.ctrl || key.meta || key.pageUp || key.pageDown) return;
       if (ch) editPractice((e) => insertText(e, ch));
       return;
     }
-    if (key.ctrl && ch === "t") return reviewPractice();
-    // 解説を開いているあいだ：→ Enter で次の段、← で前の段、Esc で閉じる（質問欄が空のとき・閲覧モード）
-    if (state.tour && (focus === "browse" || input === "") && recording === "idle") {
-      if (key.rightArrow || key.return || (focus === "browse" && (ch === "n" || ch === " "))) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: 1 }));
-      if (key.leftArrow || (focus === "browse" && ch === "p")) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: -1 }));
-      if (key.escape) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
+
+    if (key.tab) return setView((v) => (v === "library" ? "learn" : "library"));
+    if (key.ctrl && ch === "w") {
+      if (view === "library") openFromLibrary(libSel);
+      return startPractice();
     }
-    // どちらのモードでも効くキー
+    if (key.ctrl && ch === "e") return ask("この一手を説明して", "explain");
+    if (key.ctrl && ch === "g") return applySuggestion();
     if (key.ctrl && ch === "n") return dispatch({ type: "command", command: { name: "next_step" } });
     if (key.ctrl && ch === "p") return dispatch({ type: "command", command: { name: "previous_step" } });
-    if (key.ctrl && ch === "r") return toggleRecording();
-    if (key.upArrow) return dispatch({ type: "move_line", delta: -1 });
-    if (key.downArrow) return dispatch({ type: "move_line", delta: 1 });
-    if (key.tab) return setFocus((f) => (f === "input" ? "browse" : "input"));
 
-    if (focus === "input") {
-      if (key.escape) return setFocus("browse");
-      if (input === "" && key.leftArrow) return dispatch({ type: "command", command: { name: "previous_step" } });
-      if (input === "" && key.rightArrow) return dispatch({ type: "command", command: { name: "next_step" } });
-      if (key.return) return submit(input);
-      if (key.backspace || key.delete) return setInput((v) => [...v].slice(0, -1).join(""));
-      if (key.ctrl && ch === "u") return setInput("");
-      if (key.ctrl || key.meta || key.leftArrow || key.rightArrow || key.pageUp || key.pageDown) return;
-      // IME で確定した文字列や貼り付けはまとめて届く
-      if (ch) setInput((v) => v + ch.replace(/[\r\n]+/g, " "));
+    const empty = input === "" && recording === "idle";
+    // 教材ページ：↑↓ で選び、Enter で開く（文字を打てば質問・教材づくりの頼みになる）
+    if (view === "library") {
+      const order = libraryOrder(lessonsRef.current);
+      const pos = Math.max(0, order.indexOf(libSel));
+      if (key.upArrow) return setLibSel(order[Math.max(0, pos - 1)]!);
+      if (key.downArrow) return setLibSel(order[Math.min(order.length - 1, pos + 1)]!);
+      if (empty && key.return) return openFromLibrary(libSel);
+    } else if (empty) {
+      // 学習画面：入力が空なら ←→ で解説の段か一手、↑↓ で Lean の行
+      if (state.tour) {
+        if (key.rightArrow || key.return) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: 1 }));
+        if (key.leftArrow) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: -1 }));
+      } else {
+        if (key.rightArrow) return dispatch({ type: "command", command: { name: "next_step" } });
+        if (key.leftArrow) return dispatch({ type: "command", command: { name: "previous_step" } });
+      }
+      if (key.upArrow) return dispatch({ type: "move_line", delta: -1 });
+      if (key.downArrow) return dispatch({ type: "move_line", delta: 1 });
+      if (ch === "?") return setShowHelp((v) => !v);
+    }
+    // Esc：入力を消す → 解説を閉じる → 確認の質問をとばす → 書くのをやめる → ヘルプを閉じる
+    if (key.escape) {
+      if (input) return setInput("");
+      if (state.tour) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
+      if (state.check) return (dispatch({ type: "check_clear" }), dispatch({ type: "notice", text: "確認の質問をとばしました。" }));
+      if (practice) return (setPractice(null), dispatch({ type: "notice", text: "書くのをやめました（Ctrl+W で書いた内容に戻れます）。" }));
+      if (showHelp) return setShowHelp(false);
       return;
     }
-    // 閲覧モード
-    if (key.escape || ch === "i" || key.return) return setFocus("input");
-    if (key.rightArrow || ch === "n") return dispatch({ type: "command", command: { name: "next_step" } });
-    if (key.leftArrow || ch === "p") return dispatch({ type: "command", command: { name: "previous_step" } });
-    switch (ch) {
-      case "j": return dispatch({ type: "move_line", delta: 1 });
-      case "k": return dispatch({ type: "move_line", delta: -1 });
-      case "d": return state.diagramEmphasis ? dispatch({ type: "clear_emphasis" }) : dispatch({ type: "command", command: { name: "highlight_diagram" } });
-      case "t": return dispatch({ type: "toggle_tex" });
-      case "e": return ask("この一手を説明して", "explain");
-      case "h": return ask("答えは言わずヒントだけ", "hint");
-      case "u": return dispatch({ type: "command", command: { name: "history_back" } });
-      case "g": return applySuggestion();
-      case "o": return openGenerated();
-      case "m": return cycleProvider();
-      case "s": return toggleSpeak();
-      case "v": return toggleRecording();
-      case "?": return setShowHelp((v) => !v);
-      case "[": return dispatch({ type: "open_lesson", lessonIndex: Math.max(0, state.lessonIndex - 1) });
-      case "]": return dispatch({ type: "open_lesson", lessonIndex: Math.min(lessons.length - 1, state.lessonIndex + 1) });
-      case "1": return setTab("text");
-      case "2": return setTab("lean");
-      case "3": return setTab("tutor");
-      case "w": return startPractice();
-      case "r": {
-        const last = [...stateRef.current.chat].reverse().find((e) => e.reply?.tour && e.lessonId === lessonsRef.current[stateRef.current.lessonIndex]?.content.id);
-        return last?.requestId ? dispatch({ type: "tour_open", requestId: last.requestId }) : dispatch({ type: "notice", text: "開ける解説はまだありません（e で説明を頼む）。" });
-      }
-      case "x":
-        if (practiceRef.current) {
-          setPractice(null);
-          system("書くのをやめました（書いた内容は、この教材で w を押すと戻ります）。");
-        }
-        return;
-      case "q": return exit();
-    }
+    if (key.return) return submit(input);
+    if (key.backspace || key.delete) return setInput((v) => [...v].slice(0, -1).join(""));
+    if (key.ctrl && ch === "u") return setInput("");
+    if (key.ctrl || key.meta || key.leftArrow || key.rightArrow || key.upArrow || key.downArrow || key.pageUp || key.pageDown) return;
+    // IME で確定した文字列や貼り付けはまとめて届く
+    if (ch) setInput((v) => v + ch.replace(/[\r\n]+/g, " "));
   });
 
   // ---- 配置 ---------------------------------------------------------------
   const { columns, rows } = dims;
-  const header = headerLines(lesson, step, state, columns - 2, lessons.length);
-  const bodyHeight = Math.max(10, rows - header.length - 4);
-  const layout: "wide" | "medium" | "narrow" = columns >= 170 ? "wide" : columns >= 110 ? "medium" : "narrow";
-  const view = {
+  const tutorView = {
     provider,
     voiceText: `${services.voice?.description ?? "未設定"}${services.speakLabel ? `・読み上げ: ${services.speakLabel}` : ""}`,
     speakOn,
     recording,
   };
 
-  // Lean の列：自分で書いているときは練習の画面、そうでなければ教材の Lean
+  // 上の帯：教材名・検証・手の進み具合
+  const titleBar = (): Line => {
+    const r = lesson.proof.report;
+    const badge: Seg = lesson.generated
+      ? { text: r.verified ? " Lean が受理（AI 作） " : " Lean 未通過（AI 作） ", color: "black", bg: r.verified ? "green" : "red" }
+      : { text: r.verified ? " Lean 検証済み " : " Lean 検証に失敗 ", color: "black", bg: r.verified ? "green" : "red" };
+    const dotsN = Math.min(lesson.steps.length, 40);
+    const dots: Seg[] = [];
+    for (let i = 0; i < dotsN; i++) {
+      const idx = Math.floor((i * lesson.steps.length) / dotsN);
+      dots.push({ text: "●", color: idx < state.stepIndex ? "green" : idx === state.stepIndex ? C.hl : "gray", bold: idx === state.stepIndex });
+    }
+    return clipLine(
+      [
+        { text: view === "library" ? "教材ページ" : lesson.content.title, bold: true },
+        { text: "  " },
+        ...(view === "learn" ? [badge, { text: "  " }, ...dots, { text: `  ${state.stepIndex + 1}/${lesson.steps.length}`, dim: true }] : []),
+        { text: `   ${speakOn ? "🔊 " : ""}${services.speakLabel && speakOn ? services.speakLabel : ""}`, dim: true },
+      ],
+      columns - 2,
+    );
+  };
+  const statement: Line = view === "learn" ? clipLine([{ text: "定理  ", dim: true }, ...inline(`${step.part.statement.ja}　$${step.part.statement.tex}$`, columns - 8)], columns - 2) : [];
+
+  const narrow = columns < 100;
+  const headH = 2;
+  const footH = 1;
+  const inputH = 3;
+  const bodyH = Math.max(8, rows - headH - footH);
+
+  // ステージ：解説の段 ＞ 自分で書く ＞ 一手の場面
   const practiceLesson = practice ? lessons.find((l) => l.content.id === practice.template.lessonId) : undefined;
-  const leanPane = (w: number, h: number): Line[] =>
-    tourLines(lesson, state, w, h, practice ? { lines: practice.editor.lines, label: "自分で書いたコード" } : undefined) ??
-    (practice && practiceLesson ? practiceLines(practiceLesson, practice, leanStatus, focus === "edit", w, h) : leanLines(lesson, state, w, h));
+  const stage = (w: number, h: number): Line[] =>
+    showHelp
+      ? helpLines(w)
+      : (tourLines(lesson, state, w, h, practice ? { lines: practice.editor.lines, label: "自分で書いたコード" } : undefined) ??
+        (practice && practiceLesson ? practiceLines(practiceLesson, practice, leanStatus, focus === "edit", w, h) : stageLines(lesson, state, w, h)));
+
+  const progressMap = (() => {
+    void progressTick;
+    return services.progress?.all() ?? {};
+  })();
+
+  const inputBox = (w: number) => (
+    <Box borderStyle="round" borderColor={focus === "input" ? "cyan" : "gray"} paddingX={1} width={w} height={inputH}>
+      {recording !== "idle" ? (
+        <Text wrap="truncate">
+          <Text color="red" bold>{recording === "recording" ? `● ${levelBar(level)} ` : "… "}</Text>
+          {input ? `${input} ` : ""}
+          <Text color="yellow">
+            {liveText || (recording === "recording" ? (micReady ? `${micName ? `${micName}で` : ""}聞いています…` : "マイクを準備中…") : "文字にしています…")}
+          </Text>
+        </Text>
+      ) : input ? (
+        <Text wrap="truncate-start">
+          {input}
+          <Text inverse> </Text>
+        </Text>
+      ) : (
+        <Text dimColor wrap="truncate">
+          {focus === "edit"
+            ? "ステージで書いています（Esc で質問欄へ）"
+            : state.check
+              ? "確認の質問に、声か文字で答える（Esc でとばす）"
+              : view === "library"
+                ? "質問する／「〇〇の教材を作って」…（Ctrl+R で話す）"
+                : "ここ、なぜ？／この一手を説明して…（Ctrl+R で話す）"}
+        </Text>
+      )}
+    </Box>
+  );
+
+  const footer = state.notice ? (
+    <Text color="yellow" wrap="truncate">
+      {state.notice.text}
+    </Text>
+  ) : (
+    <Text dimColor wrap="truncate">
+      {focus === "edit"
+        ? "Enter 改行 · 矢印 移動 · Ctrl+I 字下げ · Ctrl+T 見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 質問欄へ"
+        : view === "library"
+          ? "↑↓ 選ぶ · Enter 開く · Tab 学習画面 · Ctrl+R 話す · Ctrl+O 読み上げ · Ctrl+C 終了"
+          : state.tour
+            ? "解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問はそのまま打つ／話す"
+            : `Ctrl+R 話す · ←→ 一手 · Ctrl+E 説明して · Ctrl+W 自分で書く${practice ? " · Ctrl+T 見てもらう" : ""} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+    </Text>
+  );
 
   let body: React.ReactNode;
-  if (layout === "wide") {
-    const wText = Math.floor(columns * 0.34);
-    const wLean = Math.floor(columns * 0.36);
-    const wTutor = columns - wText - wLean - 6;
-    body = (
-      <Box flexDirection="row" gap={2}>
-        <Lines lines={textbookLines(lesson, state, wText, bodyHeight)} width={wText} height={bodyHeight} />
-        <Lines lines={leanPane(wLean, bodyHeight)} width={wLean} height={bodyHeight} />
-        <Lines lines={showHelp ? helpLines(wTutor) : tutorLines(lesson, state, view, wTutor, bodyHeight)} width={wTutor} height={bodyHeight} />
-      </Box>
-    );
-  } else if (layout === "medium") {
-    const tutorH = Math.max(8, Math.floor(bodyHeight * 0.38));
-    const topH = bodyHeight - tutorH;
-    const wText = Math.floor((columns - 3) / 2);
-    const wLean = columns - wText - 4;
+  if (view === "library") {
     body = (
       <Box flexDirection="column">
-        <Box flexDirection="row" gap={2}>
-          <Lines lines={textbookLines(lesson, state, wText, topH)} width={wText} height={topH} />
-          <Lines lines={leanPane(wLean, topH)} width={wLean} height={topH} />
+        <Lines lines={libraryLines(lessons, libSel, progressMap, columns - 2, bodyH - inputH)} width={columns - 2} height={bodyH - inputH} />
+        {inputBox(columns)}
+      </Box>
+    );
+  } else if (!narrow) {
+    const wStage = Math.floor(columns * 0.64);
+    const wTalk = columns - wStage - 3;
+    body = (
+      <Box flexDirection="row" gap={1}>
+        <Lines lines={stage(wStage, bodyH)} width={wStage} height={bodyH} />
+        <Box flexDirection="column" width={wTalk + 2}>
+          <Lines lines={tutorLines(lesson, state, tutorView, wTalk, bodyH - inputH)} width={wTalk} height={bodyH - inputH} />
+          {inputBox(wTalk + 2)}
         </Box>
-        <Lines lines={showHelp ? helpLines(columns - 2) : tutorLines(lesson, state, view, columns - 2, tutorH)} width={columns - 2} height={tutorH} />
       </Box>
     );
   } else {
-    const w = columns - 2;
-    const tabs: Line = (["text", "lean", "tutor"] as Tab[]).map((t, i) => ({
-      text: ` ${i + 1} ${t === "text" ? "教科書と図" : t === "lean" ? "Lean とゴール" : "チューター"} `,
-      inverse: tab === t,
-    }));
-    const h = bodyHeight - 1;
-    const pane = showHelp
-      ? helpLines(w)
-      : tab === "text"
-        ? textbookLines(lesson, state, w, h)
-        : tab === "lean"
-          ? leanPane(w, h)
-          : tutorLines(lesson, state, view, w, h);
+    // 狭い画面：ステージの下にチューター（直近だけ）と入力欄
+    const talkH = Math.max(6, Math.floor(bodyH * 0.35));
+    const stageH = bodyH - talkH - inputH;
     body = (
       <Box flexDirection="column">
-        <Lines lines={[tabs]} width={w} height={1} />
-        <Lines lines={pane} width={w} height={h} />
+        <Lines lines={stage(columns - 2, stageH)} width={columns - 2} height={stageH} />
+        <Lines lines={tutorLines(lesson, state, tutorView, columns - 2, talkH)} width={columns - 2} height={talkH} />
+        {inputBox(columns)}
       </Box>
     );
   }
 
-  const modeLabel = focus === "input" ? "質問" : focus === "edit" ? "書く" : "閲覧";
   return (
     <Box flexDirection="column" width={columns}>
-      <Lines lines={header} width={columns - 2} height={header.length} />
+      <Lines lines={[titleBar(), statement]} width={columns - 2} height={headH} />
       {body}
-      <Box borderStyle="round" borderColor={focus === "input" ? "cyan" : "gray"} paddingX={1} width={columns}>
-        <Text color={focus === "input" ? "cyan" : "gray"} bold>
-          {modeLabel} ›{" "}
-        </Text>
-        {recording !== "idle" ? (
-          <Text>
-            <Text color="red" bold>{recording === "recording" ? `● ${levelBar(level)} ` : "… "}</Text>
-            {input ? `${input} ` : ""}
-            <Text color="yellow">
-              {liveText ||
-                (recording === "recording" ? (micReady ? `（${micName ? `${micName}で` : ""}聞いています…押したままなら離すと、1 回押しなら黙ると止まります）` : "（マイクを準備中…）") : "（文字にしています…）")}
-            </Text>
-          </Text>
-        ) : input ? (
-          <Text>
-            {input}
-            {focus === "input" ? <Text inverse> </Text> : null}
-          </Text>
-        ) : (
-          <Text dimColor>
-            {focus === "input"
-              ? "ここ、何を証明してる？／次の一手／答えは言わずヒントだけ／自分で書く…"
-              : focus === "edit"
-                ? "Lean の列で書いています（Esc で閲覧、i で質問欄）"
-                : "閲覧モード：n p で移動、w で自分で書く、? で操作一覧、i で質問に戻る"}
-          </Text>
-        )}
-      </Box>
-      {state.notice ? (
-        <Text color="yellow" wrap="truncate">
-          {state.notice.text}
-        </Text>
-      ) : state.tour && recording === "idle" && (focus === "browse" || input === "") ? (
-        <Text color="cyan" wrap="truncate">
-          解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問を打てばそのまま聞ける
-        </Text>
-      ) : (
-      <Text dimColor wrap="truncate">
-        {focus === "input"
-          ? `Enter 送信 · Ctrl+N/P 次/前 · ↑↓ Lean の行 · Ctrl+R 録音 · ${practice ? "Ctrl+T 書いたのを見てもらう · " : ""}Tab 閲覧モード · /help`
-          : focus === "edit"
-            ? "Enter 改行 · ←↑↓→ 移動 · Tab 字下げ · Ctrl+T チューターに見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 閲覧"
-            : `n/p 移動 · w 自分で書く${practice ? " · x やめる" : ""} · e 説明 · r 解説 · h ヒント · d 図 · o AI の例 · m チューター · [ ] 教材 · ? 操作 · q 終了`}
-      </Text>
-      )}
+      {footer}
     </Box>
   );
 }
