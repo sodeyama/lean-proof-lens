@@ -203,6 +203,20 @@ npm run start:gemini         # = tsx src/tui/main.tsx --secrets .env.op（起動
 
 公理の検査の結果、`compl_union_eq` は `propext, Quot.sound` だけで `Classical.choice` を使わず、`compl_inter_eq` は `by_cases` のため `Classical.choice` を使う。画面の Lean 欄の下に、定理ごとの公理を出している。
 
+### git に入れない教材（content/private）
+
+著作権に配慮が要る教材（市販の本の章立てに沿ったカリキュラムなど）や個人の教材は、`.gitignore` 済みの場所に置く。
+アプリと抽出スクリプトは、公開の教材と同じ形で読み込む。リポジトリにコミットするのは枠組み（コード）だけ。
+
+| 置き場所 | 中身 |
+| --- | --- |
+| `content/private/courses/*.json` | カリキュラム（章・節と、作成済み／予定の教材。`src/core/curriculum.ts` の形） |
+| `content/private/lessons/<id>/lesson.json` | 教材の説明 |
+| `content/private/generated/<id>.proof.json` | Lean から抽出した証明データ（`npm run lean:extract -- --server <id>` で作る） |
+| `lean/LeanProofLens/Private/*.lean` | 教材の Lean（`leanFile` は `LeanProofLens/Private/…`） |
+
+カリキュラムの予定の節は、教材ページで選んで `Enter`、またはまとめて `npx tsx scripts/make-curriculum.ts` で教材にできる（保存先は手元の `~/.local/share/lean-proof-lens/generated`）。
+
 ### 教材の追加方法
 
 1. `lean/LeanProofLens/Lessons/<名前>.lean` に定理を書き、各手の前の行に `-- @step <stepId>` を付ける。印から次の印まで（または宣言の終わりまで）が一手。一手が複数行・複数タクティクでもよい。`· -- @step …` のように箇条の印と同じ行にも書ける。すべてのタクティクがどれかの印に入っている必要がある。
