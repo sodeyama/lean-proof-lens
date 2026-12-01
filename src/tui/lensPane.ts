@@ -209,15 +209,20 @@ function factorPairs(ctx: LensContext, state: ViewState, id: string, lw: number,
   const x = f ? findFactor(f, id) : undefined;
   if (!x) return [{ leftLabel: "", left: [plain("（部品が見つかりません）", { dim: true })], rightLabel: "", right: [] }];
   const words: Line[] = [...wrapW(paperSegs(x.means, rw, { bold: true }), rw)];
-  if (x.explain) words.push(...wrapW(paperSegs(x.explain, rw), rw));
+  if (x.why) words.push(...wrapW([{ text: "なぜ  ", color: C.hl, bold: true }, ...paperSegs(x.why, rw - 6)], rw, "      "));
+  // 説明は段落ごとに（空行で区切る）
+  if (x.explain) for (const para of x.explain.split(/\n+/)) words.push([], ...wrapW(paperSegs(para, rw), rw));
   const figs = figuresById(lesson, x.figureIds, rw);
   const pairs: Pair[] = [];
+  const mathLines = (x.lines ?? []).flatMap((l) => wrapW([{ text: l, color: C.math }], lw, "  "));
   if (x.evidence === "proved") {
+    // 行間：途中の式変形と、なぜそうなるかを、Lean の手より先に
+    if (mathLines.length || x.explain) pairs.push({ leftLabel: "式の変形", left: mathLines, rightLabel: "なぜ", right: words });
     for (const d of x.decls ?? []) {
       const part = lesson.content.parts.find((p) => p.decl === d);
       const head = declHead(lesson, d).flatMap((t) => wrapW(leanSegs(t, "done"), lw, "    "));
       const right: Line[] = part ? [...wrapW(paperSegs(part.statement.ja, rw), rw), ...displayMath(part.statement.tex, state, rw)] : [];
-      pairs.push({ leftLabel: "LEAN で証明した主張", left: head, rightLabel: pairs.length === 0 ? "言葉と式" : "", right: pairs.length === 0 ? [...words, [], ...right] : right });
+      pairs.push({ leftLabel: "LEAN で証明した主張", left: head, rightLabel: pairs.length === 0 ? "言葉と式" : "Lean が確かめたこと", right: pairs.length === 0 ? [...words, [], ...right] : right });
       const src = lesson.proof.source.split("\n");
       for (const st of lesson.steps.filter((s) => s.proof.decl === d)) {
         const code = stepCodeLines(src, st.proof.range.start.line, st.proof.range.end.line).map((t) => t.replace(/\s*--\s*@step\s+\S+/, ""));
@@ -231,7 +236,7 @@ function factorPairs(ctx: LensContext, state: ViewState, id: string, lw: number,
     if (figs.length) pairs.push({ leftLabel: "", left: [], rightLabel: "図", right: figs });
     return pairs;
   }
-  const left: Line[] = (x.lines ?? [x.expr]).flatMap((l) => wrapW([{ text: l, color: C.math }], lw, "  "));
+  const left: Line[] = mathLines.length ? mathLines : wrapW([{ text: x.expr, color: C.math }], lw, "  ");
   const warn: Line[] =
     x.evidence === "definition"
       ? []
@@ -310,6 +315,11 @@ export function lensLines(
     push([pill(pg.pages > 1 ? `式 ${pg.page + 1}/${pg.pages}` : "式"), { text: "  " }, { text: f.title, bold: true }, { text: "   確かさ ", color: "#7b818d" }, ...marks]);
     for (const l of wrapW([{ text: "  " }, ...paperSegs(f.statement.ja, W - 4)], W, "  ")) push(l);
     for (const l of displayMath(highlightTex(f.statement.tex, litFactor(ctx, f, chain, cursor, state.stepIndex)), state, W)) push(l);
+    if (f.why?.length) {
+      push([]);
+      push([{ text: "  なぜこの式か", color: C.hl, bold: true }]);
+      for (const para of f.why) for (const l of wrapW([{ text: "  " }, ...paperSegs(para, W - 4)], W, "  ")) push(l);
+    }
     for (const l of figuresById(lesson, f.figureIds, W)) push(l);
     push([]);
     const GUT = 5;
@@ -346,6 +356,8 @@ export function lensLines(
         const mark: Line = i === 0 ? [pill(EVIDENCE_LABEL[x.evidence])] : [];
         push([...gut, ...fill(left[i] ?? [], ew, bg), { text: "  ", ...b }, ...fill(mark, MW, bg), ...fill(right[i] ?? [], mw, bg)], selected && i === 0);
       }
+      // 行間の一行：なぜこの形か・なぜこの変形か
+      if (x.why) for (const l of wrapW([{ text: "なぜ ", color: "#7b818d" }, ...paperSegs(x.why, W - GUT - 5, { color: "#9aa0ab" })], W - GUT, "     ")) push([{ text: " ".repeat(GUT), action: `lens:${k}` }, ...l]);
       if (isOpen) renderLevel(0, [k]);
     });
   }

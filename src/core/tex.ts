@@ -13,7 +13,7 @@ const SYMBOLS: Record<string, string> = {
   to: "→", rightarrow: "→", leftarrow: "←", mapsto: "↦",
   lnot: "¬", neg: "¬", land: "∧", wedge: "∧", lor: "∨", vee: "∨", bot: "⊥", top: "⊤",
   le: "≤", leq: "≤", ge: "≥", geq: "≥", lt: "<", gt: ">", ne: "≠", neq: "≠",
-  approx: "≈", equiv: "≡", sim: "∼",
+  approx: "≈", equiv: "≡", sim: "∼", propto: "∝", "|": "‖", Vert: "‖",
   cdot: "·", times: "×", div: "÷", pm: "±", infty: "∞", circ: "∘",
   sum: "∑", prod: "∏", int: "∫", partial: "∂", nabla: "∇", sqrt: "√",
   leadsto: "⇝", longrightarrow: "⟶", Longrightarrow: "⟹", vdash: "⊢", models: "⊨", coloneqq: "≔", triangleq: "≜",
@@ -79,6 +79,12 @@ function script(text: string, table: Record<string, string>, mark: string): stri
 }
 
 export function texToUnicode(tex: string): string {
+  // 行列は一行に：\begin{pmatrix}a & b\\ c & d\end{pmatrix} → (a b; c d)
+  tex = tex.replace(/\\begin\{([pbvB]?matrix)\}([\s\S]*?)\\end\{\1\}/g, (_m, env: string, body: string) => {
+    const [l, r] = env === "bmatrix" ? ["[", "]"] : env === "vmatrix" ? ["|", "|"] : env === "matrix" ? ["", ""] : ["(", ")"];
+    const rows = body.split(/\\\\/).map((row) => row.split("&").map((c) => c.trim()).join(" ")).filter(Boolean);
+    return `${l}${rows.join("; ")}${r}`;
+  });
   let out = "";
   let i = 0;
   while (i < tex.length) {

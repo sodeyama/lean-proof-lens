@@ -200,10 +200,12 @@ export interface FormulaFactor {
   tex?: string;
   /** 何を表すか（一行） */
   means: string;
+  /** なぜこの形か・なぜこの変形か（一行。全容の行の下に出す） */
+  why?: string;
   evidence: Evidence;
-  /** 開いたときの言葉の説明。$...$ の中は TeX */
+  /** 開いたときの言葉の説明（行間を省かない）。$...$ の中は TeX */
   explain?: string;
-  /** 開いたときの左の「式」の列（Lean で証明していない部品の、式の読み） */
+  /** 開いたときの左の「式」の列：途中の式変形を一行ずつ（Lean で証明した行でも、Lean の手より先に出す） */
   lines?: string[];
   /** Lean で証明した宣言（formula.decls のどれか）。開くとその手を左に並べる */
   decls?: string[];
@@ -220,6 +222,8 @@ export interface FormulaContent {
   id: string;
   title: string;
   statement: { ja: string; tex: string };
+  /** なぜこの式か：何を測りたいか・なぜこの形か・別の形ではだめな理由（段落ごと。$...$ の中は TeX） */
+  why?: string[];
   /** このページにまとめる Lean の宣言（parts の decl）。少なくとも 1 つ */
   decls: string[];
   factors: FormulaFactor[];

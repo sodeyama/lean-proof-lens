@@ -86,6 +86,25 @@ describe("式の lens：道筋（式変形を一行ずつ）", () => {
     }
   });
 
+  it("行間：式の下に「なぜこの式か」、部品と道筋の行の下に一行の「なぜ」。欠けていれば読み込みで止まる", () => {
+    const out = text(lensLines(ctx, [], [0], state, 140, 400, false));
+    expect(out).toContain("なぜこの式か");
+    expect(out).toMatch(/なぜ .+/);
+    const c = JSON.parse(JSON.stringify(d.content)) as LessonContent;
+    delete c.formulas![0]!.why;
+    delete c.formulas![0]!.route![0]!.explain;
+    const errs = validateLesson(c, d.proof).join("\n");
+    expect(errs).toMatch(/なぜこの式か（why）が無い/);
+    expect(errs).toMatch(/道筋 .+ の行間（why と explain）が無い/);
+  });
+
+  it("Lean で証明した道筋の行を開くと、途中の式変形となぜが、Lean の手より先に出る", () => {
+    const k = f.factors.length + 2;
+    const open = text(lensLines(ctx, [{ focus: { kind: "factor", id: f.route![2]!.id }, from: k }], [k], state, 140, 400, false));
+    expect(open.indexOf("式の変形")).toBeGreaterThan(-1);
+    expect(open.indexOf("式の変形")).toBeLessThan(open.indexOf("LEAN で証明した主張"));
+  });
+
   it("部品の表の下に道筋が出る。行は a, b, c … で、確かさの印が付く", () => {
     const out = text(lensLines(ctx, [], [0], state, 140, 80, false));
     expect(out).toContain("道筋");
@@ -106,5 +125,7 @@ describe("式の lens：文字で出すときの TeX", async () => {
   it("色の指定は捨てて中身だけ。\\tfrac は分数、^{\\top} は ᵀ", () => {
     expect(texToUnicode("a + \\textcolor{#f5c451}{\\exp(x)}")).toBe("a + exp(x)");
     expect(texToUnicode("\\tfrac{1}{2} x_i^{\\top} A x_i")).toBe("1/2 xᵢᵀ A xᵢ");
+    expect(texToUnicode("S_W = \\begin{pmatrix}5 & 4\\\\ 4 & 5\\end{pmatrix}")).toBe("S_W = (5 4; 4 5)");
+    expect(texToUnicode("\\|w\\| = 1")).toBe("‖w‖ = 1");
   });
 });

@@ -60,6 +60,10 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
       if (inFormula.has(d)) errors.push(`式 ${f.id}：宣言 ${d} が別の式にも入っている`);
       inFormula.add(d);
     }
+    // 行間：なぜこの式か、部品と道筋の行ごとのなぜ・説明を省かない
+    if (!f.why?.length) errors.push(`式 ${f.id}：なぜこの式か（why）が無い`);
+    for (const x of f.factors) if (!x.why || !x.explain) errors.push(`式 ${f.id}：部品 ${x.id} の行間（why と explain）が無い`);
+    for (const x of f.route ?? []) if (!x.why || !x.explain) errors.push(`式 ${f.id}：道筋 ${x.id} の行間（why と explain）が無い`);
     const ids = new Set<string>();
     for (const x of allFactors(f)) {
       if (ids.has(x.id)) errors.push(`式 ${f.id}：部品の id ${x.id} が重なっている`);
