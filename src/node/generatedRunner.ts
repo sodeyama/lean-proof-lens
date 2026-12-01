@@ -7,10 +7,11 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkGeneratedLean, makeGeneratedLesson } from "../core/generated.ts";
-import { buildProofData } from "../core/proofData.ts";
+import { buildProofData, type RawExtraction } from "../core/proofData.ts";
 import type { GeneratedLean } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
 import { extract, mathlibRev, sha256 } from "./lean.ts";
+import { useWholeMathlib } from "./leanServer.ts";
 
 let counter = 0;
 
@@ -19,14 +20,28 @@ export type VerifyResult =
   | { kind: "failed"; problems: string[]; lesson: Lesson | null }
   | { kind: "verified"; lesson: Lesson };
 
-export async function verifyGeneratedLean(gen: GeneratedLean, meta: { title: string; question: string }, signal?: AbortSignal): Promise<VerifyResult> {
-  const check = checkGeneratedLean(gen.code);
-  if (!check.ok) return { kind: "rejected", reason: check.reason };
+/**
+ * extractCode を渡すと、それ（常駐の Lean）で検査する。そのとき Mathlib の個別の import は「import Mathlib」にまとめる。
+ * 渡さなければ、一時ファイルに書いて lake exe extract で検査する（Mathlib の読み込みから毎回やるので遅い）。
+ */
+export async function verifyGeneratedLean(
+  gen: GeneratedLean,
+  meta: { title: string; question: string },
+  signal?: AbortSignal,
+  extractCode?: (code: string) => Promise<RawExtraction>,
+): Promise<VerifyResult> {
+  const check0 = checkGeneratedLean(gen.code);
+  if (!check0.ok) return { kind: "rejected", reason: check0.reason };
+  const check = extractCode ? { ...check0, code: useWholeMathlib(check0.code) } : check0;
   const dir = mkdtempSync(join(tmpdir(), "lpl-gen-"));
   const file = join(dir, "Generated.lean");
   try {
-    writeFileSync(file, check.code);
-    const raw = await extract(file, { signal });
+    let raw: RawExtraction;
+    if (extractCode) raw = await extractCode(check.code);
+    else {
+      writeFileSync(file, check.code);
+      raw = await extract(file, { signal });
+    }
     const proof = buildProofData(raw, {
       lessonFile: "(チューターの例)",
       source: check.code,
