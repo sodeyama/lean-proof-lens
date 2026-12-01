@@ -152,6 +152,8 @@ The app starts at the **lesson library**, which shows the courses, your progress
 - **Stage** (left two thirds): the Lean proof and the paper proof side by side, then the before/after proof state, the Lean words used, how to read the step, and the definitions that appear in it.
 - **Tutor** (right third): always visible, with the conversation, check questions, and the input box.
 
+One page shows one theorem. When a lesson has several theorems, the top bar shows which one you are on ("定理 2/3") and counts steps within that theorem.
+
 Below 100 columns, the tutor moves under the stage. You can always type in the input box; there is no separate browsing mode.
 
 | Action | Keys / input |
@@ -159,6 +161,7 @@ Below 100 columns, the tutor moves under the stage. You can always type in the i
 | Ask | Voice (`Ctrl+R`) or type and press `Enter`. "Next step", "go back one", and "highlight the diagram" are treated as commands; anything else is a question |
 | Talk | Hold `Ctrl+R` while you speak and release it. A gap in key repeat counts as release. A single press stops automatically after silence. The words appear in the input box as you speak. Commands run at once; questions wait for you to press `Enter`, because they are sent to an external AI |
 | Next / previous | `→` / `←` when the input box is empty. These move by explanation stage during an explanation and by step otherwise. `Ctrl+N` / `Ctrl+P` also move by step |
+| Next / previous theorem | `Ctrl+F` / `Ctrl+B` on the learning screen. `→` after a theorem's last step also turns to the next theorem. `/go 3` means step 3 of the current theorem |
 | Pick a Lean line | `↑` `↓` when the input box is empty. This moves to the step on that line |
 | Explain this step | `Ctrl+E`. The stage explains in stages and ends with a check question |
 | Write it yourself | `Ctrl+W` turns the stage into a practice editor. `Ctrl+T` asks the tutor to review what you wrote |
