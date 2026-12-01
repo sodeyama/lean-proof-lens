@@ -47,6 +47,34 @@ function usable(img: MathImage | undefined, maxColumns: number, maxRows: number)
   return !!img && img.columns <= maxColumns && img.rows <= maxRows && img.columns <= ROW_COLUMN_DIACRITICS.length && img.rows <= ROW_COLUMN_DIACRITICS.length;
 }
 
+/** 図（SVG）を PNG（base64）にする係。起動時に設定する（src/node/figureImages.ts） */
+let figureRenderer: ((svg: string, widthPx: number) => string | undefined) | undefined;
+
+export function setFigureRenderer(fn: typeof figureRenderer): void {
+  figureRenderer = fn;
+}
+
+/** 端末の 1 マスの「幅 ÷ 高さ」（多くの等幅フォントで約 0.5）。図の行数をこれで決める */
+const CELL_ASPECT = Number(process.env.LPL_CELL_ASPECT ?? "") || 0.5;
+
+/**
+ * 図を画像の行にする。幅は maxColumns まで（大きすぎないよう 46 桁まで）。使えなければ undefined。
+ * fig は core/figures.ts の Figure（key・svg・w・h）
+ */
+export function figureLines(fig: { key: string; svg: string; w: number; h: number }, maxColumns: number, prefix = "  "): Line[] | undefined {
+  if (!imager?.png || !figureRenderer) return undefined;
+  const columns = Math.min(46, maxColumns - prefix.length);
+  if (columns < 16) return undefined;
+  const rows = Math.max(3, Math.round(columns * (fig.h / fig.w) * CELL_ASPECT));
+  if (columns > ROW_COLUMN_DIACRITICS.length || rows > ROW_COLUMN_DIACRITICS.length) return undefined;
+  const render = figureRenderer;
+  const img = imager.png(fig.key, () => render(fig.svg, fig.w * 2), columns, rows);
+  if (!img) return undefined;
+  const lines: Line[] = [];
+  for (let r = 0; r < img.rows; r++) lines.push([{ text: prefix }, imageSeg(img, r, {})]);
+  return lines;
+}
+
 /** 文中の数式を 1 行の画像の断片にする。使えなければ undefined */
 export function inlineMathSeg(tex: string, base: Omit<Seg, "text">, maxColumns: number): Seg | undefined {
   if (!imager) return undefined;

@@ -3,7 +3,7 @@ import stringWidth from "string-width";
 import { expect, it } from "vitest";
 import { createFixedHintProvider } from "../src/core/tutor.ts";
 import { App } from "../src/tui/App.tsx";
-import { setMathImager } from "../src/tui/math.ts";
+import { setFigureRenderer, setMathImager } from "../src/tui/math.ts";
 import { lessons } from "./helpers.ts";
 const t = (ms = 200) => new Promise((x) => setTimeout(x, ms));
 const strip = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -14,7 +14,14 @@ const strip = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
 it("全容・開いた手・入れ子のどれでも、行が端末の幅を超えない（数式の画像があっても）", async () => {
   // 画像の代わりに、決まった大きさの偽の画像を返す
   let id = 1;
-  setMathImager({ label: "fake", prepare() {}, get: (tex, display) => ({ id: id++ % 200 + 1, columns: Math.min(40, tex.length + 2), rows: display ? 2 : 1 }) });
+  setMathImager({
+    label: "fake",
+    prepare() {},
+    get: (tex, display) => ({ id: (id++ % 200) + 1, columns: Math.min(40, tex.length + 2), rows: display ? 2 : 1 }),
+    png: (_key, b64, columns, rows) => (b64() ? { id: (id++ % 200) + 1, columns, rows } : undefined),
+  });
+  setFigureRenderer(() => "iVBORw0KGgo="); // 図も偽の PNG で出す
+  let figures = 0;
   const ls = lessons();
   const report: string[] = [];
   for (const [lid, cols] of [["subset-trans", 170], ["de-morgan", 120], ["ball-open", 100]] as const) {
@@ -25,6 +32,7 @@ it("全容・開いた手・入れ子のどれでも、行が端末の幅を超�
       const lines = strip(r.lastFrame() ?? "").split("\n");
       lines.forEach((l, n) => { const w = stringWidth(l); if (w > cols) report.push(`${lid} ${cols} ${label} 行${n} 幅${w}: ${JSON.stringify(l)}`); });
       if (lines.length > 50) report.push(`${lid} ${label} 行数 ${lines.length}`);
+      if (lines.some((l) => l.includes("図："))) figures++;
     };
     await t(); check("全容");
     r.stdin.write("\r"); await t(); check("手1を開いた");
@@ -33,5 +41,7 @@ it("全容・開いた手・入れ子のどれでも、行が端末の幅を超�
     r.unmount();
   }
   setMathImager(undefined);
+  setFigureRenderer(undefined);
   expect(report).toEqual([]);
+  expect(figures).toBeGreaterThan(0); // 図が入った画面でも確かめた
 }, 20000);

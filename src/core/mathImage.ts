@@ -24,6 +24,8 @@ export interface MathImager {
   prepare(items: MathTexItem[]): void;
   /** 描けたものを返す。まだなら描く。描けなければ undefined */
   get(tex: string, display: boolean): MathImage | undefined;
+  /** できあがった PNG（base64）を、columns 桁 × rows 行の画像として登録する（図など）。同じ key は二度送らない */
+  png?(key: string, pngBase64: () => string | undefined, columns: number, rows: number): MathImage | undefined;
 }
 
 /** 教材の中の数式（定理・TeX 断片・文中の $…$）を集める */

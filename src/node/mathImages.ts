@@ -76,6 +76,21 @@ export class TmathImager implements MathImager {
     return this.cache.get(k)?.image ?? undefined;
   }
 
+  png(key: string, pngBase64: () => string | undefined, columns: number, rows: number): MathImage | undefined {
+    const k = `P\u0000${key}\u0000${columns}x${rows}`;
+    if (!this.cache.has(k)) {
+      const b64 = this.failed ? undefined : pngBase64();
+      if (!b64) {
+        this.cache.set(k, { key: k, image: null });
+      } else {
+        const id = this.allocateId(k);
+        this.transmit(id, b64, columns, rows);
+        this.cache.set(k, { key: k, image: { id, columns, rows } });
+      }
+    }
+    return this.cache.get(k)?.image ?? undefined;
+  }
+
   prepare(items: MathTexItem[]): void {
     if (this.failed) return;
     const seen = new Set<string>();

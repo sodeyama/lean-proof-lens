@@ -16,7 +16,9 @@ import { pageOf } from "../core/lesson.ts";
 import type { ViewState } from "../core/state.ts";
 import stringWidth from "string-width";
 import { clipLine, plain, wrapSegs, type Line, type Seg } from "./lines.tsx";
-import { C, displayMath, inline } from "./panes.ts";
+import { C, diagramLines, displayMath, inline } from "./panes.ts";
+import { definitionFigure, lessonFigure, nameFigure, stepFigure, type Figure } from "../core/figures.ts";
+import { figureLines } from "./math.ts";
 import { leanSegs, stepCodeLines, stepStateLines } from "./stage.ts";
 
 export const LENS = {
@@ -46,6 +48,14 @@ function fill(line: Line, w: number, bg?: string): Line {
 }
 
 const paperSegs = (text: string, w: number, extra: Omit<Seg, "text"> = {}) => inline(text, w, { color: LENS.paper, ...extra });
+
+/** 図を画像の行にし、下に小さく説明を付ける（画像が使えなければ空） */
+function figureBlock(f: Figure | null, w: number, prefix = ""): Line[] {
+  if (!f) return [];
+  const img = figureLines(f, w, prefix);
+  if (!img) return [];
+  return [[], ...img, ...wrapW([{ text: `${prefix}図：${f.caption}`, color: "#7b818d" }], w, prefix)];
+}
 
 // ---------------------------------------------------------------------------
 // 開いた中身：左右の対
@@ -85,6 +95,11 @@ function stepPairs(ctx: LensContext, state: ViewState, index: number, lw: number
   if (s.content.syntax) words.push(...wrapW([{ text: "読み方  ", color: "#7b818d" }, ...inline(s.content.syntax, lw - 8)], lw, "        "));
   const why: Line[] = [...wrapW(paperSegs(s.content.why || "", rw), rw)];
   for (const t of s.tex.slice(0, 2)) why.push(...displayMath(t.tex, state, rw));
+  // その手の図（ベン図・棒グラフ。注目する領域に色）。画像が使えなければ文字の図
+  const sf = stepFigure(lesson, index);
+  const fig = figureBlock(sf, rw);
+  if (fig.length) why.push(...fig);
+  else if (sf) why.push([], ...diagramLines(lesson, s, { ...state, stepIndex: index }, rw, 12));
   return [
     { leftLabel: "LEAN の状態", left, rightLabel: "何が変わったか", right: wrapW(paperSegs(s.content.changed || "（説明なし）", rw), rw) },
     { leftLabel: "LEAN の言葉", left: words, rightLabel: lesson.generated ? "なぜ正当か（AI・未検証）" : "なぜ正当か", right: why },
@@ -120,7 +135,7 @@ function focusPairs(f: Focus, ctx: LensContext, state: ViewState, lw: number, rw
       if (d.examples?.length) more.push(...wrapW([{ text: "例  ", color: "#7b818d" }, ...paperSegs(d.examples.slice(0, 2).join("　／　"), rw - 4)], rw, "    "));
       if (d.nonExamples?.length) more.push(...wrapW([{ text: "反例  ", color: "#7b818d" }, ...paperSegs(d.nonExamples.slice(0, 2).join("　／　"), rw - 6)], rw, "      "));
       return [
-        { leftLabel: info?.print ? "#print" : "LEAN の名前", left: lean, rightLabel: "紙の定義", right: wrapW(paperSegs(d.paper, rw), rw) },
+        { leftLabel: info?.print ? "#print" : "LEAN の名前", left: lean, rightLabel: "紙の定義", right: [...wrapW(paperSegs(d.paper, rw), rw), ...figureBlock(definitionFigure(d.key), rw)] },
         ...(more.length ? [{ leftLabel: "", left: [], rightLabel: "噛み砕くと", right: more }] : []),
       ];
     }
@@ -133,6 +148,7 @@ function focusPairs(f: Focus, ctx: LensContext, state: ViewState, lw: number, rw
       const stmt = info && info.kind !== "missing" ? /:\s*(.+)$/s.exec(info.check.replace(/\n\s*/g, " "))?.[1] : undefined;
       if (stmt && info?.kind !== "class" && info?.kind !== "structure") right.push(...wrapW(paperSegs(readTarget(stmt.replace(/^∀\s*(?:\{[^}]*\}|\([^)]*\)|\[[^\]]*\]|⦃[^⦄]*⦄|\s)+,\s*/, "")), rw), rw));
       if (right.length === 0) right.push([{ text: "（紙の言葉の説明はまだ無い。左の Lean の主張と、下の名前から読む）", color: "#7b818d" }]);
+      right.push(...figureBlock(nameFigure(info?.resolved ?? f.name) ?? nameFigure(f.name), rw));
       const pairs: Pair[] = [{ leftLabel: "#check", left, rightLabel: "紙では", right }];
       if (info?.print) pairs.push({ leftLabel: "#print", left: leanText(info.print, lw, 12), rightLabel: "", right: [] });
       return pairs;
@@ -201,6 +217,7 @@ export function lensLines(
   push([pill(pg.pages > 1 ? `定理 ${pg.page + 1}/${pg.pages}` : "定理"), { text: "  " }, { text: part.title, bold: true }]);
   for (const l of wrapW([{ text: "  " }, ...paperSegs(part.statement.ja, W - 4)], W, "  ")) push(l);
   for (const l of displayMath(part.statement.tex, state, W)) push(l);
+  for (const l of figureBlock(lessonFigure(lesson), W, "  ")) push(l);
   push([]);
 
   // 対訳の表（全容）

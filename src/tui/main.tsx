@@ -33,7 +33,8 @@ import { createGeminiSpeaker } from "../node/geminiTts.ts";
 import { getSecret, loadOpRefs, takeFromEnv } from "../node/secrets.ts";
 import { detectVoice, ensureListenBinary, LiveListener, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
 import { App } from "./App.tsx";
-import { setMathImager } from "./math.ts";
+import { setFigureRenderer, setMathImager } from "./math.ts";
+import { createFigureRenderer } from "../node/figureImages.ts";
 
 // --lang en は LPL_LANG=en と同じ（教材を読む前に決める）
 const langArg = process.argv.indexOf("--lang");
@@ -71,6 +72,8 @@ if (wanted && wanted !== initialProviderId) notes.push(`LPL_TUTOR=${wanted} は�
 // 数式の画像（terminal-math）。全教材の数式を先にまとめて組版し、端末に送っておく
 const math = detectMathImages();
 setMathImager(math.imager);
+// 図は、数式の画像が使えるときだけ（同じ Kitty の画像の道で出す）
+if (math.imager) setFigureRenderer(createFigureRenderer());
 math.imager?.prepare(lessons.flatMap((l) => collectLessonMath(l.content)));
 
 // 端末内音声認識の補助コマンドが無ければ、初回だけビルドする（swiftc があるとき）
