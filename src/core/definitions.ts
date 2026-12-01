@@ -9,7 +9,41 @@ export interface Definition {
   /** Lean での名前（この名前がコードやゴールに出てきたら、この定義を出す） */
   lean: string[];
   paper: string;
+  /** 噛み砕いた説明（定義のページで出す） */
+  explain?: string;
+  /** 例（$…$ 可） */
+  examples?: string[];
+  /** 定義を満たさない例（反例） */
+  nonExamples?: string[];
 }
+
+/** 定義のページで出す説明・例・反例（標準的な数学として一から書いたもの） */
+const EXTRA: Record<string, Pick<Definition, "explain" | "examples" | "nonExamples">> = {
+  subset: { explain: "「A の元はどれも B に入っている」こと。A = B のときも A ⊆ B は成り立つ。示すときは、A の元を一つ任意に取って、それが B に入ることを言う。", examples: ["$\\{1, 2\\} \\subseteq \\{1, 2, 3\\}$", "どんな $A$ でも $\\emptyset \\subseteq A$、$A \\subseteq A$"], nonExamples: ["$\\{1, 4\\} \\not\\subseteq \\{1, 2, 3\\}$（4 が入っていない）"] },
+  "set-eq": { explain: "集合は「何が入っているか」だけで決まる。並べ方や重複は関係ない。だから等しいことは、両方向の包含（⊆ と ⊇）で示す。", examples: ["$\\{1, 2\\} = \\{2, 1\\} = \\{1, 1, 2\\}$", "$\\{x \\in \\mathbb{R} \\mid x^2 = 1\\} = \\{-1, 1\\}$"], nonExamples: ["$\\{1\\} \\ne \\{\\{1\\}\\}$（元が 1 か、集合 {1} か）"] },
+  compl: { explain: "全体集合 X の中で、A に入らないものを全部集めた集合。どの全体集合で考えているかで中身が変わる。", examples: ["$X = \\mathbb{Z}$, $A$ = 偶数全体なら $A^c$ = 奇数全体"], nonExamples: [] },
+  image: { explain: "A の元を f で送った先を全部集めた集合。y が像に入るかは「y に送られてくる元が A の中にあるか」で決まる（∃ の形）。", examples: ["$f(x) = x^2$, $A = \\{-1, 1, 2\\}$ なら $f(A) = \\{1, 4\\}$"], nonExamples: [] },
+  preimage: { explain: "f で送ると B に入るような元を全部集めた集合。f の逆写像が無くても定義できる。∩・∪・補集合ときれいに入れ替わる。", examples: ["$f(x) = x^2$ のとき $f^{-1}(\\{4\\}) = \\{-2, 2\\}$、$f^{-1}(\\{-1\\}) = \\emptyset$"], nonExamples: [] },
+  injective: { explain: "違う元は違う元に送る写像（1 対 1）。示すときは「f(a) = f(b) と仮定して a = b を導く」。", examples: ["$f(x) = 2x + 1$（$\\mathbb{R} \\to \\mathbb{R}$）"], nonExamples: ["$f(x) = x^2$（$\\mathbb{R} \\to \\mathbb{R}$）：$f(-1) = f(1)$"] },
+  surjective: { explain: "行き先の集合のどの元にも、そこへ送られてくる元がある写像（もれなく覆う）。示すときは y を任意に取り、f(x) = y となる x を作る。", examples: ["$f(x) = x^3$（$\\mathbb{R} \\to \\mathbb{R}$）"], nonExamples: ["$f(x) = x^2$（$\\mathbb{R} \\to \\mathbb{R}$）：$-1$ に送られる元が無い"] },
+  bijective: { explain: "1 対 1 で、しかももれなく対応する写像。逆写像をもつことと同じ。集合の「大きさ（濃度）が等しい」ことを全単射で定義する。", examples: ["$\\mathbb{N} \\to$ 偶数全体, $n \\mapsto 2n$"], nonExamples: [] },
+  equivalence: { explain: "「同じとみなす」関係の条件。同値関係があると、集合を互いに交わらない同値類に分けられる（類別）。", examples: ["整数の「n で割った余りが等しい」", "三角形の「相似」"], nonExamples: ["実数の $\\le$（対称律が成り立たない）"] },
+  countable: { explain: "自然数で番号を付けて並べ尽くせる集合。有限集合、ℕ、ℤ、ℚ は可算。ℝ は可算でない（対角線論法）。", examples: ["$\\mathbb{Z}$, $\\mathbb{Q}$, $\\mathbb{N} \\times \\mathbb{N}$"], nonExamples: ["$\\mathbb{R}$", "$\\mathbb{N}$ の冪集合"] },
+  "partial-order": { explain: "大小の比べ方の条件。どの二つも比べられる（全順序）とは限らない。", examples: ["集合の包含 $\\subseteq$", "自然数の割り切る関係"], nonExamples: ["整数の $<$（反射律 $a < a$ が成り立たない）"] },
+  zorn: { explain: "無限のものの中から「これ以上大きくできないもの」を取り出す道具。基底の存在、極大イデアルの存在などで使う。", examples: ["ベクトル空間の一次独立な部分集合を包含で並べると、極大なもの（基底）がある"], nonExamples: [] },
+  topology: { explain: "「どれが開集合か」を決めることで、近さ・連続・収束を距離なしで語れるようにしたもの。同じ集合に、いろいろな位相が入る。", examples: ["$\\mathbb{R}$ の通常の位相（開区間の和）", "離散位相（すべての部分集合が開）", "密着位相（$\\emptyset$ と全体だけが開）"], nonExamples: ["$\\{1,2,3\\}$ 上で $\\{\\emptyset, \\{1\\}, \\{2\\}, X\\}$（$\\{1\\} \\cup \\{2\\}$ が入っていない）"] },
+  open: { explain: "位相を決めたときに「開集合」と指定された集合。直観的には「境界を含まない」「各点のまわりに少し余裕がある」集合。", examples: ["$\\mathbb{R}$ の開区間 $(0, 1)$"], nonExamples: ["$\\mathbb{R}$ の閉区間 $[0, 1]$（端点 0 のまわりに余裕が無い）"] },
+  closed: { explain: "補集合が開集合であること。「開でない」ことではない。開でも閉でもある集合も、どちらでもない集合もある。", examples: ["$\\mathbb{R}$ の $[0, 1]$", "$\\mathbb{R}$ 自身（開でも閉でもある）"], nonExamples: ["$\\mathbb{R}$ の $[0, 1)$（開でも閉でもない）"] },
+  continuous: { explain: "開集合を逆像で引き戻すと開集合になる写像。距離空間では、ε-δ の連続と同じことになる。", examples: ["多項式関数 $\\mathbb{R} \\to \\mathbb{R}$", "恒等写像"], nonExamples: ["符号関数（0 で跳ぶ）"] },
+  metric: { explain: "二点の「距離」を決めた集合。距離から開球が決まり、開球で開集合（位相）が決まる。", examples: ["$\\mathbb{R}^n$ のユークリッド距離", "離散距離（違えば 1、同じなら 0）"], nonExamples: [] },
+  ball: { explain: "中心からの距離が r 未満の点を全部集めた集合（境界の球面は含まない）。距離空間の開集合の基本の形。", examples: ["$\\mathbb{R}$ では $B(x, r) = (x - r, x + r)$"], nonExamples: [] },
+  compact: { explain: "どんな開被覆も有限個で済ませられる集合。ℝⁿ では「有界な閉集合」と同じ（ハイネ・ボレル）。連続関数は最大値・最小値をとる。", examples: ["$[0, 1]$", "有限集合"], nonExamples: ["$(0, 1)$（$(1/n, 1)$ の被覆は有限個で済まない）", "$\\mathbb{R}$"] },
+  connected: { explain: "二つの交わらない開集合に分けられない、ひとつながりの集合。ℝ の連結な部分集合は区間。中間値の定理の背景。", examples: ["$\\mathbb{R}$ の区間"], nonExamples: ["$(0, 1) \\cup (2, 3)$"] },
+  hausdorff: { explain: "違う 2 点を、交わらない開集合で引き離せる空間。点列の極限が一つに決まる。", examples: ["距離空間（いつもハウスドルフ）"], nonExamples: ["2 点以上の集合の密着位相"] },
+  cauchy: { explain: "先へ行くほど項どうしが互いにいくらでも近づく点列。極限の値を知らなくても判定できる。どのコーシー列も収束する空間を完備という。", examples: ["$\\mathbb{R}$ の収束する数列"], nonExamples: ["$\\mathbb{Q}$ で $\\sqrt{2}$ に近づく小数の列（コーシー列だが $\\mathbb{Q}$ では収束しない）"] },
+  norm: { explain: "ベクトルの「長さ」。ノルムから距離 $d(x, y) = \\|x - y\\|$ が決まる。完備なノルム空間がバナッハ空間。", examples: ["$\\mathbb{R}^n$ のユークリッドノルム", "最大値ノルム $\\max_i |x_i|$"], nonExamples: [] },
+};
+
 
 export const DEFINITIONS: Definition[] = [
   { key: "subset", title: "包含 ⊆", lean: ["⊆", "HasSubset"], paper: "$A \\subseteq B$ とは、任意の $x$ について $x \\in A$ ならば $x \\in B$ が成り立つこと。" },
@@ -35,7 +69,7 @@ export const DEFINITIONS: Definition[] = [
   { key: "hausdorff", title: "ハウスドルフ空間（T₂）", lean: ["T2Space"], paper: "異なる任意の 2 点 $x \\ne y$ に対して、$x \\in U$, $y \\in V$, $U \\cap V = \\emptyset$ となる開集合 $U, V$ があること。" },
   { key: "cauchy", title: "コーシー列", lean: ["CauchySeq"], paper: "点列 $(x_n)$ がコーシー列とは、任意の $\\varepsilon > 0$ に対して、ある $N$ があって $m, n \\ge N$ なら $d(x_m, x_n) < \\varepsilon$ となること。" },
   { key: "norm", title: "ノルム", lean: ["‖", "norm", "NormedAddCommGroup"], paper: "ベクトル空間上の関数 $\\|\\cdot\\|$ で、$\\|x\\| = 0 \\iff x = 0$、$\\|cx\\| = |c|\\,\\|x\\|$、三角不等式 $\\|x+y\\| \\le \\|x\\| + \\|y\\|$ を満たすもの。" },
-];
+].map((d) => ({ ...d, ...(EXTRA[d.key] ?? {}) }));
 
 /** コードやゴールの文字列に出てくる定義（出てきた順、重複なし） */
 export function definitionsIn(text: string): Definition[] {
