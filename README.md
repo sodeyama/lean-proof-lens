@@ -97,10 +97,11 @@ Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲
 ```sh
 cp .env.example .env.op      # 中身は 1Password の参照（op://…）だけ。.env.op は .gitignore 済み
 # .env.op の GEMINI_API_KEY= に、自分の 1Password の項目の参照を書く
-npm run start:gemini         # = op run --env-file=.env.op -- tsx src/tui/main.tsx
+npm run start:gemini         # = tsx src/tui/main.tsx --secrets .env.op（起動時に op read で読む）
 ```
 
-- **鍵は公開リポジトリに入れない**：API キーは `op run` が起動時に環境変数 `GEMINI_API_KEY` として渡す。ファイル・引数・ログには書かない。Gemini にはヘッダー（`x-goog-api-key`）で渡し、URL に載せない。エラーの文に鍵が混じっても伏せて表示する。
+- **鍵は公開リポジトリに入れない**：API キーは起動時に `op read` で 1Password から読み、プロセスのメモリにだけ置く。環境変数には入れない（claude・codex・lake などの子プロセスに渡さない）。ファイル・引数・ログには書かない。
+  `op run` で包まないのは、op run が出力をパイプで受けるため TUI から端末が見えなくなり、画面が崩れるから。Gemini にはヘッダー（`x-goog-api-key`）で渡し、URL に載せない。エラーの文に鍵が混じっても伏せて表示する。
 - `op://` の参照（Vault・項目の名前）も公開しないため、`.env.op` は手元だけに置く。リポジトリには形だけの `.env.example` を置く。
 - **コミット・push の前の検査**：`.githooks/` の pre-commit と pre-push で gitleaks を動かし、秘密が見つかれば止める。`npm install`（prepare）か `git config core.hooksPath .githooks` で有効になる。全体の検査は `npm run secrets:scan`。
 - **送るもの**：読み上げる文だけ（Google の Gemini API へ）。画面のチューター欄に送り先を出す。音声は一時ファイルで再生してすぐ消す。
