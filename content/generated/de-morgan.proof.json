@@ -1,0 +1,1881 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/DeMorgan.lean",
+  "sourceHash": "de56c6ae2d6c1ef136eb9e649e0c82068c7801230dba2d3c55e5b3bc2ca64e18",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib.Data.Set.Basic\n\n/-!\n# ド・モルガンの法則：(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ\n\n集合の等号を示すため、任意の点 x を取り、所属の同値を両方向で示す。\n既存のド・モルガンの定理（`Set.compl_union`）や `simp` で丸ごと閉じず、\n所属を論理式へ言い換える一手（`simp only` に使う補題を名指し）だけを使う。\n\n対の法則 (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ は、片方向で排中律（`by_cases`）を使う。\n-/\n\nnamespace LeanProofLens.DeMorgan\n\nopen Set\n\nvariable {α : Type*}\n\ntheorem compl_union_eq (A B : Set α) : (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ := by\n  -- @step dm.ext\n  ext x\n  -- @step dm.unfold\n  simp only [mem_compl_iff, mem_union, mem_inter_iff]\n  -- @step dm.split\n  constructor\n  · -- @step dm.fwd.intro\n    intro h\n    -- @step dm.fwd.and\n    constructor\n    · -- @step dm.fwd.notA\n      intro hA\n      exact h (Or.inl hA)\n    · -- @step dm.fwd.notB\n      intro hB\n      exact h (Or.inr hB)\n  · -- @step dm.bwd.intro\n    intro h hAB\n    -- @step dm.bwd.cases\n    rcases hAB with hA | hB\n    · -- @step dm.bwd.inl\n      exact h.1 hA\n    · -- @step dm.bwd.inr\n      exact h.2 hB\n\ntheorem compl_inter_eq (A B : Set α) : (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ := by\n  -- @step dual.ext\n  ext x\n  -- @step dual.unfold\n  simp only [mem_compl_iff, mem_union, mem_inter_iff]\n  -- @step dual.split\n  constructor\n  · -- @step dual.fwd.intro\n    intro h\n    -- @step dual.fwd.em\n    by_cases hA : x ∈ A\n    · -- @step dual.fwd.inA\n      right\n      intro hB\n      exact h ⟨hA, hB⟩\n    · -- @step dual.fwd.notA\n      left\n      exact hA\n  · -- @step dual.bwd\n    rintro (hA | hB) ⟨hA', hB'⟩\n    · exact hA hA'\n    · exact hB hB'\n\nend LeanProofLens.DeMorgan\n",
+  "steps": [
+    {
+      "stepId": "dm.ext",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 21
+        },
+        "end": {
+          "col": 7,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Elab.Tactic.Ext.ext",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 7,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            }
+          ],
+          "pp": "α : Type u_1\nA B : Set α\n⊢ (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ",
+          "target": "(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ",
+          "target": "x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ"
+        }
+      ]
+    },
+    {
+      "stepId": "dm.unfold",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 23
+        },
+        "end": {
+          "col": 53,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.simp",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 23
+            },
+            "end": {
+              "col": 53,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ",
+          "target": "x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B",
+          "target": "¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B"
+        }
+      ]
+    },
+    {
+      "stepId": "dm.split",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 25
+        },
+        "end": {
+          "col": 13,
+          "line": 25
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.constructor",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 25
+            },
+            "end": {
+              "col": 13,
+              "line": 25
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B",
+          "target": "¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∨ x ∈ B) → ¬x ∈ A ∧ ¬x ∈ B",
+          "target": "¬(x ∈ A ∨ x ∈ B) → ¬x ∈ A ∧ ¬x ∈ B"
+        },
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬x ∈ A ∧ ¬x ∈ B → ¬(x ∈ A ∨ x ∈ B)",
+          "target": "¬x ∈ A ∧ ¬x ∈ B → ¬(x ∈ A ∨ x ∈ B)"
+        }
+      ]
+    },
+    {
+      "stepId": "dm.fwd.intro",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 27
+        },
+        "end": {
+          "col": 11,
+          "line": 27
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 27
+            },
+            "end": {
+              "col": 11,
+              "line": 27
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∨ x ∈ B) → ¬x ∈ A ∧ ¬x ∈ B",
+          "target": "¬(x ∈ A ∨ x ∈ B) → ¬x ∈ A ∧ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∨ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∨ x ∈ B)\n⊢ ¬x ∈ A ∧ ¬x ∈ B",
+          "target": "¬x ∈ A ∧ ¬x ∈ B"
+        }
+      ]
+    },
+    {
+      "stepId": "dm.fwd.and",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 29
+        },
+        "end": {
+          "col": 15,
+          "line": 29
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.constructor",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 29
+            },
+            "end": {
+              "col": 15,
+              "line": 29
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∨ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∨ x ∈ B)\n⊢ ¬x ∈ A ∧ ¬x ∈ B",
+          "target": "¬x ∈ A ∧ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mp.left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∨ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp.left\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∨ x ∈ B)\n⊢ ¬x ∈ A",
+          "target": "¬x ∈ A"
+        },
+        {
+          "case": "h.mp.right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∨ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp.right\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∨ x ∈ B)\n⊢ ¬x ∈ B",
+          "target": "¬x ∈ B"
+        }
+      ]
+    },
+    {
+      "stepId": "dm.fwd.notA",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 31
+        },
+        "end": {
+          "col": 25,
+          "line": 32
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 31
+            },
+            "end": {
+              "col": 14,
+              "line": 31
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 32
+            },
+            "end": {
+              "col": 25,
+              "line": 32
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp.left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∨ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp.left\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∨ x ∈ B)\n⊢ ¬x ∈ A",
+          "target": "¬x ∈ A"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dm.fwd.notB",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 34
+        },
+        "end": {
+          "col": 25,
+          "line": 35
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 34
+            },
+            "end": {
+              "col": 14,
+              "line": 34
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 35
+            },
+            "end": {
+              "col": 25,
+              "line": 35
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp.right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∨ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp.right\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∨ x ∈ B)\n⊢ ¬x ∈ B",
+          "target": "¬x ∈ B"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dm.bwd.intro",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 37
+        },
+        "end": {
+          "col": 15,
+          "line": 37
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 37
+            },
+            "end": {
+              "col": 15,
+              "line": 37
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬x ∈ A ∧ ¬x ∈ B → ¬(x ∈ A ∨ x ∈ B)",
+          "target": "¬x ∈ A ∧ ¬x ∈ B → ¬(x ∈ A ∨ x ∈ B)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬x ∈ A ∧ ¬x ∈ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hAB",
+              "type": "x ∈ A ∨ x ∈ B"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B : Set α\nx : α\nh : ¬x ∈ A ∧ ¬x ∈ B\nhAB : x ∈ A ∨ x ∈ B\n⊢ False",
+          "target": "False"
+        }
+      ]
+    },
+    {
+      "stepId": "dm.bwd.cases",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 39
+        },
+        "end": {
+          "col": 27,
+          "line": 39
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rcases",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 39
+            },
+            "end": {
+              "col": 27,
+              "line": 39
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬x ∈ A ∧ ¬x ∈ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hAB",
+              "type": "x ∈ A ∨ x ∈ B"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B : Set α\nx : α\nh : ¬x ∈ A ∧ ¬x ∈ B\nhAB : x ∈ A ∨ x ∈ B\n⊢ False",
+          "target": "False"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mpr.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬x ∈ A ∧ ¬x ∈ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "case h.mpr.inl\nα : Type u_1\nA B : Set α\nx : α\nh : ¬x ∈ A ∧ ¬x ∈ B\nhA : x ∈ A\n⊢ False",
+          "target": "False"
+        },
+        {
+          "case": "h.mpr.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬x ∈ A ∧ ¬x ∈ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "case h.mpr.inr\nα : Type u_1\nA B : Set α\nx : α\nh : ¬x ∈ A ∧ ¬x ∈ B\nhB : x ∈ B\n⊢ False",
+          "target": "False"
+        }
+      ]
+    },
+    {
+      "stepId": "dm.bwd.inl",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 41
+        },
+        "end": {
+          "col": 18,
+          "line": 41
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 41
+            },
+            "end": {
+              "col": 18,
+              "line": 41
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr.inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬x ∈ A ∧ ¬x ∈ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "case h.mpr.inl\nα : Type u_1\nA B : Set α\nx : α\nh : ¬x ∈ A ∧ ¬x ∈ B\nhA : x ∈ A\n⊢ False",
+          "target": "False"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dm.bwd.inr",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 43
+        },
+        "end": {
+          "col": 18,
+          "line": 43
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 43
+            },
+            "end": {
+              "col": 18,
+              "line": 43
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr.inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬x ∈ A ∧ ¬x ∈ B"
+            },
+            {
+              "inaccessible": false,
+              "name": "hB",
+              "type": "x ∈ B"
+            }
+          ],
+          "pp": "case h.mpr.inr\nα : Type u_1\nA B : Set α\nx : α\nh : ¬x ∈ A ∧ ¬x ∈ B\nhB : x ∈ B\n⊢ False",
+          "target": "False"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dual.ext",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 47
+        },
+        "end": {
+          "col": 7,
+          "line": 47
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Elab.Tactic.Ext.ext",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 47
+            },
+            "end": {
+              "col": 7,
+              "line": 47
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            }
+          ],
+          "pp": "α : Type u_1\nA B : Set α\n⊢ (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ",
+          "target": "(A ∩ B)ᶜ = Aᶜ ∪ Bᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ x ∈ (A ∩ B)ᶜ ↔ x ∈ Aᶜ ∪ Bᶜ",
+          "target": "x ∈ (A ∩ B)ᶜ ↔ x ∈ Aᶜ ∪ Bᶜ"
+        }
+      ]
+    },
+    {
+      "stepId": "dual.unfold",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 49
+        },
+        "end": {
+          "col": 53,
+          "line": 49
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.simp",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 49
+            },
+            "end": {
+              "col": 53,
+              "line": 49
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ x ∈ (A ∩ B)ᶜ ↔ x ∈ Aᶜ ∪ Bᶜ",
+          "target": "x ∈ (A ∩ B)ᶜ ↔ x ∈ Aᶜ ∪ Bᶜ"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∧ x ∈ B) ↔ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬(x ∈ A ∧ x ∈ B) ↔ ¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ]
+    },
+    {
+      "stepId": "dual.split",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 51
+        },
+        "end": {
+          "col": 13,
+          "line": 51
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.constructor",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 51
+            },
+            "end": {
+              "col": 13,
+              "line": 51
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∧ x ∈ B) ↔ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬(x ∈ A ∧ x ∈ B) ↔ ¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∧ x ∈ B) → ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬(x ∈ A ∧ x ∈ B) → ¬x ∈ A ∨ ¬x ∈ B"
+        },
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬x ∈ A ∨ ¬x ∈ B → ¬(x ∈ A ∧ x ∈ B)",
+          "target": "¬x ∈ A ∨ ¬x ∈ B → ¬(x ∈ A ∧ x ∈ B)"
+        }
+      ]
+    },
+    {
+      "stepId": "dual.fwd.intro",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 53
+        },
+        "end": {
+          "col": 11,
+          "line": 53
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 53
+            },
+            "end": {
+              "col": 11,
+              "line": 53
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬(x ∈ A ∧ x ∈ B) → ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬(x ∈ A ∧ x ∈ B) → ¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∧ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∧ x ∈ B)\n⊢ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ]
+    },
+    {
+      "stepId": "dual.fwd.em",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 55
+        },
+        "end": {
+          "col": 23,
+          "line": 55
+        }
+      },
+      "tactics": [
+        {
+          "kind": "«tacticBy_cases_:_»",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 55
+            },
+            "end": {
+              "col": 23,
+              "line": 55
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mp",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∧ x ∈ B)"
+            }
+          ],
+          "pp": "case h.mp\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∧ x ∈ B)\n⊢ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "pos",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∧ x ∈ B)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "case pos\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∧ x ∈ B)\nhA : x ∈ A\n⊢ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬x ∈ A ∨ ¬x ∈ B"
+        },
+        {
+          "case": "neg",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∧ x ∈ B)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "¬x ∈ A"
+            }
+          ],
+          "pp": "case neg\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∧ x ∈ B)\nhA : ¬x ∈ A\n⊢ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ]
+    },
+    {
+      "stepId": "dual.fwd.inA",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 57
+        },
+        "end": {
+          "col": 22,
+          "line": 59
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.right",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 57
+            },
+            "end": {
+              "col": 11,
+              "line": 57
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 58
+            },
+            "end": {
+              "col": 14,
+              "line": 58
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 59
+            },
+            "end": {
+              "col": 22,
+              "line": 59
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "pos",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∧ x ∈ B)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "x ∈ A"
+            }
+          ],
+          "pp": "case pos\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∧ x ∈ B)\nhA : x ∈ A\n⊢ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dual.fwd.notA",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 6,
+          "line": 61
+        },
+        "end": {
+          "col": 14,
+          "line": 62
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.left",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 61
+            },
+            "end": {
+              "col": 10,
+              "line": 61
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 62
+            },
+            "end": {
+              "col": 14,
+              "line": 62
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "neg",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "¬(x ∈ A ∧ x ∈ B)"
+            },
+            {
+              "inaccessible": false,
+              "name": "hA",
+              "type": "¬x ∈ A"
+            }
+          ],
+          "pp": "case neg\nα : Type u_1\nA B : Set α\nx : α\nh : ¬(x ∈ A ∧ x ∈ B)\nhA : ¬x ∈ A\n⊢ ¬x ∈ A ∨ ¬x ∈ B",
+          "target": "¬x ∈ A ∨ ¬x ∈ B"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dual.bwd",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 64
+        },
+        "end": {
+          "col": 18,
+          "line": 66
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rintro",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 64
+            },
+            "end": {
+              "col": 31,
+              "line": 64
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 65
+            },
+            "end": {
+              "col": 18,
+              "line": 65
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 6,
+              "line": 66
+            },
+            "end": {
+              "col": 18,
+              "line": 66
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.mpr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "case h.mpr\nα : Type u_1\nA B : Set α\nx : α\n⊢ ¬x ∈ A ∨ ¬x ∈ B → ¬(x ∈ A ∧ x ∈ B)",
+          "target": "¬x ∈ A ∨ ¬x ∈ B → ¬(x ∈ A ∧ x ∈ B)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.DeMorgan.compl_union_eq",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 19
+        },
+        "end": {
+          "col": 18,
+          "line": 43
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 45
+        },
+        "end": {
+          "col": 18,
+          "line": 66
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.DeMorgan.compl_union_eq": [
+        "propext",
+        "Quot.sound"
+      ],
+      "LeanProofLens.DeMorgan.compl_inter_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

@@ -1,0 +1,424 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Topology.lean",
+  "sourceHash": "1a0050376545974ec5afe33edf99eb4f4168bc301da96b7ec2231faa237c740c",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib.Topology.Basic\n\n/-!\n# 開集合 2 つの共通部分は開\n\n位相空間の公理（`TopologicalSpace.isOpen_inter`）から来る。\n`hs.inter ht` は既存ライブラリの結果 `IsOpen.inter` を適用する一手。\nここで示すのは「2 つ（したがって有限個）」であり、任意個の共通部分については何も言わない。\n-/\n\nnamespace LeanProofLens.Topology\n\nvariable {X : Type*} [TopologicalSpace X]\n\ntheorem open_inter {s t : Set X} (hs : IsOpen s) (ht : IsOpen t) : IsOpen (s ∩ t) := by\n  -- @step top.lib\n  exact hs.inter ht\n\ntheorem open_inter_from_axiom {s t : Set X} (hs : IsOpen s) (ht : IsOpen t) :\n    IsOpen (s ∩ t) := by\n  -- @step top.axiom\n  exact TopologicalSpace.isOpen_inter s t hs ht\n\ntheorem open_inter3 {s t u : Set X} (hs : IsOpen s) (ht : IsOpen t) (hu : IsOpen u) :\n    IsOpen (s ∩ t ∩ u) := by\n  -- @step top3.first\n  have hst : IsOpen (s ∩ t) := hs.inter ht\n  -- @step top3.second\n  exact hst.inter hu\n\nend LeanProofLens.Topology\n",
+  "steps": [
+    {
+      "stepId": "top.lib",
+      "decl": "LeanProofLens.Topology.open_inter",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 19,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 19,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "s",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "t",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hs",
+              "type": "IsOpen s"
+            },
+            {
+              "inaccessible": false,
+              "name": "ht",
+              "type": "IsOpen t"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\ns t : Set X\nhs : IsOpen s\nht : IsOpen t\n⊢ IsOpen (s ∩ t)",
+          "target": "IsOpen (s ∩ t)"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "top.axiom",
+      "decl": "LeanProofLens.Topology.open_inter_from_axiom",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 22
+        },
+        "end": {
+          "col": 47,
+          "line": 22
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 22
+            },
+            "end": {
+              "col": 47,
+              "line": 22
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "s",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "t",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hs",
+              "type": "IsOpen s"
+            },
+            {
+              "inaccessible": false,
+              "name": "ht",
+              "type": "IsOpen t"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\ns t : Set X\nhs : IsOpen s\nht : IsOpen t\n⊢ IsOpen (s ∩ t)",
+          "target": "IsOpen (s ∩ t)"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "top3.first",
+      "decl": "LeanProofLens.Topology.open_inter3",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 27
+        },
+        "end": {
+          "col": 42,
+          "line": 27
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 27
+            },
+            "end": {
+              "col": 42,
+              "line": 27
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "s",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "t",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "u",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hs",
+              "type": "IsOpen s"
+            },
+            {
+              "inaccessible": false,
+              "name": "ht",
+              "type": "IsOpen t"
+            },
+            {
+              "inaccessible": false,
+              "name": "hu",
+              "type": "IsOpen u"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\ns t u : Set X\nhs : IsOpen s\nht : IsOpen t\nhu : IsOpen u\n⊢ IsOpen (s ∩ t ∩ u)",
+          "target": "IsOpen (s ∩ t ∩ u)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "s",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "t",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "u",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hs",
+              "type": "IsOpen s"
+            },
+            {
+              "inaccessible": false,
+              "name": "ht",
+              "type": "IsOpen t"
+            },
+            {
+              "inaccessible": false,
+              "name": "hu",
+              "type": "IsOpen u"
+            },
+            {
+              "inaccessible": false,
+              "name": "hst",
+              "type": "IsOpen (s ∩ t)"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\ns t u : Set X\nhs : IsOpen s\nht : IsOpen t\nhu : IsOpen u\nhst : IsOpen (s ∩ t)\n⊢ IsOpen (s ∩ t ∩ u)",
+          "target": "IsOpen (s ∩ t ∩ u)"
+        }
+      ]
+    },
+    {
+      "stepId": "top3.second",
+      "decl": "LeanProofLens.Topology.open_inter3",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 29
+        },
+        "end": {
+          "col": 20,
+          "line": 29
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 29
+            },
+            "end": {
+              "col": 20,
+              "line": 29
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "X",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "TopologicalSpace X"
+            },
+            {
+              "inaccessible": false,
+              "name": "s",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "t",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "u",
+              "type": "Set X"
+            },
+            {
+              "inaccessible": false,
+              "name": "hs",
+              "type": "IsOpen s"
+            },
+            {
+              "inaccessible": false,
+              "name": "ht",
+              "type": "IsOpen t"
+            },
+            {
+              "inaccessible": false,
+              "name": "hu",
+              "type": "IsOpen u"
+            },
+            {
+              "inaccessible": false,
+              "name": "hst",
+              "type": "IsOpen (s ∩ t)"
+            }
+          ],
+          "pp": "X : Type u_1\ninst✝ : TopologicalSpace X\ns t u : Set X\nhs : IsOpen s\nht : IsOpen t\nhu : IsOpen u\nhst : IsOpen (s ∩ t)\n⊢ IsOpen (s ∩ t ∩ u)",
+          "target": "IsOpen (s ∩ t ∩ u)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Topology.open_inter",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 15
+        },
+        "end": {
+          "col": 19,
+          "line": 17
+        }
+      }
+    },
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Topology.open_inter3",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 24
+        },
+        "end": {
+          "col": 20,
+          "line": 29
+        }
+      }
+    },
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Topology.open_inter_from_axiom",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 19
+        },
+        "end": {
+          "col": 47,
+          "line": 22
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Topology.open_inter": [],
+      "LeanProofLens.Topology.open_inter3": [],
+      "LeanProofLens.Topology.open_inter_from_axiom": []
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

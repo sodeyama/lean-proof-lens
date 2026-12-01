@@ -1,0 +1,809 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/SpeedZones.lean",
+  "sourceHash": "f9587b34c278dcf018a947ebc3dedf85cb2287092dd2a59b85d6c169f9969d33",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib.Data.Real.Basic\nimport Mathlib.Order.Interval.Set.Basic\n\n/-!\n# 走行速度のゾーン（半開区間）\n\n速度を [a, b), [b, c) … の半開区間に分ける。境界値 b は上のゾーンにだけ入る。\n度数・割合の集計そのものは TypeScript 側の人工データで、ここでは形式検証していない。\n-/\n\nnamespace LeanProofLens.SpeedZones\n\ntheorem boundary_not_in_lower (a b : ℝ) : b ∉ Set.Ico a b := by\n  -- @step sz.lower.unfold\n  rw [Set.mem_Ico]\n  -- @step sz.lower.intro\n  intro h\n  -- @step sz.lower.contra\n  exact lt_irrefl b h.2\n\ntheorem boundary_in_upper (b c : ℝ) (hbc : b < c) : b ∈ Set.Ico b c := by\n  -- @step sz.upper.unfold\n  rw [Set.mem_Ico]\n  -- @step sz.upper.split\n  constructor\n  · -- @step sz.upper.le\n    exact le_refl b\n  · -- @step sz.upper.lt\n    exact hbc\n\ntheorem zones_disjoint (a b c : ℝ) : Disjoint (Set.Ico a b) (Set.Ico b c) := by\n  -- @step sz.disj.left\n  rw [Set.disjoint_left]\n  -- @step sz.disj.intro\n  intro x hx1 hx2\n  -- @step sz.disj.contra\n  exact absurd hx2.1 (not_le.mpr hx1.2)\n\nend LeanProofLens.SpeedZones\n",
+  "steps": [
+    {
+      "stepId": "sz.lower.unfold",
+      "decl": "LeanProofLens.SpeedZones.boundary_not_in_lower",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 18,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 18,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b : ℝ\n⊢ b ∉ Set.Ico a b",
+          "target": "b ∉ Set.Ico a b"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b : ℝ\n⊢ ¬(a ≤ b ∧ b < b)",
+          "target": "¬(a ≤ b ∧ b < b)"
+        }
+      ]
+    },
+    {
+      "stepId": "sz.lower.intro",
+      "decl": "LeanProofLens.SpeedZones.boundary_not_in_lower",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 9,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 9,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b : ℝ\n⊢ ¬(a ≤ b ∧ b < b)",
+          "target": "¬(a ≤ b ∧ b < b)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "a ≤ b ∧ b < b"
+            }
+          ],
+          "pp": "a b : ℝ\nh : a ≤ b ∧ b < b\n⊢ False",
+          "target": "False"
+        }
+      ]
+    },
+    {
+      "stepId": "sz.lower.contra",
+      "decl": "LeanProofLens.SpeedZones.boundary_not_in_lower",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 23,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 23,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "a ≤ b ∧ b < b"
+            }
+          ],
+          "pp": "a b : ℝ\nh : a ≤ b ∧ b < b\n⊢ False",
+          "target": "False"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "sz.upper.unfold",
+      "decl": "LeanProofLens.SpeedZones.boundary_in_upper",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 23
+        },
+        "end": {
+          "col": 18,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 23
+            },
+            "end": {
+              "col": 18,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hbc",
+              "type": "b < c"
+            }
+          ],
+          "pp": "b c : ℝ\nhbc : b < c\n⊢ b ∈ Set.Ico b c",
+          "target": "b ∈ Set.Ico b c"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hbc",
+              "type": "b < c"
+            }
+          ],
+          "pp": "b c : ℝ\nhbc : b < c\n⊢ b ≤ b ∧ b < c",
+          "target": "b ≤ b ∧ b < c"
+        }
+      ]
+    },
+    {
+      "stepId": "sz.upper.split",
+      "decl": "LeanProofLens.SpeedZones.boundary_in_upper",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 25
+        },
+        "end": {
+          "col": 13,
+          "line": 25
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.constructor",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 25
+            },
+            "end": {
+              "col": 13,
+              "line": 25
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hbc",
+              "type": "b < c"
+            }
+          ],
+          "pp": "b c : ℝ\nhbc : b < c\n⊢ b ≤ b ∧ b < c",
+          "target": "b ≤ b ∧ b < c"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hbc",
+              "type": "b < c"
+            }
+          ],
+          "pp": "case left\nb c : ℝ\nhbc : b < c\n⊢ b ≤ b",
+          "target": "b ≤ b"
+        },
+        {
+          "case": "right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hbc",
+              "type": "b < c"
+            }
+          ],
+          "pp": "case right\nb c : ℝ\nhbc : b < c\n⊢ b < c",
+          "target": "b < c"
+        }
+      ]
+    },
+    {
+      "stepId": "sz.upper.le",
+      "decl": "LeanProofLens.SpeedZones.boundary_in_upper",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 27
+        },
+        "end": {
+          "col": 19,
+          "line": 27
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 27
+            },
+            "end": {
+              "col": 19,
+              "line": 27
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hbc",
+              "type": "b < c"
+            }
+          ],
+          "pp": "case left\nb c : ℝ\nhbc : b < c\n⊢ b ≤ b",
+          "target": "b ≤ b"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "sz.upper.lt",
+      "decl": "LeanProofLens.SpeedZones.boundary_in_upper",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 29
+        },
+        "end": {
+          "col": 13,
+          "line": 29
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 29
+            },
+            "end": {
+              "col": 13,
+              "line": 29
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hbc",
+              "type": "b < c"
+            }
+          ],
+          "pp": "case right\nb c : ℝ\nhbc : b < c\n⊢ b < c",
+          "target": "b < c"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "sz.disj.left",
+      "decl": "LeanProofLens.SpeedZones.zones_disjoint",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 33
+        },
+        "end": {
+          "col": 24,
+          "line": 33
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 33
+            },
+            "end": {
+              "col": 24,
+              "line": 33
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b c : ℝ\n⊢ Disjoint (Set.Ico a b) (Set.Ico b c)",
+          "target": "Disjoint (Set.Ico a b) (Set.Ico b c)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b c : ℝ\n⊢ ∀ ⦃a_1 : ℝ⦄, a_1 ∈ Set.Ico a b → a_1 ∉ Set.Ico b c",
+          "target": "∀ ⦃a_1 : ℝ⦄, a_1 ∈ Set.Ico a b → a_1 ∉ Set.Ico b c"
+        }
+      ]
+    },
+    {
+      "stepId": "sz.disj.intro",
+      "decl": "LeanProofLens.SpeedZones.zones_disjoint",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 35
+        },
+        "end": {
+          "col": 17,
+          "line": 35
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 35
+            },
+            "end": {
+              "col": 17,
+              "line": 35
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b c : ℝ\n⊢ ∀ ⦃a_1 : ℝ⦄, a_1 ∈ Set.Ico a b → a_1 ∉ Set.Ico b c",
+          "target": "∀ ⦃a_1 : ℝ⦄, a_1 ∈ Set.Ico a b → a_1 ∉ Set.Ico b c"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx1",
+              "type": "x ∈ Set.Ico a b"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx2",
+              "type": "x ∈ Set.Ico b c"
+            }
+          ],
+          "pp": "a b c x : ℝ\nhx1 : x ∈ Set.Ico a b\nhx2 : x ∈ Set.Ico b c\n⊢ False",
+          "target": "False"
+        }
+      ]
+    },
+    {
+      "stepId": "sz.disj.contra",
+      "decl": "LeanProofLens.SpeedZones.zones_disjoint",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 37
+        },
+        "end": {
+          "col": 39,
+          "line": 37
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 37
+            },
+            "end": {
+              "col": 39,
+              "line": 37
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx1",
+              "type": "x ∈ Set.Ico a b"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx2",
+              "type": "x ∈ Set.Ico b c"
+            }
+          ],
+          "pp": "a b c x : ℝ\nhx1 : x ∈ Set.Ico a b\nhx2 : x ∈ Set.Ico b c\n⊢ False",
+          "target": "False"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.SpeedZones.boundary_in_upper",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 21
+        },
+        "end": {
+          "col": 13,
+          "line": 29
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.SpeedZones.boundary_not_in_lower",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 13
+        },
+        "end": {
+          "col": 23,
+          "line": 19
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.SpeedZones.zones_disjoint",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 31
+        },
+        "end": {
+          "col": 39,
+          "line": 37
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.SpeedZones.boundary_in_upper": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.SpeedZones.boundary_not_in_lower": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.SpeedZones.zones_disjoint": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

@@ -1,0 +1,171 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Intro.lean",
+  "sourceHash": "d6b0585a48e56068484055ed2c4543eb6efe99467ddf1c313b24aa5e911aff53",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib.Data.Set.Basic\n\n/-!\n# 入口：A ∩ B ⊆ A\n\n`intro` と `exact`、仮定の `.1` を順に読むための最小の例。\n`-- @step <stepId>` の行は、次の行から次の `@step` までが一つの手であることを示す。\n-/\n\nnamespace LeanProofLens.Intro\n\nvariable {α : Type*}\n\n-- `example` は名前を付けずに証明だけを確認する\nexample (A B : Set α) : A ∩ B ⊆ A := by\n  -- @step in.intro\n  intro x hx\n  -- @step in.exact\n  exact hx.1\n\nend LeanProofLens.Intro\n",
+  "steps": [
+    {
+      "stepId": "in.intro",
+      "decl": "example@15",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 12,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 12,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            }
+          ],
+          "pp": "α : Type u_1\nA B : Set α\n⊢ A ∩ B ⊆ A",
+          "target": "A ∩ B ⊆ A"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx",
+              "type": "x ∈ A ∩ B"
+            }
+          ],
+          "pp": "α : Type u_1\nA B : Set α\nx : α\nhx : x ∈ A ∩ B\n⊢ x ∈ A",
+          "target": "x ∈ A"
+        }
+      ]
+    },
+    {
+      "stepId": "in.exact",
+      "decl": "example@15",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 12,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 12,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "A",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "B",
+              "type": "Set α"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "hx",
+              "type": "x ∈ A ∩ B"
+            }
+          ],
+          "pp": "α : Type u_1\nA B : Set α\nx : α\nhx : x ∈ A ∩ B\n⊢ x ∈ A",
+          "target": "x ∈ A"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {}
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

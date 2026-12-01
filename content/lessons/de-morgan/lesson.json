@@ -1,0 +1,271 @@
+{
+  "id": "de-morgan",
+  "title": "ド・モルガンの法則",
+  "order": 2,
+  "leanFile": "LeanProofLens/Lessons/DeMorgan.lean",
+  "intro": "集合の等号は「任意の点 x が両辺に同時に属するか」で示す。所属を論理式に言い換え、→ と ← の両方向を一手ずつ読む。",
+  "parts": [
+    {
+      "id": "union",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "title": "(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ",
+      "statement": { "ja": "和集合の補集合は、補集合どうしの共通部分に等しい。", "tex": "(A \\cup B)^c = A^c \\cap B^c" },
+      "notes": [
+        "この向きのド・モルガンは排中律を使わない。Lean の公理の検査でも Classical.choice が出てこない（propext と Quot.sound は ext と simp only の書き換え、つまり命題と関数の外延性から来る）。",
+        "既存の定理 Set.compl_union や simp で一気に閉じず、所属の言い換えと論理の一手を並べている。"
+      ]
+    },
+    {
+      "id": "inter",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "title": "対の法則 (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ",
+      "statement": { "ja": "共通部分の補集合は、補集合どうしの和集合に等しい。", "tex": "(A \\cap B)^c = A^c \\cup B^c" },
+      "notes": [
+        "こちらは → の向きで排中律（x ∈ A か x ∉ A のどちらか）を使う。by_cases の一手がそれで、公理の検査に Classical.choice が出る。",
+        "← の向きは排中律なしで示せる。"
+      ]
+    }
+  ],
+  "tex": [
+    { "id": "dm.stmt", "tex": "(A \\cup B)^c = A^c \\cap B^c" },
+    { "id": "dm.ext", "tex": "\\forall x,\\; x \\in (A \\cup B)^c \\iff x \\in A^c \\cap B^c" },
+    { "id": "dm.logic", "tex": "\\lnot (x \\in A \\lor x \\in B) \\iff x \\notin A \\land x \\notin B" },
+    { "id": "dm.fwd", "tex": "\\lnot (x \\in A \\lor x \\in B) \\Rightarrow x \\notin A \\land x \\notin B" },
+    { "id": "dm.fwd.and", "tex": "x \\notin A \\quad\\text{かつ}\\quad x \\notin B" },
+    { "id": "dm.fwd.notA", "tex": "x \\in A \\Rightarrow x \\in A \\lor x \\in B \\Rightarrow \\bot" },
+    { "id": "dm.fwd.notB", "tex": "x \\in B \\Rightarrow x \\in A \\lor x \\in B \\Rightarrow \\bot" },
+    { "id": "dm.bwd", "tex": "x \\notin A \\land x \\notin B \\Rightarrow \\lnot (x \\in A \\lor x \\in B)" },
+    { "id": "dm.cases", "tex": "x \\in A \\lor x \\in B" },
+    { "id": "dm.bwd.inl", "tex": "x \\in A,\\; x \\notin A \\Rightarrow \\bot" },
+    { "id": "dm.bwd.inr", "tex": "x \\in B,\\; x \\notin B \\Rightarrow \\bot" },
+    { "id": "dual.stmt", "tex": "(A \\cap B)^c = A^c \\cup B^c" },
+    { "id": "dual.ext", "tex": "\\forall x,\\; x \\in (A \\cap B)^c \\iff x \\in A^c \\cup B^c" },
+    { "id": "dual.logic", "tex": "\\lnot (x \\in A \\land x \\in B) \\iff x \\notin A \\lor x \\notin B" },
+    { "id": "dual.em", "tex": "x \\in A \\lor x \\notin A \\quad(\\text{排中律})" },
+    { "id": "dual.inA", "tex": "x \\in A,\\; x \\in B \\Rightarrow x \\in A \\land x \\in B \\Rightarrow \\bot" },
+    { "id": "dual.bwd", "tex": "x \\notin A \\lor x \\notin B \\Rightarrow \\lnot (x \\in A \\land x \\in B)" }
+  ],
+  "diagram": { "kind": "venn", "sets": ["A", "B"], "universe": "U", "note": "図は直観のための例で、それ自体は証明ではない。" },
+  "steps": [
+    {
+      "stepId": "dm.ext",
+      "title": "任意の点 x で両辺の所属を比べる",
+      "text": "集合の等号を示すには、任意の $x$ について $x \\in (A\\cup B)^c \\iff x \\in A^c \\cap B^c$ を示せばよい。",
+      "texIds": ["dm.stmt", "dm.ext"],
+      "diagramRegions": ["outside"],
+      "point": "outside",
+      "changed": "ゴールが集合の等式から「x ∈ 左辺 ↔ x ∈ 右辺」に変わり、文脈に点 x が加わった。",
+      "why": "集合は要素で決まる（外延性）。どの x も両辺に同時に属するなら、二つの集合は等しい。",
+      "syntax": "ext x は「集合の外延性を使い、取った点に x と名前を付ける」。ゴールの = が x ∈ … ↔ x ∈ … になる。",
+      "hints": [
+        "集合 S と T が等しいとは、どんな要素についても「S に属する ⟺ T に属する」ということでした。",
+        "このあと示すのは ↔ なので、→ と ← の二方向に分かれるはずです。"
+      ]
+    },
+    {
+      "stepId": "dm.unfold",
+      "title": "所属を論理式に言い換える",
+      "text": "$x\\in S^c$ は $x\\notin S$、$x\\in A\\cup B$ は $x\\in A\\lor x\\in B$、$x\\in A\\cap B$ は $x\\in A\\land x\\in B$ と読み替える。",
+      "texIds": ["dm.logic"],
+      "diagramRegions": ["outside"],
+      "point": "outside",
+      "changed": "ゴールから ∈ と集合演算（ᶜ ∪ ∩）が消え、¬ ∨ ∧ だけの命題 ¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B になった（Lean は x ∉ A を ¬x ∈ A と表示する）。",
+      "why": "補集合・和集合・共通部分の定義そのもの（mem_compl_iff・mem_union・mem_inter_iff）。何かを証明したのではなく、言い換えただけ。",
+      "syntax": "simp only [補題, …] は、挙げた補題だけで書き換える。引数なしの simp と違い、どの言い換えを使ったかが見える。この一手では定理は閉じていない。",
+      "hints": [
+        "左辺の「(A ∪ B) に属さない」を「A に属するか B に属する、ではない」と読んでみましょう。",
+        "「または」の否定と「かつ」の関係が、このあとの核心です。"
+      ]
+    },
+    {
+      "stepId": "dm.split",
+      "title": "↔ を二方向に分ける",
+      "text": "同値を示すために、$\\Rightarrow$ と $\\Leftarrow$ を別々に示す。",
+      "texIds": ["dm.logic"],
+      "diagramRegions": [],
+      "changed": "ゴールが二つになった。mp が → の向き、mpr が ← の向き。",
+      "why": "P ↔ Q は「P → Q かつ Q → P」の組なので、両方を示せばよい。",
+      "syntax": "constructor は、作りたいもの（ここでは ↔）の部品ごとにゴールを分ける。続く · は、分かれたゴールに一つずつ取り組む印。",
+      "hints": ["二つのゴールのうち、どちらが「左辺 ⊆ 右辺」に当たるかを確かめてみましょう。"]
+    },
+    {
+      "stepId": "dm.fwd.intro",
+      "title": "（→）x ∈ (A ∪ B)ᶜ を仮定する",
+      "text": "まず $\\lnot(x\\in A\\lor x\\in B)$ を仮定し（$h$ と呼ぶ）、$x\\notin A \\land x\\notin B$ を示す。",
+      "texIds": ["dm.fwd"],
+      "diagramRegions": ["outside"],
+      "point": "outside",
+      "changed": "仮定 h : ¬(x ∈ A ∨ x ∈ B) が加わり、ゴールは x ∉ A ∧ x ∉ B になった。",
+      "why": "「P ならば Q」を示すには、P を仮定して Q を示せばよい。",
+      "syntax": "intro h は、→ の左側を仮定として受け取り h と名付ける。",
+      "hints": ["h は「x は A にも B にも属さない」と言っています。ゴールの「かつ」の両側を一つずつ考えましょう。"]
+    },
+    {
+      "stepId": "dm.fwd.and",
+      "title": "「かつ」を二つのゴールに分ける",
+      "text": "$x\\notin A$ と $x\\notin B$ を別々に示す。",
+      "texIds": ["dm.fwd.and"],
+      "diagramRegions": ["outside"],
+      "point": "outside",
+      "changed": "ゴールが x ∉ A（left）と x ∉ B（right）の二つになった。",
+      "why": "P ∧ Q を示すには、P と Q の両方を示せばよい。",
+      "syntax": "ここの constructor は ∧ を左右に分ける（さっきは ↔ を分けた。同じタクティクが作るものに応じて働く）。",
+      "hints": ["x ∉ A は「x ∈ A と仮定すると矛盾する」という意味です。"]
+    },
+    {
+      "stepId": "dm.fwd.notA",
+      "title": "x ∉ A：x ∈ A なら h に反する",
+      "text": "$x\\in A$ と仮定すると $x\\in A\\lor x\\in B$ が成り立ち、$h$ と矛盾する。",
+      "texIds": ["dm.fwd.notA"],
+      "diagramRegions": ["a", "ab"],
+      "changed": "hA : x ∈ A を受け取り、ゴールが False になった。exact でそのゴールを閉じ、この枝は終わった。",
+      "why": "¬P は「P → 矛盾」。x ∈ A から「または」の左側が成り立つので、それを否定する h と矛盾する。",
+      "syntax": "x ∉ A は x ∈ A → False のことなので、intro hA で x ∈ A を仮定できる。Or.inl hA は「または」の左側を hA で作る。h (Or.inl hA) は h をそれに適用して False を得る。exact はそれでこのゴールを閉じる。",
+      "hints": ["x ∈ A ∨ x ∈ B を作るには、左右どちらか一方が言えれば十分です。"]
+    },
+    {
+      "stepId": "dm.fwd.notB",
+      "title": "x ∉ B：同じ形で右側を使う",
+      "text": "$x\\in B$ と仮定すると $x\\in A\\lor x\\in B$ が成り立ち、$h$ と矛盾する。",
+      "texIds": ["dm.fwd.notB"],
+      "diagramRegions": ["b", "ab"],
+      "changed": "hB : x ∈ B を受け取り、False のゴールを閉じた。→ の向きはこれで終わり。",
+      "why": "左側の場合と同じ。今度は「または」の右側を作る。",
+      "syntax": "Or.inr hB は「または」の右側を hB で作る（inl = left、inr = right）。",
+      "hints": ["前の一手と見比べて、違うのはどこか探してみましょう。"]
+    },
+    {
+      "stepId": "dm.bwd.intro",
+      "title": "（←）x ∉ A かつ x ∉ B と、x ∈ A ∨ x ∈ B を仮定する",
+      "text": "$x\\notin A\\land x\\notin B$ を仮定し、さらに $x\\in A\\lor x\\in B$ を仮定して矛盾を導く。",
+      "texIds": ["dm.bwd"],
+      "diagramRegions": ["outside"],
+      "point": "outside",
+      "changed": "仮定 h : x ∉ A ∧ x ∉ B と hAB : x ∈ A ∨ x ∈ B が加わり、ゴールは False になった。",
+      "why": "ゴールの ¬(…) は「(…) を仮定すると矛盾」なので、(…) も仮定として受け取ってよい。",
+      "syntax": "intro h hAB は二つまとめて受け取る。¬P は P → False なので、P の部分も intro できる。",
+      "hints": ["hAB は「または」です。使うには場合分けが要ります。"]
+    },
+    {
+      "stepId": "dm.bwd.cases",
+      "title": "「または」で場合分けする",
+      "text": "$x\\in A$ の場合と $x\\in B$ の場合に分ける。",
+      "texIds": ["dm.cases"],
+      "diagramRegions": ["a", "b", "ab"],
+      "changed": "ゴールが二つ（inl：hA : x ∈ A がある場合、inr：hB : x ∈ B がある場合）になった。",
+      "why": "「P または Q」から結論を出すには、P の場合と Q の場合の両方で示せばよい。",
+      "syntax": "rcases hAB with hA | hB は ∨ の仮定を二つの場合に分け、それぞれの場合の仮定に名前を付ける。| が「または」の分かれ目。",
+      "hints": ["それぞれの場合で、h のどちら側と矛盾するかを考えましょう。"]
+    },
+    {
+      "stepId": "dm.bwd.inl",
+      "title": "x ∈ A の場合：h の左側と矛盾",
+      "text": "$x\\in A$ と $x\\notin A$ は両立しない。",
+      "texIds": ["dm.bwd.inl"],
+      "diagramRegions": ["a", "ab"],
+      "changed": "False のゴールを閉じた。",
+      "why": "h の左側 x ∉ A は「x ∈ A なら矛盾」。そこに hA : x ∈ A を渡せば矛盾が出る。",
+      "syntax": "h.1 は「かつ」の左側（x ∉ A）。h.1 hA は、それを hA に適用して False を得る。",
+      "hints": ["h.1 と h.2 のどちらが x ∉ A かを確かめてみましょう。"]
+    },
+    {
+      "stepId": "dm.bwd.inr",
+      "title": "x ∈ B の場合：h の右側と矛盾",
+      "text": "$x\\in B$ と $x\\notin B$ は両立しない。これで両方向がそろい、等式が示せた。",
+      "texIds": ["dm.bwd.inr"],
+      "diagramRegions": ["b", "ab"],
+      "changed": "最後のゴールを閉じた。残りのゴールはない。",
+      "why": "前の一手と同じ形で、h の右側を使う。",
+      "syntax": "h.2 は「かつ」の右側（x ∉ B）。",
+      "hints": ["全体を通して、どこで「または」が「かつ」に入れ替わったかを、自分の言葉で言ってみましょう。"]
+    },
+    {
+      "stepId": "dual.ext",
+      "title": "（対の法則）任意の点 x で比べる",
+      "text": "同じく、任意の $x$ について $x\\in (A\\cap B)^c \\iff x\\in A^c\\cup B^c$ を示す。",
+      "texIds": ["dual.stmt", "dual.ext"],
+      "diagramRegions": ["outside", "a", "b"],
+      "changed": "ゴールが「x ∈ (A ∩ B)ᶜ ↔ x ∈ Aᶜ ∪ Bᶜ」になった。",
+      "why": "集合の外延性。",
+      "syntax": "ext x（前の定理と同じ）。",
+      "hints": ["今度は (A ∩ B)ᶜ です。図で、どの領域が光るかを先に予想してみましょう。"]
+    },
+    {
+      "stepId": "dual.unfold",
+      "title": "所属を論理式に言い換える",
+      "text": "$\\lnot(x\\in A\\land x\\in B) \\iff x\\notin A\\lor x\\notin B$ を示せばよい。",
+      "texIds": ["dual.logic"],
+      "diagramRegions": ["outside", "a", "b"],
+      "changed": "ゴールが ¬(x ∈ A ∧ x ∈ B) ↔ x ∉ A ∨ x ∉ B になった。",
+      "why": "定義による言い換え（前の定理と同じ補題）。",
+      "syntax": "simp only [mem_compl_iff, mem_union, mem_inter_iff]。",
+      "hints": ["今度は「かつ」の否定から「または」を作る向きがあります。何を選べばよいか、どうやって分かるでしょう？"]
+    },
+    {
+      "stepId": "dual.split",
+      "title": "↔ を二方向に分ける",
+      "text": "$\\Rightarrow$ と $\\Leftarrow$ を別々に示す。",
+      "texIds": ["dual.logic"],
+      "diagramRegions": [],
+      "changed": "ゴールが mp と mpr の二つになった。",
+      "why": "同値は両方向の含意の組。",
+      "syntax": "constructor。",
+      "hints": ["→ の向きが難しい方です。"]
+    },
+    {
+      "stepId": "dual.fwd.intro",
+      "title": "（→）¬(x ∈ A ∧ x ∈ B) を仮定する",
+      "text": "$\\lnot(x\\in A\\land x\\in B)$ を仮定し、$x\\notin A\\lor x\\notin B$ を示す。",
+      "texIds": ["dual.logic"],
+      "diagramRegions": ["outside", "a", "b"],
+      "changed": "仮定 h が加わり、ゴールは x ∉ A ∨ x ∉ B になった。",
+      "why": "→ を示すには左辺を仮定する。",
+      "syntax": "intro h。",
+      "hints": ["「または」を示すには左右どちらかを選ぶ必要があります。でも h だけでは、どちらを選べばよいか分かりません。"]
+    },
+    {
+      "stepId": "dual.fwd.em",
+      "title": "排中律：x ∈ A か x ∉ A かで分ける（古典論理）",
+      "text": "$x\\in A$ か $x\\notin A$ のどちらかが成り立つ（排中律）。それぞれの場合を考える。",
+      "texIds": ["dual.em"],
+      "diagramRegions": ["a", "ab"],
+      "changed": "ゴールが二つ（pos：hA : x ∈ A の場合、neg：hA : x ∉ A の場合）になった。",
+      "why": "排中律による場合分け。ここが古典論理を使う唯一の場所で、公理の検査で Classical.choice が出るのはこの一手のため。",
+      "syntax": "by_cases hA : x ∈ A は「x ∈ A の場合」と「そうでない場合」にゴールを分け、どちらでも仮定に hA と名付ける。",
+      "hints": ["「または」のどちらを選ぶかを、場合ごとに決められるようになりました。"]
+    },
+    {
+      "stepId": "dual.fwd.inA",
+      "title": "x ∈ A の場合：右側 x ∉ B を選ぶ",
+      "text": "$x\\in A$ のとき、もし $x\\in B$ なら $x\\in A\\land x\\in B$ となり $h$ に反する。よって $x\\notin B$。",
+      "texIds": ["dual.inA"],
+      "diagramRegions": ["b", "ab"],
+      "changed": "「または」の右側 x ∉ B を選び、hB : x ∈ B から False を導いて閉じた。",
+      "why": "x ∈ A と x ∈ B がそろうと「かつ」が成り立ち、それを否定する h と矛盾する。",
+      "syntax": "right は「または」の右側を示すと決める。⟨hA, hB⟩ は「かつ」を二つの証拠から作る（無名コンストラクタ）。",
+      "hints": ["⟨hA, hB⟩ は何の証拠になっているでしょう？"]
+    },
+    {
+      "stepId": "dual.fwd.notA",
+      "title": "x ∉ A の場合：左側をそのまま選ぶ",
+      "text": "$x\\notin A$ ならそれがそのまま $x\\notin A\\lor x\\notin B$ の左側になる。",
+      "texIds": ["dual.em"],
+      "diagramRegions": ["outside", "b"],
+      "changed": "「または」の左側を選び、hA で閉じた。",
+      "why": "「または」は片方が言えれば十分。",
+      "syntax": "left は「または」の左側を示すと決める。exact hA でそのゴールを閉じる。",
+      "hints": ["この場合 h は使っていません。"]
+    },
+    {
+      "stepId": "dual.bwd",
+      "title": "（←）どちらの場合も矛盾する（排中律は不要）",
+      "text": "$x\\notin A$ または $x\\notin B$ のとき、$x\\in A\\land x\\in B$ を仮定するとどちらの場合も矛盾する。",
+      "texIds": ["dual.bwd"],
+      "diagramRegions": ["outside", "a", "b"],
+      "changed": "場合分けと仮定の取り出しを一度に行い、二つの場合のゴールをそれぞれ閉じた。残りのゴールはない。",
+      "why": "x ∉ A と x ∈ A、または x ∉ B と x ∈ B が衝突する。この向きは排中律を使わない。",
+      "syntax": "rintro (hA | hB) ⟨hA', hB'⟩ は、∨ の仮定を場合分けし、∧ の仮定を左右に分けて、まとめて受け取る。intro と rcases を合わせたもの。",
+      "hints": ["dm.bwd の一連の手（intro → rcases → exact）と比べてみましょう。"]
+    }
+  ]
+}

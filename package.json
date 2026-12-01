@@ -1,0 +1,35 @@
+{
+  "name": "lean-proof-lens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lean 4 の証明を一手ずつ、紙の証明と対応させて読む学習ツール（TUI 版。core は Web と共用）",
+  "type": "module",
+  "bin": {
+    "lean-proof-lens": "bin/lean-proof-lens.mjs"
+  },
+  "scripts": {
+    "start": "tsx src/tui/main.tsx",
+    "lean:build": "cd lean && lake build",
+    "lean:extract": "tsx scripts/extract.ts",
+    "lean:check": "tsx scripts/check-lean.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ink": "^6.8.0",
+    "ink-text-input": "^6.0.0",
+    "react": "^19.3.1",
+    "string-width": "^7.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "ink-testing-library": "^4.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,18 @@
+name = "lean-proof-lens"
+version = "0.1.0"
+defaultTargets = ["LeanProofLens", "extract"]
+
+# 教材（形式検証の対象）
+[[lean_lib]]
+name = "LeanProofLens"
+
+# 教材ファイルの InfoTree から、ソース範囲と前後のゴールを JSON にする
+[[lean_exe]]
+name = "extract"
+root = "Extract"
+supportInterpreter = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.30.0"

@@ -1,0 +1,57 @@
+{
+  "id": "intro-inter-subset",
+  "title": "入口：A ∩ B ⊆ A",
+  "order": 1,
+  "leanFile": "LeanProofLens/Lessons/Intro.lean",
+  "intro": "二手だけの証明で、intro・exact・仮定の .1 の読み方に慣れる。",
+  "parts": [
+    {
+      "id": "main",
+      "decl": "example@15",
+      "title": "A ∩ B ⊆ A",
+      "statement": { "ja": "共通部分は、それぞれの集合に含まれる。", "tex": "A \\cap B \\subseteq A" },
+      "notes": [
+        "example は名前を付けずに証明を確認するための宣言。後から引用はできないが、Lean はきちんと検査する。",
+        "A B : Set α は「α の要素の集合 A と B」。α は要素の型（どんな種類のものの集合か）。"
+      ]
+    }
+  ],
+  "tex": [
+    { "id": "in.stmt", "tex": "A \\cap B \\subseteq A" },
+    { "id": "in.def", "tex": "\\forall x,\\; x \\in A \\cap B \\Rightarrow x \\in A" },
+    { "id": "in.and", "tex": "x \\in A \\cap B \\iff x \\in A \\land x \\in B" }
+  ],
+  "diagram": { "kind": "venn", "sets": ["A", "B"], "universe": "U", "note": "図は直観のための例で、それ自体は証明ではない。" },
+  "steps": [
+    {
+      "stepId": "in.intro",
+      "title": "任意の x を取り、x ∈ A ∩ B を仮定する",
+      "text": "$A\\cap B\\subseteq A$ とは $\\forall x,\\; x\\in A\\cap B \\Rightarrow x\\in A$ のこと。そこで $x$ を取り、$x\\in A\\cap B$ を仮定する。",
+      "texIds": ["in.stmt", "in.def"],
+      "diagramRegions": ["ab"],
+      "point": "ab",
+      "changed": "文脈に x と仮定 hx : x ∈ A ∩ B が加わり、ゴールは x ∈ A になった。",
+      "why": "⊆ の定義は「左に属するものは右にも属する」。任意の x について示すので、x を一つ取って考える。",
+      "syntax": "intro x hx は、量化された変数を x として、続く仮定を hx として受け取る。⊆ の中に隠れた ∀ と → を一度に開いている。",
+      "hints": [
+        "⊆ を「∀ x, x ∈ 左 → x ∈ 右」と書き直してみましょう。",
+        "intro の後ろの名前は二つです。それぞれ何を受け取っているでしょう？"
+      ]
+    },
+    {
+      "stepId": "in.exact",
+      "title": "「かつ」の左側を取り出す",
+      "text": "$x\\in A\\cap B$ は $x\\in A\\land x\\in B$ なので、その左側 $x\\in A$ がそのまま結論になる。",
+      "texIds": ["in.and"],
+      "diagramRegions": ["a", "ab"],
+      "point": "ab",
+      "changed": "ゴールが閉じ、残りのゴールはない。",
+      "why": "共通部分に属するとは、両方に属すること。その片方を取り出せば x ∈ A。",
+      "syntax": "hx.1 は「かつ」の左側（x ∈ A）。.2 なら右側（x ∈ B）。exact は、渡したものがゴールそのものの証拠であるとして、このゴールを閉じる。",
+      "hints": [
+        "hx は二つの事実の組です。必要なのはどちらでしょう？",
+        "答えは言わずに：.1 と .2 のどちらがゴールの形と一致するか見比べましょう。"
+      ]
+    }
+  ]
+}
