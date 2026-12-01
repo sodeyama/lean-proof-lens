@@ -32,9 +32,16 @@ function mount(services: Partial<Services> = {}, columns = 180) {
   const r = render(
     <App lessons={lessons()} initialLesson={DM()} size={{ columns, rows: 60 }} services={{ providers: [fixed()], ...services }} />,
   );
+  // 打った後は、画面が落ち着く（続けて 2 回同じ）まで待つ。教材が多いと 1 回の描画が重く、決まった待ち時間では足りない
   const type = async (s: string) => {
     r.stdin.write(s);
-    await tick();
+    let prev = "";
+    for (let waited = 0, same = 0; waited < 2000 && same < 2; waited += 25) {
+      await tick(25);
+      const f = r.lastFrame() ?? "";
+      same = f === prev ? same + 1 : 0;
+      prev = f;
+    }
   };
   return { ...r, type, frame: () => r.lastFrame() ?? "" };
 }
@@ -246,13 +253,14 @@ describe("AI の例", () => {
     expect(app.frame()).toContain("Lean が受理した");
     await app.type("\t");
     // 右の紹介欄に AI の例が出るまで下へ（チャットから作った教材は一覧の最後。教材が多いと画面の外から始まる）
-    for (let i = 0; i < 200 && !/AI の例：テスト\s+ Lean/.test(app.frame()); i++) await app.type("\x1b[B");
+    for (let i = 0; i < 200 && !/AI の例：テスト\s+ Lean/.test(app.frame()); i++) (app.stdin.write("\x1b[B"), await tick(15));
+    await app.type("");
     expect(app.frame()).toContain("チャットから作った教材");
     await app.type("\r");
     expect(app.frame()).toContain("AI の例：テスト");
     expect(app.frame()).toContain("Lean が受理（AI 作）");
     app.unmount();
-  });
+  }, 20000);
 });
 
 describe("自分で書く", () => {
