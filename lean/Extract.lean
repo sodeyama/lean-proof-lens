@@ -4,6 +4,9 @@ import Lean
 # extract：教材ファイルの InfoTree を JSON にする
 
 使い方：`lake exe extract <file.lean>`（標準出力に JSON）
+常駐：`extract --server`。Mathlib を 1 回だけ読み込み、標準入力の 1 行 1 JSON の要求
+`{"path": "...", "code": "..."}` ごとに、同じ形の JSON を 1 行で返す。
+要求の import は `import Mathlib` だけを受け付ける（読み込み済みの環境を使い回すため）。
 
 出すもの（raw 形式 v1。UI はこれを直接読まず、TypeScript の変換器が教材データへ変換する）
 - tactics: 各タクティクのソース範囲（1 始まりの行、0 始まりの列）と、前後のゴール（Lean の pretty printer の出力）
@@ -39,15 +42,10 @@ def goalJson (ctx : ContextInfo) (mctx : MetavarContext) (g : MVarId) : IO Json 
         ("target", toString target),
         ("pp", toString pp)]
 
-unsafe def main (args : List String) : IO UInt32 := do
-  let [path] := args | IO.eprintln "usage: extract <file.lean>"; return 2
-  let input ← IO.FS.readFile path
-  initSearchPath (← findSysroot)
-  enableInitializersExecution
-  let inputCtx := Parser.mkInputContext input path
-  let (header, parserState, messages) ← Parser.parseHeader inputCtx
-  let (env, messages) ← processHeader header {} messages inputCtx
-  let commandState := { Command.mkState env messages {} with infoState := { enabled := true } }
+/-- 読み込み済みの環境 env0 の上で、input のコマンドを処理して raw JSON を作る -/
+unsafe def extractWith (env0 : Environment) (headerMsgs : MessageLog) (inputCtx : Parser.InputContext)
+    (parserState : Parser.ModuleParserState) (path : String) : IO Json := do
+  let commandState := { Command.mkState env0 headerMsgs {} with infoState := { enabled := true } }
   let s ← IO.processCommands inputCtx parserState commandState
   let env := s.commandState.env
   let fm := inputCtx.fileMap
@@ -79,6 +77,9 @@ unsafe def main (args : List String) : IO UInt32 := do
       | .error => "error" | .warning => "warning" | .information => "information"
     msgs := msgs.push <| Json.mkObj [
       ("severity", sev), ("pos", posJson fm (fm.ofPosition m.pos)),
+      ("endPos", match m.endPos with
+        | some e => posJson fm (fm.ofPosition e)
+        | none => Json.null),
       ("text", (← m.data.toString))]
   -- このファイルで定義した定数と、依存する公理
   let mut decls : Array Json := #[]
@@ -92,10 +93,56 @@ unsafe def main (args : List String) : IO UInt32 := do
     decls := decls.push <| Json.mkObj [
       ("name", toString n), ("kind", kind),
       ("axioms", Json.arr (axs.map (fun a => Json.str (toString a))))]
-  let out := Json.mkObj [
+  return Json.mkObj [
     ("format", "lean-proof-lens/raw-extraction"), ("formatVersion", 1),
     ("leanVersion", Lean.versionString), ("file", path),
     ("commands", Json.arr commands), ("tactics", Json.arr tactics),
     ("messages", Json.arr msgs), ("declarations", Json.arr decls)]
-  IO.println out.compress
+
+def errorJson (msg : String) : Json :=
+  Json.mkObj [("format", "lean-proof-lens/raw-extraction"), ("error", msg)]
+
+/-- 常駐：Mathlib を 1 回だけ読み込み、要求ごとに処理する -/
+unsafe def server : IO UInt32 := do
+  let base := "import Mathlib\n"
+  let baseCtx := Parser.mkInputContext base "<base>"
+  let (baseHeader, _, baseMsgs) ← Parser.parseHeader baseCtx
+  let (env0, baseMsgs) ← processHeader baseHeader {} baseMsgs baseCtx
+  if baseMsgs.hasErrors then
+    IO.println (errorJson "Mathlib を読み込めませんでした").compress
+    return 1
+  IO.println (Json.mkObj [("ready", true), ("leanVersion", Lean.versionString)]).compress
+  (← IO.getStdout).flush
+  let stdin ← IO.getStdin
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    let line := line.trimAsciiEnd.toString
+    if line.isEmpty then continue
+    let out ← try
+      let req ← IO.ofExcept (Json.parse line)
+      let code ← IO.ofExcept (req.getObjValAs? String "code")
+      let path := (req.getObjValAs? String "path").toOption.getD "<input>"
+      let inputCtx := Parser.mkInputContext code path
+      let (header, parserState, msgs) ← Parser.parseHeader inputCtx
+      let imports := ((Elab.headerToImports header).map (·.module)).filter (· != `Init)
+      if imports.any (· != `Mathlib) || imports.size > 1 then
+        pure (errorJson "import は Mathlib だけにしてください")
+      else
+        extractWith env0 msgs inputCtx parserState path
+    catch e => pure (errorJson (toString e))
+    IO.println out.compress
+    (← IO.getStdout).flush
+  return 0
+
+unsafe def main (args : List String) : IO UInt32 := do
+  initSearchPath (← findSysroot)
+  enableInitializersExecution
+  if args == ["--server"] then return ← server
+  let [path] := args | IO.eprintln "usage: extract <file.lean> | extract --server"; return 2
+  let input ← IO.FS.readFile path
+  let inputCtx := Parser.mkInputContext input path
+  let (header, parserState, messages) ← Parser.parseHeader inputCtx
+  let (env, messages) ← processHeader header {} messages inputCtx
+  IO.println (← extractWith env messages inputCtx parserState path).compress
   return 0
