@@ -1,0 +1,165 @@
+{
+  "id": "quantifiers",
+  "title": "∀ と ∃：intro・use・obtain",
+  "order": 50,
+  "leanFile": "LeanProofLens/Lessons/Quant.lean",
+  "intro": "「すべての x について」と「ある x が存在する」を、示すとき・使うときの両方で扱う。",
+  "course": "1. 論理と集合で Lean に慣れる",
+  "learn": [
+    "∀ を示す：intro で任意の x を取る／∀ を使う：h x で値を当てる",
+    "∃ を示す：use で証拠を出す",
+    "∃ を使う：obtain ⟨n, hn⟩ で証拠を取り出す"
+  ],
+  "prerequisites": [
+    "logic-and-or"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "all",
+      "decl": "LeanProofLens.Quant.forall_and_left",
+      "title": "∀ を示す・使う",
+      "statement": {
+        "ja": "すべての x で P x かつ Q x なら、すべての x で P x。",
+        "tex": "(\\forall x,\\ P(x) \\land Q(x)) \\to \\forall x,\\ P(x)"
+      },
+      "notes": []
+    },
+    {
+      "id": "ex",
+      "decl": "LeanProofLens.Quant.exists_of_forall",
+      "title": "∃ を示す：use",
+      "statement": {
+        "ja": "すべての n で P n なら、P n となる n がある。",
+        "tex": "(\\forall n,\\ P(n)) \\to \\exists n,\\ P(n)"
+      },
+      "notes": []
+    },
+    {
+      "id": "ob",
+      "decl": "LeanProofLens.Quant.exists_imp_exists",
+      "title": "∃ を使う：obtain",
+      "statement": {
+        "ja": "P ならば Q がすべての n で成り立ち、P n となる n があれば、Q n となる n がある。",
+        "tex": "(\\forall n,\\ P(n) \\to Q(n)) \\to (\\exists n,\\ P(n)) \\to \\exists n,\\ Q(n)"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "q.all",
+      "tex": "\\forall x,\\ P(x) \\land Q(x)"
+    },
+    {
+      "id": "q.ex",
+      "tex": "\\exists n,\\ P(n)"
+    },
+    {
+      "id": "q.ob",
+      "tex": "\\exists n,\\ P(n) \\;\\leadsto\\; n,\\ P(n)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "q.all.intro",
+      "title": "仮定を受け取り、任意の x を取る",
+      "text": "仮定 $h : \\forall x,\\ P(x)\\land Q(x)$ を受け取り、任意の $x$ を取る。示すのは $P(x)$。",
+      "texIds": [
+        "q.all"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 h と、要素 x が加わった。ゴールは P x。",
+      "why": "∀ を示すには、特定の値ではなく「任意の x」について示す。",
+      "syntax": "intro h x は、→ の左側を h として、∀ の変数を x として受け取る。",
+      "hints": [
+        "ゴールの → と ∀ を順に開くと？"
+      ]
+    },
+    {
+      "stepId": "q.all.exact",
+      "title": "h を x に当てて、左側を取り出す",
+      "text": "$h$ を $x$ に当てると $P(x)\\land Q(x)$。その左側が $P(x)$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "「すべての x で成り立つ」なら、この x でも成り立つ。",
+      "syntax": "h x は ∀ の仮定に値 x を当てた結果（P x ∧ Q x）。.1 でその左側。",
+      "hints": [
+        "h を何に当てればよい？"
+      ]
+    },
+    {
+      "stepId": "q.ex.use",
+      "title": "証拠として 0 を出す",
+      "text": "$\\exists n,\\ P(n)$ を示すには、具体的な $n$ を一つ出せばよい。$n = 0$ とする。",
+      "texIds": [
+        "q.ex"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが ∃ n, P n から P 0 になった。",
+      "why": "存在を示すには、条件を満たすものを一つ見せればよい。",
+      "syntax": "use 0 は ∃ のゴールに証拠 0 を入れる。残りは「その証拠で条件が成り立つ」こと。",
+      "hints": [
+        "どの n を出しても示せる？"
+      ]
+    },
+    {
+      "stepId": "q.ex.exact",
+      "title": "h を 0 に当てる",
+      "text": "$h$ はすべての $n$ で $P(n)$ と言うので、$P(0)$ も成り立つ。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "∀ の仮定を、具体的な値 0 に使った。",
+      "syntax": "exact h 0。",
+      "hints": [
+        "h を何に当てる？"
+      ]
+    },
+    {
+      "stepId": "q.ob.obtain",
+      "title": "存在の証拠を取り出す",
+      "text": "仮定 $\\exists n,\\ P(n)$ から、その $n$ と、$P(n)$ の証明 $hn$ を取り出す。",
+      "texIds": [
+        "q.ob"
+      ],
+      "diagramRegions": [],
+      "changed": "h が消え、n : ℕ と hn : P n になった。",
+      "why": "「ある n で P n」なら、その n に名前を付けて話を進めてよい。",
+      "syntax": "obtain ⟨n, hn⟩ := h は、∃ の仮定から証拠と性質を取り出す。",
+      "hints": [
+        "h から何を取り出せばよい？"
+      ]
+    },
+    {
+      "stepId": "q.ob.use",
+      "title": "同じ n を証拠に出す",
+      "text": "示すのは $\\exists n,\\ Q(n)$。取り出した $n$ をそのまま証拠に使う。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが Q n になった。",
+      "why": "P n となる n なら、仮定 hpq から Q n も言える見込みがある。",
+      "syntax": "use n。",
+      "hints": [
+        "証拠には何を出す？"
+      ]
+    },
+    {
+      "stepId": "q.ob.exact",
+      "title": "hpq を n と hn に当てる",
+      "text": "$P(n) \\to Q(n)$ に $P(n)$ を当てて $Q(n)$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "∀ の仮定を n に使い、さらに → を hn に使った（三段論法）。",
+      "syntax": "exact hpq n hn は、hpq に n を当て、さらに hn を当てる。",
+      "hints": [
+        "hpq に何を順に渡す？"
+      ]
+    }
+  ]
+}

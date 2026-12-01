@@ -1,0 +1,183 @@
+{
+  "id": "logic-and-or",
+  "title": "かつ・または：constructor と rcases",
+  "order": 20,
+  "leanFile": "LeanProofLens/Lessons/AndOr.lean",
+  "intro": "∧（かつ）と ∨（または）を、示すとき・使うときの両方で扱う。",
+  "course": "1. 論理と集合で Lean に慣れる",
+  "learn": [
+    "∧ を使う：obtain ⟨hp, hq⟩ で二つに分ける",
+    "∧ を示す：constructor で二つのゴールに割る",
+    "∨ を使う：rcases で場合分け、∨ を示す：left / right で選ぶ"
+  ],
+  "prerequisites": [
+    "logic-imp"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "and",
+      "decl": "LeanProofLens.AndOr.and_swap'",
+      "title": "かつの入れ替え",
+      "statement": {
+        "ja": "P かつ Q ならば、Q かつ P。",
+        "tex": "P \\land Q \\to Q \\land P"
+      },
+      "notes": []
+    },
+    {
+      "id": "or",
+      "decl": "LeanProofLens.AndOr.or_swap'",
+      "title": "またはの入れ替え",
+      "statement": {
+        "ja": "P または Q ならば、Q または P。",
+        "tex": "P \\lor Q \\to Q \\lor P"
+      },
+      "notes": [
+        "∨ を使うときは、どちらの場合も示す必要がある（場合分け）。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ao.and",
+      "tex": "P \\land Q \\to Q \\land P"
+    },
+    {
+      "id": "ao.split",
+      "tex": "Q \\land P:\\quad Q \\text{ と } P \\text{ を別々に示す}"
+    },
+    {
+      "id": "ao.or",
+      "tex": "P \\lor Q \\to Q \\lor P"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ao.and.intro",
+      "title": "P かつ Q を仮定する",
+      "text": "$P \\land Q$ を仮定する（$h$）。示すのは $Q \\land P$。",
+      "texIds": [
+        "ao.and"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 h : P ∧ Q が加わり、ゴールは Q ∧ P になった。",
+      "why": "→ を示すので、左側を仮定にする。",
+      "syntax": "intro h。",
+      "hints": [
+        "→ を示すときの最初の一手は？"
+      ]
+    },
+    {
+      "stepId": "ao.and.obtain",
+      "title": "「かつ」を二つに分けて取り出す",
+      "text": "$P \\land Q$ が成り立つので、$P$ も $Q$ も成り立つ。それぞれを $hp$, $hq$ と呼ぶ。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "h が消え、hp : P と hq : Q の二つになった。",
+      "why": "「P かつ Q」からは P も Q も言える。",
+      "syntax": "obtain ⟨hp, hq⟩ := h は、∧ の仮定を左右に分けて名前を付ける。⟨ ⟩ は \\< \\> で入力する。",
+      "hints": [
+        "h の左側と右側に、それぞれ名前を付けるには？"
+      ]
+    },
+    {
+      "stepId": "ao.and.constructor",
+      "title": "「かつ」を二つのゴールに割る",
+      "text": "$Q \\land P$ を示すには、$Q$ と $P$ を別々に示せばよい。",
+      "texIds": [
+        "ao.split"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが Q と P の二つになった。",
+      "why": "「Q かつ P」は、Q と P の両方が成り立つこと。",
+      "syntax": "constructor は、∧ のゴールを左右二つのゴールに割る。· で一つずつ扱う。",
+      "hints": [
+        "ゴールの ∧ の左は何？右は何？"
+      ]
+    },
+    {
+      "stepId": "ao.and.left",
+      "title": "左は Q",
+      "text": "左のゴール $Q$ は仮定 $hq$ そのもの。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "一つ目のゴールが閉じた。",
+      "why": "持っている仮定がそのまま答え。",
+      "syntax": "· は「次のゴールを一つだけ扱う」印。exact hq で閉じる。",
+      "hints": [
+        "Q の証明を持っている仮定はどれ？"
+      ]
+    },
+    {
+      "stepId": "ao.and.right",
+      "title": "右は P",
+      "text": "右のゴール $P$ は仮定 $hp$ そのもの。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "すべてのゴールが閉じた。",
+      "why": "同上。",
+      "syntax": "exact hp。",
+      "hints": [
+        "残ったゴールは？"
+      ]
+    },
+    {
+      "stepId": "ao.or.intro",
+      "title": "P または Q を仮定する",
+      "text": "$P \\lor Q$ を仮定する（$h$）。示すのは $Q \\lor P$。",
+      "texIds": [
+        "ao.or"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 h : P ∨ Q が加わった。",
+      "why": "→ の左側を仮定にする。",
+      "syntax": "intro h。",
+      "hints": [
+        "→ を示すときの最初の一手は？"
+      ]
+    },
+    {
+      "stepId": "ao.or.cases",
+      "title": "場合分けする",
+      "text": "$P \\lor Q$ なので、「$P$ の場合」と「$Q$ の場合」に分けて考える。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが二つになり、片方には hp : P、もう片方には hq : Q がある。",
+      "why": "「P または Q」のときは、どちらが成り立っていても結論が言えればよい。",
+      "syntax": "rcases h with hp | hq は、∨ の仮定で場合分けし、それぞれの場合の仮定に名前を付ける。| が「または」の区切り。",
+      "hints": [
+        "h が P ∨ Q のとき、考えられる場合はいくつ？"
+      ]
+    },
+    {
+      "stepId": "ao.or.inl",
+      "title": "P の場合：右を選ぶ",
+      "text": "$P$ の場合は、$Q \\lor P$ の右側 $P$ を示せばよい。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "この場合のゴールが閉じた。",
+      "why": "「Q または P」は、P が成り立てば成り立つ。",
+      "syntax": "right は ∨ のゴールの右側を選ぶ。そのあと exact hp。",
+      "hints": [
+        "Q ∨ P のうち、示せるのは左右どちら？"
+      ]
+    },
+    {
+      "stepId": "ao.or.inr",
+      "title": "Q の場合：左を選ぶ",
+      "text": "$Q$ の場合は、$Q \\lor P$ の左側 $Q$ を示せばよい。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "すべてのゴールが閉じた。",
+      "why": "同上。",
+      "syntax": "left は ∨ のゴールの左側を選ぶ。そのあと exact hq。",
+      "hints": [
+        "こちらの場合に持っている仮定は？"
+      ]
+    }
+  ]
+}

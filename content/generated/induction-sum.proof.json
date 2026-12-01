@@ -1,0 +1,268 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/InductionSum.lean",
+  "sourceHash": "0fae861621aeaac65efef559ef75fb860a18e11478b2c88b0867fe12df8ccb8d",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 数学的帰納法：0 + 1 + … + n\n\n2 · (0 + 1 + … + n) = n (n + 1) を n についての帰納法で示す。\nn = 0 のときを確かめ、n = k で成り立てば n = k + 1 でも成り立つことを示す。\n-/\n\nnamespace LeanProofLens.InductionSum\n\nopen Finset\n\ntheorem two_mul_sum_range (n : ℕ) : 2 * ∑ i ∈ range (n + 1), i = n * (n + 1) := by\n  -- @step ind.induction\n  induction' n with k ih\n  · -- @step ind.zero\n    simp\n  · -- @step ind.succ.rw\n    rw [sum_range_succ, mul_add, ih]\n    -- @step ind.succ.ring\n    ring\n\nend LeanProofLens.InductionSum\n",
+  "steps": [
+    {
+      "stepId": "ind.induction",
+      "decl": "LeanProofLens.InductionSum.two_mul_sum_range",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 16
+        },
+        "end": {
+          "col": 24,
+          "line": 16
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.induction'",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 16
+            },
+            "end": {
+              "col": 24,
+              "line": 16
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            }
+          ],
+          "pp": "n : ℕ\n⊢ 2 * ∑ i ∈ range (n + 1), i = n * (n + 1)",
+          "target": "2 * ∑ i ∈ range (n + 1), i = n * (n + 1)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "zero",
+          "hyps": [],
+          "pp": "case zero\n⊢ 2 * ∑ i ∈ range (0 + 1), i = 0 * (0 + 1)",
+          "target": "2 * ∑ i ∈ range (0 + 1), i = 0 * (0 + 1)"
+        },
+        {
+          "case": "succ",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ih",
+              "type": "2 * ∑ i ∈ range (k + 1), i = k * (k + 1)"
+            }
+          ],
+          "pp": "case succ\nk : ℕ\nih : 2 * ∑ i ∈ range (k + 1), i = k * (k + 1)\n⊢ 2 * ∑ i ∈ range (k + 1 + 1), i = (k + 1) * (k + 1 + 1)",
+          "target": "2 * ∑ i ∈ range (k + 1 + 1), i = (k + 1) * (k + 1 + 1)"
+        }
+      ]
+    },
+    {
+      "stepId": "ind.zero",
+      "decl": "LeanProofLens.InductionSum.two_mul_sum_range",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 18
+        },
+        "end": {
+          "col": 8,
+          "line": 18
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.simp",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 18
+            },
+            "end": {
+              "col": 8,
+              "line": 18
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "zero",
+          "hyps": [],
+          "pp": "case zero\n⊢ 2 * ∑ i ∈ range (0 + 1), i = 0 * (0 + 1)",
+          "target": "2 * ∑ i ∈ range (0 + 1), i = 0 * (0 + 1)"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "ind.succ.rw",
+      "decl": "LeanProofLens.InductionSum.two_mul_sum_range",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 20
+        },
+        "end": {
+          "col": 36,
+          "line": 20
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 20
+            },
+            "end": {
+              "col": 36,
+              "line": 20
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "succ",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ih",
+              "type": "2 * ∑ i ∈ range (k + 1), i = k * (k + 1)"
+            }
+          ],
+          "pp": "case succ\nk : ℕ\nih : 2 * ∑ i ∈ range (k + 1), i = k * (k + 1)\n⊢ 2 * ∑ i ∈ range (k + 1 + 1), i = (k + 1) * (k + 1 + 1)",
+          "target": "2 * ∑ i ∈ range (k + 1 + 1), i = (k + 1) * (k + 1 + 1)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "succ",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ih",
+              "type": "2 * ∑ i ∈ range (k + 1), i = k * (k + 1)"
+            }
+          ],
+          "pp": "case succ\nk : ℕ\nih : 2 * ∑ i ∈ range (k + 1), i = k * (k + 1)\n⊢ k * (k + 1) + 2 * (k + 1) = (k + 1) * (k + 1 + 1)",
+          "target": "k * (k + 1) + 2 * (k + 1) = (k + 1) * (k + 1 + 1)"
+        }
+      ]
+    },
+    {
+      "stepId": "ind.succ.ring",
+      "decl": "LeanProofLens.InductionSum.two_mul_sum_range",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 22
+        },
+        "end": {
+          "col": 8,
+          "line": 22
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.RingNF.ring",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 22
+            },
+            "end": {
+              "col": 8,
+              "line": 22
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "succ",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "ih",
+              "type": "2 * ∑ i ∈ range (k + 1), i = k * (k + 1)"
+            }
+          ],
+          "pp": "case succ\nk : ℕ\nih : 2 * ∑ i ∈ range (k + 1), i = k * (k + 1)\n⊢ k * (k + 1) + 2 * (k + 1) = (k + 1) * (k + 1 + 1)",
+          "target": "k * (k + 1) + 2 * (k + 1) = (k + 1) * (k + 1 + 1)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.InductionSum.two_mul_sum_range",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 14
+        },
+        "end": {
+          "col": 8,
+          "line": 22
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.InductionSum.two_mul_sum_range": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

@@ -1,0 +1,106 @@
+{
+  "id": "injective-comp",
+  "title": "単射の合成は単射",
+  "order": 310,
+  "leanFile": "LeanProofLens/Lessons/InjComp.lean",
+  "intro": "単射の定義を開き、結論の側から apply で仮定に戻していく（後ろ向きの推論）。",
+  "course": "3. 関数・位相・統計",
+  "learn": [
+    "Function.Injective f を「f a = f b なら a = b」と読む",
+    "apply で、示したいことを仮定の前提に置き換える（後ろ向きに考える）",
+    "g ∘ f の値 (g ∘ f) a は g (f a)"
+  ],
+  "prerequisites": [
+    "quantifiers"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.InjComp.injective_comp'",
+      "title": "単射の合成",
+      "statement": {
+        "ja": "g と f が単射なら、g ∘ f も単射。",
+        "tex": "g,\\ f \\text{ が単射} \\;\\Rightarrow\\; g \\circ f \\text{ が単射}"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "inj.def",
+      "tex": "\\mathrm{Injective}(h) \\iff \\forall a\\, b,\\ h(a) = h(b) \\to a = b"
+    },
+    {
+      "id": "inj.f",
+      "tex": "a = b \\;\\Leftarrow\\; f(a) = f(b)"
+    },
+    {
+      "id": "inj.g",
+      "tex": "f(a) = f(b) \\;\\Leftarrow\\; g(f(a)) = g(f(b))"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "inj.intro",
+      "title": "a, b と (g ∘ f) a = (g ∘ f) b を取る",
+      "text": "単射の定義より、任意の $a, b$ と、$(g\\circ f)(a) = (g\\circ f)(b)$ を仮定して $a = b$ を示せばよい。",
+      "texIds": [
+        "inj.def"
+      ],
+      "diagramRegions": [],
+      "changed": "a, b と仮定 h : (g ∘ f) a = (g ∘ f) b が加わり、ゴールは a = b になった。",
+      "why": "単射は ∀ と → でできているので、intro で開ける。",
+      "syntax": "intro a b h。Function.Injective は定義を開くと ∀ a b, … → a = b なので、intro がそのまま使える。",
+      "hints": [
+        "Injective の定義を ∀ と → で書くと？"
+      ]
+    },
+    {
+      "stepId": "inj.apply.f",
+      "title": "f の単射性に戻す",
+      "text": "$f$ は単射なので、$a = b$ を示すには $f(a) = f(b)$ を示せばよい。",
+      "texIds": [
+        "inj.f"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが a = b から f a = f b になった。",
+      "why": "「f a = f b なら a = b」を後ろ向きに使った。",
+      "syntax": "apply hf は、hf の結論（a = b）をゴールに合わせ、前提（f a = f b）を新しいゴールにする。",
+      "hints": [
+        "a = b を結論に持つ仮定はどれ？"
+      ]
+    },
+    {
+      "stepId": "inj.apply.g",
+      "title": "g の単射性に戻す",
+      "text": "$g$ は単射なので、$f(a) = f(b)$ を示すには $g(f(a)) = g(f(b))$ を示せばよい。",
+      "texIds": [
+        "inj.g"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが g (f a) = g (f b) になった。",
+      "why": "同じく、g の単射性を後ろ向きに使った。",
+      "syntax": "apply hg。",
+      "hints": [
+        "f a = f b を結論に持つ仮定は？"
+      ]
+    },
+    {
+      "stepId": "inj.exact",
+      "title": "仮定そのもの",
+      "text": "$(g\\circ f)(a)$ は $g(f(a))$ のことなので、ゴールは仮定 $h$ そのもの。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "合成の定義どおり。",
+      "syntax": "exact h。(g ∘ f) a と g (f a) は定義を開けば同じなので、Lean はそのまま受け取る。",
+      "hints": [
+        "h とゴールを見比べてみましょう。"
+      ]
+    }
+  ]
+}

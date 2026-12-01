@@ -1,0 +1,118 @@
+{
+  "id": "rewrite-calc",
+  "title": "等式の書き換え：rw・calc・ring",
+  "order": 110,
+  "leanFile": "LeanProofLens/Lessons/Rewrite.lean",
+  "intro": "等式を使って式を書き換える。等式をつないで示す。文字式の計算を確かめる。",
+  "course": "2. 等式・数・帰納法",
+  "learn": [
+    "rw [h] で、h の左辺を右辺に書き換える",
+    "calc で等式の鎖を書く",
+    "ring で文字式の等式を一手で確かめる"
+  ],
+  "prerequisites": [
+    "logic-imp"
+  ],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "rw",
+      "decl": "LeanProofLens.Rewrite.add_one_of_eq",
+      "title": "rw で書き換える",
+      "statement": {
+        "ja": "a = b なら a + 1 = b + 1。",
+        "tex": "a = b \\;\\Rightarrow\\; a + 1 = b + 1"
+      },
+      "notes": [
+        "ℝ は実数。"
+      ]
+    },
+    {
+      "id": "calc",
+      "decl": "LeanProofLens.Rewrite.eq_trans'",
+      "title": "calc でつなぐ",
+      "statement": {
+        "ja": "a = b かつ b = c なら a = c。",
+        "tex": "a = b,\\ b = c \\;\\Rightarrow\\; a = c"
+      },
+      "notes": []
+    },
+    {
+      "id": "ring",
+      "decl": "LeanProofLens.Rewrite.sq_add",
+      "title": "ring で展開を確かめる",
+      "statement": {
+        "ja": "(a + b)² = a² + 2ab + b²。",
+        "tex": "(a+b)^2 = a^2 + 2ab + b^2"
+      },
+      "notes": [
+        "ring は可換環の等式を確かめる。手で展開した結果が正しいかを検査する道具。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "rw.rw",
+      "tex": "a + 1 = b + 1 \\;\\longrightarrow\\; b + 1 = b + 1"
+    },
+    {
+      "id": "rw.calc",
+      "tex": "a = b = c"
+    },
+    {
+      "id": "rw.ring",
+      "tex": "(a+b)^2 = a^2 + 2ab + b^2"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "rw.rw",
+      "title": "a を b に書き換える",
+      "text": "$a = b$ なので、ゴールの $a$ を $b$ に置き換えると $b + 1 = b + 1$。両辺が同じなので成り立つ。",
+      "texIds": [
+        "rw.rw"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた（書き換えた後、両辺が同じになったので Lean が自動で閉じた）。",
+      "why": "等しいものは、置き換えても真偽が変わらない。",
+      "syntax": "rw [h] は h : a = b の左辺 a をゴールの中で右辺 b に書き換える。書き換えた後に両辺が同じなら自動で閉じる。",
+      "hints": [
+        "h の左辺はゴールのどこにある？",
+        "書き換えた後、ゴールはどうなる？"
+      ]
+    },
+    {
+      "stepId": "rw.calc",
+      "title": "等式の鎖でつなぐ",
+      "text": "$a = b$（$h_1$ より）、$b = c$（$h_2$ より）、よって $a = c$。",
+      "texIds": [
+        "rw.calc"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "等号は推移的。紙で「= … =」とつなぐ書き方そのもの。",
+      "syntax": "calc a = b := h1  _ = c := h2。_ は「一つ前の右辺」。各行の := の後にその一歩の理由を書く。",
+      "hints": [
+        "一歩目と二歩目の理由は？"
+      ]
+    },
+    {
+      "stepId": "rw.ring",
+      "title": "展開を ring で確かめる",
+      "text": "$(a+b)^2 = a^2 + 2ab + b^2$ は、展開すれば両辺が一致する。",
+      "texIds": [
+        "rw.ring"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "足し算と掛け算の法則（分配法則など）だけで両辺が等しくなる。",
+      "syntax": "ring は可換環の公理だけで示せる等式を、自動で確かめる。途中の計算は表示しないので、紙で展開して見比べるとよい。",
+      "hints": [
+        "紙で (a+b)(a+b) を展開してみましょう。"
+      ]
+    }
+  ]
+}

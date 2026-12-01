@@ -1,0 +1,519 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/EvenAdd.lean",
+  "sourceHash": "4aa4e69baa24b198f7c9fa79b948ec15b9a91d9871c5c50f37da0ad79f65f843",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 偶数＋偶数は偶数\n\nEven m は「m = k + k となる k がある」。仮定の ∃ から証拠を取り出し（obtain）、\n結論の ∃ には証拠を出し（use）、残った等式を書き換えと計算で示す。\n-/\n\nnamespace LeanProofLens.EvenAdd\n\ntheorem even_add_even (m n : ℕ) (hm : Even m) (hn : Even n) : Even (m + n) := by\n  -- @step ev.obtain.m\n  obtain ⟨k, hk⟩ := hm\n  -- @step ev.obtain.n\n  obtain ⟨l, hl⟩ := hn\n  -- @step ev.use\n  use k + l\n  -- @step ev.rw\n  rw [hk, hl]\n  -- @step ev.ring\n  ring\n\nend LeanProofLens.EvenAdd\n",
+  "steps": [
+    {
+      "stepId": "ev.obtain.m",
+      "decl": "LeanProofLens.EvenAdd.even_add_even",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 14
+        },
+        "end": {
+          "col": 22,
+          "line": 14
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.obtain",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 14
+            },
+            "end": {
+              "col": 22,
+              "line": 14
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hm",
+              "type": "Even m"
+            },
+            {
+              "inaccessible": false,
+              "name": "hn",
+              "type": "Even n"
+            }
+          ],
+          "pp": "m n : ℕ\nhm : Even m\nhn : Even n\n⊢ Even (m + n)",
+          "target": "Even (m + n)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hn",
+              "type": "Even n"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            }
+          ],
+          "pp": "m n : ℕ\nhn : Even n\nk : ℕ\nhk : m = k + k\n⊢ Even (m + n)",
+          "target": "Even (m + n)"
+        }
+      ]
+    },
+    {
+      "stepId": "ev.obtain.n",
+      "decl": "LeanProofLens.EvenAdd.even_add_even",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 16
+        },
+        "end": {
+          "col": 22,
+          "line": 16
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.obtain",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 16
+            },
+            "end": {
+              "col": 22,
+              "line": 16
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hn",
+              "type": "Even n"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            }
+          ],
+          "pp": "m n : ℕ\nhn : Even n\nk : ℕ\nhk : m = k + k\n⊢ Even (m + n)",
+          "target": "Even (m + n)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            },
+            {
+              "inaccessible": false,
+              "name": "l",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hl",
+              "type": "n = l + l"
+            }
+          ],
+          "pp": "m n k : ℕ\nhk : m = k + k\nl : ℕ\nhl : n = l + l\n⊢ Even (m + n)",
+          "target": "Even (m + n)"
+        }
+      ]
+    },
+    {
+      "stepId": "ev.use",
+      "decl": "LeanProofLens.EvenAdd.even_add_even",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 18
+        },
+        "end": {
+          "col": 11,
+          "line": 18
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.useSyntax",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 18
+            },
+            "end": {
+              "col": 11,
+              "line": 18
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            },
+            {
+              "inaccessible": false,
+              "name": "l",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hl",
+              "type": "n = l + l"
+            }
+          ],
+          "pp": "m n k : ℕ\nhk : m = k + k\nl : ℕ\nhl : n = l + l\n⊢ Even (m + n)",
+          "target": "Even (m + n)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            },
+            {
+              "inaccessible": false,
+              "name": "l",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hl",
+              "type": "n = l + l"
+            }
+          ],
+          "pp": "case h\nm n k : ℕ\nhk : m = k + k\nl : ℕ\nhl : n = l + l\n⊢ m + n = k + l + (k + l)",
+          "target": "m + n = k + l + (k + l)"
+        }
+      ]
+    },
+    {
+      "stepId": "ev.rw",
+      "decl": "LeanProofLens.EvenAdd.even_add_even",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 20
+        },
+        "end": {
+          "col": 13,
+          "line": 20
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 20
+            },
+            "end": {
+              "col": 13,
+              "line": 20
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            },
+            {
+              "inaccessible": false,
+              "name": "l",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hl",
+              "type": "n = l + l"
+            }
+          ],
+          "pp": "case h\nm n k : ℕ\nhk : m = k + k\nl : ℕ\nhl : n = l + l\n⊢ m + n = k + l + (k + l)",
+          "target": "m + n = k + l + (k + l)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            },
+            {
+              "inaccessible": false,
+              "name": "l",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hl",
+              "type": "n = l + l"
+            }
+          ],
+          "pp": "case h\nm n k : ℕ\nhk : m = k + k\nl : ℕ\nhl : n = l + l\n⊢ k + k + (l + l) = k + l + (k + l)",
+          "target": "k + k + (l + l) = k + l + (k + l)"
+        }
+      ]
+    },
+    {
+      "stepId": "ev.ring",
+      "decl": "LeanProofLens.EvenAdd.even_add_even",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 22
+        },
+        "end": {
+          "col": 6,
+          "line": 22
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.RingNF.ring",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 22
+            },
+            "end": {
+              "col": 6,
+              "line": 22
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "m",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "k",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hk",
+              "type": "m = k + k"
+            },
+            {
+              "inaccessible": false,
+              "name": "l",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hl",
+              "type": "n = l + l"
+            }
+          ],
+          "pp": "case h\nm n k : ℕ\nhk : m = k + k\nl : ℕ\nhl : n = l + l\n⊢ k + k + (l + l) = k + l + (k + l)",
+          "target": "k + k + (l + l) = k + l + (k + l)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.EvenAdd.even_add_even",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 6,
+          "line": 22
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.EvenAdd.even_add_even": [
+        "propext"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

@@ -1,0 +1,160 @@
+{
+  "id": "logic-imp",
+  "title": "命題と証明：→ と intro",
+  "order": 10,
+  "leanFile": "LeanProofLens/Lessons/Imp.lean",
+  "intro": "「P ならば Q」を示すとは、P を仮定して Q を示すこと。Lean ではそれを intro と exact で書く。",
+  "course": "1. 論理と集合で Lean に慣れる",
+  "learn": [
+    "→ を示すときは intro で仮定を受け取る",
+    "exact で「それがそのまま答え」と言う",
+    "仮定 P → Q は関数のように P の証明に当てられる"
+  ],
+  "prerequisites": [],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "self",
+      "decl": "LeanProofLens.Imp.imp_self'",
+      "title": "P なら P",
+      "statement": {
+        "ja": "P ならば P。",
+        "tex": "P \\to P"
+      },
+      "notes": [
+        "P : Prop は「P は命題（正しいか正しくないかが決まる文）」という意味。"
+      ]
+    },
+    {
+      "id": "k",
+      "decl": "LeanProofLens.Imp.const_imp",
+      "title": "P なら（Q なら P）",
+      "statement": {
+        "ja": "P ならば、Q ならば P。",
+        "tex": "P \\to (Q \\to P)"
+      },
+      "notes": [
+        "→ は右から結合する。P → Q → P は P → (Q → P) のこと。"
+      ]
+    },
+    {
+      "id": "mp",
+      "decl": "LeanProofLens.Imp.modus_ponens",
+      "title": "三段論法",
+      "statement": {
+        "ja": "P ならば Q、かつ P なら、Q。",
+        "tex": "(P \\to Q) \\to P \\to Q"
+      },
+      "notes": [
+        "紙の三段論法（モーダスポネンス）。Lean では「関数 hpq を hp に当てる」と書く。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "imp.self",
+      "tex": "P \\to P"
+    },
+    {
+      "id": "imp.k",
+      "tex": "P \\to (Q \\to P)"
+    },
+    {
+      "id": "imp.mp",
+      "tex": "(P \\to Q),\\ P \\;\\vdash\\; Q"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "imp.self.intro",
+      "title": "P を仮定する",
+      "text": "$P \\to P$ を示すには、$P$ を仮定して $P$ を示せばよい。そこで $P$ を仮定し、その証明を $hp$ と呼ぶ。",
+      "texIds": [
+        "imp.self"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 hp : P が加わり、ゴールは P になった。",
+      "why": "「P ならば Q」の証明とは、P の証明を受け取って Q の証明を作る手順のこと。",
+      "syntax": "intro hp は、ゴールの → の左側を仮定として受け取り、hp という名前を付ける。",
+      "hints": [
+        "ゴールの → の左側は何？",
+        "intro の後ろの名前は、受け取った仮定の名前です。"
+      ]
+    },
+    {
+      "stepId": "imp.self.exact",
+      "title": "仮定がそのまま結論",
+      "text": "示したい $P$ は、仮定 $hp$ そのもの。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "示すべき命題の証明を、すでに持っている。",
+      "syntax": "exact hp は「ゴールの証明はちょうど hp です」と言う一手。",
+      "hints": [
+        "ゴールの命題と同じ型の仮定はどれ？"
+      ]
+    },
+    {
+      "stepId": "imp.k.intro",
+      "title": "P と Q を仮定する",
+      "text": "$P$ を仮定し（$hp$）、さらに $Q$ を仮定する（$hq$）。示すのは $P$。",
+      "texIds": [
+        "imp.k"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 hp : P と hq : Q が加わり、ゴールは P になった。",
+      "why": "→ が二つあるので、左側を二つとも仮定にしてよい。",
+      "syntax": "intro hp hq は intro を二回するのと同じ。→ の左側を順に受け取る。",
+      "hints": [
+        "P → (Q → P) の → はいくつ？",
+        "intro に名前を二つ渡すとどうなる？"
+      ]
+    },
+    {
+      "stepId": "imp.k.exact",
+      "title": "Q は使わない",
+      "text": "$P$ は仮定 $hp$ にある。$Q$ の仮定は使わなくてよい。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。hq は使われなかった。",
+      "why": "証明に使わない仮定があっても、正しい証明である。",
+      "syntax": "exact hp。使わない仮定 hq について Lean は文句を言わない（警告も出ない）。",
+      "hints": [
+        "示したいのは P と Q のどちら？"
+      ]
+    },
+    {
+      "stepId": "imp.mp.intro",
+      "title": "「P なら Q」と P を仮定する",
+      "text": "$P \\to Q$ を仮定し（$hpq$）、$P$ を仮定する（$hp$）。示すのは $Q$。",
+      "texIds": [
+        "imp.mp"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 hpq : P → Q と hp : P が加わり、ゴールは Q になった。",
+      "why": "→ の左側を順に仮定にした。",
+      "syntax": "intro hpq hp。hpq は「P の証明を Q の証明に変える関数」として持てる。",
+      "hints": [
+        "hpq の型を声に出して読むと？"
+      ]
+    },
+    {
+      "stepId": "imp.mp.exact",
+      "title": "三段論法：hpq を hp に当てる",
+      "text": "$P \\to Q$ と $P$ から $Q$ が出る（三段論法）。",
+      "texIds": [
+        "imp.mp"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "P ならば Q で、P が成り立つから Q が成り立つ。",
+      "syntax": "exact hpq hp は、関数 hpq を値 hp に当てて Q の証明を作る。関数の呼び出しと同じ書き方。",
+      "hints": [
+        "P → Q の証明に、P の証明を渡すと何が出る？"
+      ]
+    }
+  ]
+}

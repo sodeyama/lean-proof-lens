@@ -1,0 +1,590 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Quant.lean",
+  "sourceHash": "32a70ca4dcdb9e6d97f70600e90f34840ed51cfd1bc928c8bb6553f87c33a764",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# ∀ と ∃：intro・use・obtain\n\n∀ を示すときは任意の x を取る（intro）。∀ を使うときは具体的な値を当てる（h x）。\n∃ を示すときは証拠を出す（use）。∃ を使うときは証拠に名前を付けて取り出す（obtain）。\n-/\n\nnamespace LeanProofLens.Quant\n\ntheorem forall_and_left {α : Type*} (P Q : α → Prop) : (∀ x, P x ∧ Q x) → ∀ x, P x := by\n  -- @step q.all.intro\n  intro h x\n  -- @step q.all.exact\n  exact (h x).1\n\ntheorem exists_of_forall (P : ℕ → Prop) (h : ∀ n, P n) : ∃ n, P n := by\n  -- @step q.ex.use\n  use 0\n  -- @step q.ex.exact\n  exact h 0\n\ntheorem exists_imp_exists (P Q : ℕ → Prop) (hpq : ∀ n, P n → Q n) (h : ∃ n, P n) : ∃ n, Q n := by\n  -- @step q.ob.obtain\n  obtain ⟨n, hn⟩ := h\n  -- @step q.ob.use\n  use n\n  -- @step q.ob.exact\n  exact hpq n hn\n\nend LeanProofLens.Quant\n",
+  "steps": [
+    {
+      "stepId": "q.all.intro",
+      "decl": "LeanProofLens.Quant.forall_and_left",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 14
+        },
+        "end": {
+          "col": 11,
+          "line": 14
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 14
+            },
+            "end": {
+              "col": 11,
+              "line": 14
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "α → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "α → Prop"
+            }
+          ],
+          "pp": "α : Type u_1\nP Q : α → Prop\n⊢ (∀ (x : α), P x ∧ Q x) → ∀ (x : α), P x",
+          "target": "(∀ (x : α), P x ∧ Q x) → ∀ (x : α), P x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "α → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "α → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "∀ (x : α), P x ∧ Q x"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "α : Type u_1\nP Q : α → Prop\nh : ∀ (x : α), P x ∧ Q x\nx : α\n⊢ P x",
+          "target": "P x"
+        }
+      ]
+    },
+    {
+      "stepId": "q.all.exact",
+      "decl": "LeanProofLens.Quant.forall_and_left",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 16
+        },
+        "end": {
+          "col": 15,
+          "line": 16
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 16
+            },
+            "end": {
+              "col": 15,
+              "line": 16
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "α → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "α → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "∀ (x : α), P x ∧ Q x"
+            },
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "α"
+            }
+          ],
+          "pp": "α : Type u_1\nP Q : α → Prop\nh : ∀ (x : α), P x ∧ Q x\nx : α\n⊢ P x",
+          "target": "P x"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "q.ex.use",
+      "decl": "LeanProofLens.Quant.exists_of_forall",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 20
+        },
+        "end": {
+          "col": 7,
+          "line": 20
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.useSyntax",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 20
+            },
+            "end": {
+              "col": 7,
+              "line": 20
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "∀ (n : ℕ), P n"
+            }
+          ],
+          "pp": "P : ℕ → Prop\nh : ∀ (n : ℕ), P n\n⊢ ∃ n, P n",
+          "target": "∃ n, P n"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "∀ (n : ℕ), P n"
+            }
+          ],
+          "pp": "case h\nP : ℕ → Prop\nh : ∀ (n : ℕ), P n\n⊢ P 0",
+          "target": "P 0"
+        }
+      ]
+    },
+    {
+      "stepId": "q.ex.exact",
+      "decl": "LeanProofLens.Quant.exists_of_forall",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 22
+        },
+        "end": {
+          "col": 11,
+          "line": 22
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 22
+            },
+            "end": {
+              "col": 11,
+              "line": 22
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "∀ (n : ℕ), P n"
+            }
+          ],
+          "pp": "case h\nP : ℕ → Prop\nh : ∀ (n : ℕ), P n\n⊢ P 0",
+          "target": "P 0"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "q.ob.obtain",
+      "decl": "LeanProofLens.Quant.exists_imp_exists",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 26
+        },
+        "end": {
+          "col": 21,
+          "line": 26
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.obtain",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 26
+            },
+            "end": {
+              "col": 21,
+              "line": 26
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpq",
+              "type": "∀ (n : ℕ), P n → Q n"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "∃ n, P n"
+            }
+          ],
+          "pp": "P Q : ℕ → Prop\nhpq : ∀ (n : ℕ), P n → Q n\nh : ∃ n, P n\n⊢ ∃ n, Q n",
+          "target": "∃ n, Q n"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpq",
+              "type": "∀ (n : ℕ), P n → Q n"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hn",
+              "type": "P n"
+            }
+          ],
+          "pp": "P Q : ℕ → Prop\nhpq : ∀ (n : ℕ), P n → Q n\nn : ℕ\nhn : P n\n⊢ ∃ n, Q n",
+          "target": "∃ n, Q n"
+        }
+      ]
+    },
+    {
+      "stepId": "q.ob.use",
+      "decl": "LeanProofLens.Quant.exists_imp_exists",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 28
+        },
+        "end": {
+          "col": 7,
+          "line": 28
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.useSyntax",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 28
+            },
+            "end": {
+              "col": 7,
+              "line": 28
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpq",
+              "type": "∀ (n : ℕ), P n → Q n"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hn",
+              "type": "P n"
+            }
+          ],
+          "pp": "P Q : ℕ → Prop\nhpq : ∀ (n : ℕ), P n → Q n\nn : ℕ\nhn : P n\n⊢ ∃ n, Q n",
+          "target": "∃ n, Q n"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpq",
+              "type": "∀ (n : ℕ), P n → Q n"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hn",
+              "type": "P n"
+            }
+          ],
+          "pp": "case h\nP Q : ℕ → Prop\nhpq : ∀ (n : ℕ), P n → Q n\nn : ℕ\nhn : P n\n⊢ Q n",
+          "target": "Q n"
+        }
+      ]
+    },
+    {
+      "stepId": "q.ob.exact",
+      "decl": "LeanProofLens.Quant.exists_imp_exists",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 30
+        },
+        "end": {
+          "col": 16,
+          "line": 30
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 30
+            },
+            "end": {
+              "col": 16,
+              "line": 30
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "ℕ → Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpq",
+              "type": "∀ (n : ℕ), P n → Q n"
+            },
+            {
+              "inaccessible": false,
+              "name": "n",
+              "type": "ℕ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hn",
+              "type": "P n"
+            }
+          ],
+          "pp": "case h\nP Q : ℕ → Prop\nhpq : ∀ (n : ℕ), P n → Q n\nn : ℕ\nhn : P n\n⊢ Q n",
+          "target": "Q n"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Quant.exists_imp_exists",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 24
+        },
+        "end": {
+          "col": 16,
+          "line": 30
+        }
+      }
+    },
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Quant.exists_of_forall",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 18
+        },
+        "end": {
+          "col": 11,
+          "line": 22
+        }
+      }
+    },
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Quant.forall_and_left",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 15,
+          "line": 16
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Quant.exists_imp_exists": [],
+      "LeanProofLens.Quant.exists_of_forall": [],
+      "LeanProofLens.Quant.forall_and_left": []
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

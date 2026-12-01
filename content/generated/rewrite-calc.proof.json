@@ -1,0 +1,261 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Rewrite.lean",
+  "sourceHash": "7228a600956c1f6878e72bfbee29c023b81ea6ec72ddcc9bae9f14653ebc8232",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 等式の書き換え：rw・calc・ring\n\n等式 a = b を持っていれば、a を b に書き換えてよい（rw）。等式をつなげて示す（calc）。\n文字式の展開は ring が一手で確かめる。\n-/\n\nnamespace LeanProofLens.Rewrite\n\ntheorem add_one_of_eq (a b : ℝ) (h : a = b) : a + 1 = b + 1 := by\n  -- @step rw.rw\n  rw [h]\n\ntheorem eq_trans' (a b c : ℝ) (h1 : a = b) (h2 : b = c) : a = c := by\n  -- @step rw.calc\n  calc a = b := h1\n    _ = c := h2\n\ntheorem sq_add (a b : ℝ) : (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2 := by\n  -- @step rw.ring\n  ring\n\nend LeanProofLens.Rewrite\n",
+  "steps": [
+    {
+      "stepId": "rw.rw",
+      "decl": "LeanProofLens.Rewrite.add_one_of_eq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 14
+        },
+        "end": {
+          "col": 8,
+          "line": 14
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 14
+            },
+            "end": {
+              "col": 8,
+              "line": 14
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "a = b"
+            }
+          ],
+          "pp": "a b : ℝ\nh : a = b\n⊢ a + 1 = b + 1",
+          "target": "a + 1 = b + 1"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "rw.calc",
+      "decl": "LeanProofLens.Rewrite.eq_trans'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 18
+        },
+        "end": {
+          "col": 15,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.calcTactic",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 18
+            },
+            "end": {
+              "col": 15,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "c",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "a = b"
+            },
+            {
+              "inaccessible": false,
+              "name": "h2",
+              "type": "b = c"
+            }
+          ],
+          "pp": "a b c : ℝ\nh1 : a = b\nh2 : b = c\n⊢ a = c",
+          "target": "a = c"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "rw.ring",
+      "decl": "LeanProofLens.Rewrite.sq_add",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 23
+        },
+        "end": {
+          "col": 6,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.RingNF.ring",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 23
+            },
+            "end": {
+              "col": 6,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b : ℝ\n⊢ (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2",
+          "target": "(a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Rewrite.sq_add",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 21
+        },
+        "end": {
+          "col": 6,
+          "line": 23
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Rewrite.eq_trans'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 16
+        },
+        "end": {
+          "col": 15,
+          "line": 19
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Rewrite.add_one_of_eq",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 8,
+          "line": 14
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Rewrite.sq_add": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.Rewrite.eq_trans'": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.Rewrite.add_one_of_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

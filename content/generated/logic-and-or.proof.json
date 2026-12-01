@@ -1,0 +1,745 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/AndOr.lean",
+  "sourceHash": "092c88a20d1d33c1fb0337de7886ad1bd4608aa8afb680540c573f2bcb3b009d",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# かつ・または：constructor と rcases\n\n∧ は「両方」。示すときは二つに割り（constructor）、使うときは二つに分けて取り出す（obtain）。\n∨ は「どちらか」。示すときはどちらかを選び（left / right）、使うときは場合分けする（rcases）。\n-/\n\nnamespace LeanProofLens.AndOr\n\ntheorem and_swap' (P Q : Prop) : P ∧ Q → Q ∧ P := by\n  -- @step ao.and.intro\n  intro h\n  -- @step ao.and.obtain\n  obtain ⟨hp, hq⟩ := h\n  -- @step ao.and.constructor\n  constructor\n  · -- @step ao.and.left\n    exact hq\n  · -- @step ao.and.right\n    exact hp\n\ntheorem or_swap' (P Q : Prop) : P ∨ Q → Q ∨ P := by\n  -- @step ao.or.intro\n  intro h\n  -- @step ao.or.cases\n  rcases h with hp | hq\n  · -- @step ao.or.inl\n    right\n    exact hp\n  · -- @step ao.or.inr\n    left\n    exact hq\n\nend LeanProofLens.AndOr\n",
+  "steps": [
+    {
+      "stepId": "ao.and.intro",
+      "decl": "LeanProofLens.AndOr.and_swap'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 14
+        },
+        "end": {
+          "col": 9,
+          "line": 14
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 14
+            },
+            "end": {
+              "col": 9,
+              "line": 14
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            }
+          ],
+          "pp": "P Q : Prop\n⊢ P ∧ Q → Q ∧ P",
+          "target": "P ∧ Q → Q ∧ P"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "P ∧ Q"
+            }
+          ],
+          "pp": "P Q : Prop\nh : P ∧ Q\n⊢ Q ∧ P",
+          "target": "Q ∧ P"
+        }
+      ]
+    },
+    {
+      "stepId": "ao.and.obtain",
+      "decl": "LeanProofLens.AndOr.and_swap'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 16
+        },
+        "end": {
+          "col": 22,
+          "line": 16
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.obtain",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 16
+            },
+            "end": {
+              "col": 22,
+              "line": 16
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "P ∧ Q"
+            }
+          ],
+          "pp": "P Q : Prop\nh : P ∧ Q\n⊢ Q ∧ P",
+          "target": "Q ∧ P"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "P Q : Prop\nhp : P\nhq : Q\n⊢ Q ∧ P",
+          "target": "Q ∧ P"
+        }
+      ]
+    },
+    {
+      "stepId": "ao.and.constructor",
+      "decl": "LeanProofLens.AndOr.and_swap'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 18
+        },
+        "end": {
+          "col": 13,
+          "line": 18
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.constructor",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 18
+            },
+            "end": {
+              "col": 13,
+              "line": 18
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "P Q : Prop\nhp : P\nhq : Q\n⊢ Q ∧ P",
+          "target": "Q ∧ P"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "case left\nP Q : Prop\nhp : P\nhq : Q\n⊢ Q",
+          "target": "Q"
+        },
+        {
+          "case": "right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "case right\nP Q : Prop\nhp : P\nhq : Q\n⊢ P",
+          "target": "P"
+        }
+      ]
+    },
+    {
+      "stepId": "ao.and.left",
+      "decl": "LeanProofLens.AndOr.and_swap'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 20
+        },
+        "end": {
+          "col": 12,
+          "line": 20
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 20
+            },
+            "end": {
+              "col": 12,
+              "line": 20
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "left",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "case left\nP Q : Prop\nhp : P\nhq : Q\n⊢ Q",
+          "target": "Q"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "ao.and.right",
+      "decl": "LeanProofLens.AndOr.and_swap'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 22
+        },
+        "end": {
+          "col": 12,
+          "line": 22
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 22
+            },
+            "end": {
+              "col": 12,
+              "line": 22
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "right",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "case right\nP Q : Prop\nhp : P\nhq : Q\n⊢ P",
+          "target": "P"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "ao.or.intro",
+      "decl": "LeanProofLens.AndOr.or_swap'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 26
+        },
+        "end": {
+          "col": 9,
+          "line": 26
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 26
+            },
+            "end": {
+              "col": 9,
+              "line": 26
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            }
+          ],
+          "pp": "P Q : Prop\n⊢ P ∨ Q → Q ∨ P",
+          "target": "P ∨ Q → Q ∨ P"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "P ∨ Q"
+            }
+          ],
+          "pp": "P Q : Prop\nh : P ∨ Q\n⊢ Q ∨ P",
+          "target": "Q ∨ P"
+        }
+      ]
+    },
+    {
+      "stepId": "ao.or.cases",
+      "decl": "LeanProofLens.AndOr.or_swap'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 28
+        },
+        "end": {
+          "col": 23,
+          "line": 28
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rcases",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 28
+            },
+            "end": {
+              "col": 23,
+              "line": 28
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "P ∨ Q"
+            }
+          ],
+          "pp": "P Q : Prop\nh : P ∨ Q\n⊢ Q ∨ P",
+          "target": "Q ∨ P"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            }
+          ],
+          "pp": "case inl\nP Q : Prop\nhp : P\n⊢ Q ∨ P",
+          "target": "Q ∨ P"
+        },
+        {
+          "case": "inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "case inr\nP Q : Prop\nhq : Q\n⊢ Q ∨ P",
+          "target": "Q ∨ P"
+        }
+      ]
+    },
+    {
+      "stepId": "ao.or.inl",
+      "decl": "LeanProofLens.AndOr.or_swap'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 30
+        },
+        "end": {
+          "col": 12,
+          "line": 31
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.right",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 30
+            },
+            "end": {
+              "col": 9,
+              "line": 30
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 31
+            },
+            "end": {
+              "col": 12,
+              "line": 31
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "inl",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            }
+          ],
+          "pp": "case inl\nP Q : Prop\nhp : P\n⊢ Q ∨ P",
+          "target": "Q ∨ P"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "ao.or.inr",
+      "decl": "LeanProofLens.AndOr.or_swap'",
+      "range": {
+        "start": {
+          "col": 4,
+          "line": 33
+        },
+        "end": {
+          "col": 12,
+          "line": 34
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.left",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 33
+            },
+            "end": {
+              "col": 8,
+              "line": 33
+            }
+          }
+        },
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 4,
+              "line": 34
+            },
+            "end": {
+              "col": 12,
+              "line": 34
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "inr",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "case inr\nP Q : Prop\nhq : Q\n⊢ Q ∨ P",
+          "target": "Q ∨ P"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.AndOr.and_swap'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 12,
+          "line": 22
+        }
+      }
+    },
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.AndOr.or_swap'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 24
+        },
+        "end": {
+          "col": 12,
+          "line": 34
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.AndOr.and_swap'": [],
+      "LeanProofLens.AndOr.or_swap'": []
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

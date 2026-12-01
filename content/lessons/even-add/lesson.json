@@ -1,0 +1,122 @@
+{
+  "id": "even-add",
+  "title": "偶数＋偶数は偶数",
+  "order": 120,
+  "leanFile": "LeanProofLens/Lessons/EvenAdd.lean",
+  "intro": "「偶数」を ∃ として読み、仮定から証拠を取り出し、結論の証拠を作る。",
+  "course": "2. 等式・数・帰納法",
+  "learn": [
+    "Even m を「m = k + k となる k がある」と読む",
+    "仮定の ∃ は obtain、結論の ∃ は use",
+    "rw と ring で残った等式を示す"
+  ],
+  "prerequisites": [
+    "quantifiers",
+    "rewrite-calc"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.EvenAdd.even_add_even",
+      "title": "偶数＋偶数は偶数",
+      "statement": {
+        "ja": "m と n が偶数なら、m + n も偶数。",
+        "tex": "m,\\ n \\text{ が偶数} \\;\\Rightarrow\\; m + n \\text{ は偶数}"
+      },
+      "notes": [
+        "Mathlib の Even m は「∃ r, m = r + r」（2 · r ではなく r + r）。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ev.def",
+      "tex": "\\mathrm{Even}(m) \\iff \\exists k,\\ m = k + k"
+    },
+    {
+      "id": "ev.goal",
+      "tex": "m + n = (k + l) + (k + l)"
+    },
+    {
+      "id": "ev.calc",
+      "tex": "(k+k) + (l+l) = (k+l) + (k+l)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ev.obtain.m",
+      "title": "m = k + k となる k を取り出す",
+      "text": "$m$ は偶数なので、$m = k + k$ となる $k$ がある。",
+      "texIds": [
+        "ev.def"
+      ],
+      "diagramRegions": [],
+      "changed": "hm が消え、k と hk : m = k + k になった。",
+      "why": "偶数の定義（∃）から、証拠に名前を付けた。",
+      "syntax": "obtain ⟨k, hk⟩ := hm。",
+      "hints": [
+        "Even m の中身は何？"
+      ]
+    },
+    {
+      "stepId": "ev.obtain.n",
+      "title": "n = l + l となる l を取り出す",
+      "text": "同じく $n = l + l$ となる $l$ がある。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "hn が消え、l と hl : n = l + l になった。",
+      "why": "同上。",
+      "syntax": "obtain ⟨l, hl⟩ := hn。",
+      "hints": [
+        "n についても同じことをすると？"
+      ]
+    },
+    {
+      "stepId": "ev.use",
+      "title": "証拠として k + l を出す",
+      "text": "$m + n$ が偶数であることの証拠に $k + l$ を出す。示すのは $m + n = (k+l) + (k+l)$。",
+      "texIds": [
+        "ev.goal"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが Even (m + n) から m + n = k + l + (k + l) になった。",
+      "why": "m + n = 2k + 2l = 2(k + l) と見当を付けて、証拠を k + l にした。",
+      "syntax": "use k + l。Even の ∃ に証拠を入れる。",
+      "hints": [
+        "m + n を何の 2 倍と見ればよい？"
+      ]
+    },
+    {
+      "stepId": "ev.rw",
+      "title": "m と n を書き換える",
+      "text": "$m = k + k$, $n = l + l$ で書き換えると $(k + k) + (l + l) = (k + l) + (k + l)$。",
+      "texIds": [
+        "ev.calc"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールから m と n が消え、k と l だけの等式になった。",
+      "why": "等しいもので置き換えた。",
+      "syntax": "rw [hk, hl] は hk、hl の順に書き換える。",
+      "hints": [
+        "ゴールの m と n を何に置き換える？"
+      ]
+    },
+    {
+      "stepId": "ev.ring",
+      "title": "足し算の並べ替えで一致する",
+      "text": "足し算の交換法則と結合法則だけで、両辺は一致する。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた。",
+      "why": "並べ替えれば同じ式。",
+      "syntax": "ring。",
+      "hints": [
+        "両辺を並べ替えて見比べてみましょう。"
+      ]
+    }
+  ]
+}

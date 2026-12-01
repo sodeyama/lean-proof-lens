@@ -1,0 +1,553 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/InjComp.lean",
+  "sourceHash": "ebcc8f60546806d76e54eed61d3da5d4ab1c61cd37d38b3cbb0a1a776da64955",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 単射の合成は単射\n\nf が単射とは「f a = f b なら a = b」。g ∘ f が単射であることを、\n後ろから（結論の側から）apply で g、f の単射性に戻していく。\n-/\n\nnamespace LeanProofLens.InjComp\n\ntheorem injective_comp' {α β γ : Type*} {f : α → β} {g : β → γ}\n    (hg : Function.Injective g) (hf : Function.Injective f) : Function.Injective (g ∘ f) := by\n  -- @step inj.intro\n  intro a b h\n  -- @step inj.apply.f\n  apply hf\n  -- @step inj.apply.g\n  apply hg\n  -- @step inj.exact\n  exact h\n\nend LeanProofLens.InjComp\n",
+  "steps": [
+    {
+      "stepId": "inj.intro",
+      "decl": "LeanProofLens.InjComp.injective_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 13,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 13,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "γ",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "β → γ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Function.Injective g"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Function.Injective f"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nγ : Type u_3\nf : α → β\ng : β → γ\nhg : Function.Injective g\nhf : Function.Injective f\n⊢ Function.Injective (g ∘ f)",
+          "target": "Function.Injective (g ∘ f)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "γ",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "β → γ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Function.Injective g"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Function.Injective f"
+            },
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "(g ∘ f) a = (g ∘ f) b"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nγ : Type u_3\nf : α → β\ng : β → γ\nhg : Function.Injective g\nhf : Function.Injective f\na b : α\nh : (g ∘ f) a = (g ∘ f) b\n⊢ a = b",
+          "target": "a = b"
+        }
+      ]
+    },
+    {
+      "stepId": "inj.apply.f",
+      "decl": "LeanProofLens.InjComp.injective_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 10,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.apply",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 10,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "γ",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "β → γ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Function.Injective g"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Function.Injective f"
+            },
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "(g ∘ f) a = (g ∘ f) b"
+            }
+          ],
+          "pp": "α : Type u_1\nβ : Type u_2\nγ : Type u_3\nf : α → β\ng : β → γ\nhg : Function.Injective g\nhf : Function.Injective f\na b : α\nh : (g ∘ f) a = (g ∘ f) b\n⊢ a = b",
+          "target": "a = b"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "a",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "γ",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "β → γ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Function.Injective g"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Function.Injective f"
+            },
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "(g ∘ f) a = (g ∘ f) b"
+            }
+          ],
+          "pp": "case a\nα : Type u_1\nβ : Type u_2\nγ : Type u_3\nf : α → β\ng : β → γ\nhg : Function.Injective g\nhf : Function.Injective f\na b : α\nh : (g ∘ f) a = (g ∘ f) b\n⊢ f a = f b",
+          "target": "f a = f b"
+        }
+      ]
+    },
+    {
+      "stepId": "inj.apply.g",
+      "decl": "LeanProofLens.InjComp.injective_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 10,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.apply",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 10,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "a",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "γ",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "β → γ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Function.Injective g"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Function.Injective f"
+            },
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "(g ∘ f) a = (g ∘ f) b"
+            }
+          ],
+          "pp": "case a\nα : Type u_1\nβ : Type u_2\nγ : Type u_3\nf : α → β\ng : β → γ\nhg : Function.Injective g\nhf : Function.Injective f\na b : α\nh : (g ∘ f) a = (g ∘ f) b\n⊢ f a = f b",
+          "target": "f a = f b"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "a.a",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "γ",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "β → γ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Function.Injective g"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Function.Injective f"
+            },
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "(g ∘ f) a = (g ∘ f) b"
+            }
+          ],
+          "pp": "case a.a\nα : Type u_1\nβ : Type u_2\nγ : Type u_3\nf : α → β\ng : β → γ\nhg : Function.Injective g\nhf : Function.Injective f\na b : α\nh : (g ∘ f) a = (g ∘ f) b\n⊢ g (f a) = g (f b)",
+          "target": "g (f a) = g (f b)"
+        }
+      ]
+    },
+    {
+      "stepId": "inj.exact",
+      "decl": "LeanProofLens.InjComp.injective_comp'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 21
+        },
+        "end": {
+          "col": 9,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 9,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "a.a",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "α",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": false,
+              "name": "β",
+              "type": "Type u_2"
+            },
+            {
+              "inaccessible": false,
+              "name": "γ",
+              "type": "Type u_3"
+            },
+            {
+              "inaccessible": false,
+              "name": "f",
+              "type": "α → β"
+            },
+            {
+              "inaccessible": false,
+              "name": "g",
+              "type": "β → γ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hg",
+              "type": "Function.Injective g"
+            },
+            {
+              "inaccessible": false,
+              "name": "hf",
+              "type": "Function.Injective f"
+            },
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "α"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "(g ∘ f) a = (g ∘ f) b"
+            }
+          ],
+          "pp": "case a.a\nα : Type u_1\nβ : Type u_2\nγ : Type u_3\nf : α → β\ng : β → γ\nhg : Function.Injective g\nhf : Function.Injective f\na b : α\nh : (g ∘ f) a = (g ∘ f) b\n⊢ g (f a) = g (f b)",
+          "target": "g (f a) = g (f b)"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.InjComp.injective_comp'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 9,
+          "line": 21
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.InjComp.injective_comp'": []
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

@@ -1,0 +1,116 @@
+{
+  "id": "induction-sum",
+  "title": "数学的帰納法：0 + 1 + … + n",
+  "order": 130,
+  "leanFile": "LeanProofLens/Lessons/InductionSum.lean",
+  "intro": "和の公式を帰納法で示す。n = 0 の場合と、k から k + 1 への場合に分ける。",
+  "course": "2. 等式・数・帰納法",
+  "learn": [
+    "induction' n with k ih で、n = 0 と n = k + 1 の二つのゴールに分ける",
+    "帰納法の仮定 ih の使い方",
+    "和を一つ外に出す（sum_range_succ）"
+  ],
+  "prerequisites": [
+    "rewrite-calc"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.InductionSum.two_mul_sum_range",
+      "title": "和の公式",
+      "statement": {
+        "ja": "2 · (0 + 1 + … + n) = n (n + 1)。",
+        "tex": "2 \\sum_{i=0}^{n} i = n(n+1)"
+      },
+      "notes": [
+        "割り算を避けるため、両辺を 2 倍した形で示す。",
+        "∑ i ∈ range (n + 1), i は 0 から n までの和。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ind.stmt",
+      "tex": "2 \\sum_{i=0}^{n} i = n(n+1)"
+    },
+    {
+      "id": "ind.base",
+      "tex": "2 \\cdot 0 = 0 \\cdot 1"
+    },
+    {
+      "id": "ind.step",
+      "tex": "2 \\sum_{i=0}^{k+1} i = 2 \\sum_{i=0}^{k} i + 2(k+1) = k(k+1) + 2(k+1)"
+    },
+    {
+      "id": "ind.ring",
+      "tex": "k(k+1) + 2(k+1) = (k+1)(k+2)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ind.induction",
+      "title": "n について帰納法を使う",
+      "text": "$n$ についての帰納法で示す。$n = 0$ の場合と、$n = k$ で成り立つと仮定して $n = k + 1$ の場合を示す。",
+      "texIds": [
+        "ind.stmt"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが二つ（n = 0 の場合と、n = k + 1 の場合）になり、後者には帰納法の仮定 ih がある。",
+      "why": "自然数についての命題は、0 で成り立ち、k から k + 1 に伝われば、すべての n で成り立つ。",
+      "syntax": "induction' n with k ih は、n についての帰納法で二つのゴールに分け、k + 1 の場合の変数を k、帰納法の仮定を ih と呼ぶ。そのあと · で一つずつ扱う。",
+      "hints": [
+        "二つの場合はそれぞれ何を示す？"
+      ]
+    },
+    {
+      "stepId": "ind.zero",
+      "title": "n = 0 の場合",
+      "text": "$n = 0$ では左辺は $2 \\cdot 0 = 0$、右辺は $0 \\cdot 1 = 0$。",
+      "texIds": [
+        "ind.base"
+      ],
+      "diagramRegions": [],
+      "changed": "zero の場合が閉じた。",
+      "why": "具体的な計算で両辺が一致する。",
+      "syntax": "simp は和や掛け算の簡単な計算を済ませる。ここは計算だけの場合なので使う。",
+      "hints": [
+        "n = 0 のとき、和は何個の項？"
+      ]
+    },
+    {
+      "stepId": "ind.succ.rw",
+      "title": "和を一つ外に出し、仮定を使う",
+      "text": "$\\sum_{i=0}^{k+1} i = \\sum_{i=0}^{k} i + (k+1)$。2 倍を分配し、帰納法の仮定 $2\\sum_{i=0}^{k} i = k(k+1)$ で書き換える。",
+      "texIds": [
+        "ind.step"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが k * (k + 1) + 2 * (k + 1) = (k + 1) * (k + 1 + 1) になった。",
+      "why": "和の最後の項を外に出し、残りの和に帰納法の仮定を使った。",
+      "syntax": "rw [sum_range_succ, mul_add, ih]。sum_range_succ は「k + 1 までの和 ＝ k までの和 ＋ 最後の項」、mul_add は分配法則、ih は帰納法の仮定。",
+      "hints": [
+        "k + 1 までの和を、k までの和で書くと？",
+        "ih はどこで使える？"
+      ]
+    },
+    {
+      "stepId": "ind.succ.ring",
+      "title": "残りは文字式の計算",
+      "text": "$k(k+1) + 2(k+1) = (k+1)(k+2)$ は展開すれば一致する。",
+      "texIds": [
+        "ind.ring"
+      ],
+      "diagramRegions": [],
+      "changed": "すべてのゴールが閉じた。",
+      "why": "(k + 1) でくくれば (k + 1)(k + 2)。",
+      "syntax": "ring。",
+      "hints": [
+        "(k + 1) でくくってみましょう。"
+      ]
+    }
+  ]
+}

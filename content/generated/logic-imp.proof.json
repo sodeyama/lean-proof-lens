@@ -1,0 +1,453 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Imp.lean",
+  "sourceHash": "459810ef042d4b4e804f2cff325cb04ac4c23857ba1fcfc4f81751f1ea7819d9",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 命題と証明：→ と intro\n\n「P ならば Q」を示すには、P を仮定して Q を示す。Lean ではそれが `intro` と `exact`。\n証明は「仮定を受け取って結論を返す関数」でもある（`exact hpq hp` は関数を値に当てること）。\n-/\n\nnamespace LeanProofLens.Imp\n\ntheorem imp_self' (P : Prop) : P → P := by\n  -- @step imp.self.intro\n  intro hp\n  -- @step imp.self.exact\n  exact hp\n\ntheorem const_imp (P Q : Prop) : P → (Q → P) := by\n  -- @step imp.k.intro\n  intro hp hq\n  -- @step imp.k.exact\n  exact hp\n\ntheorem modus_ponens (P Q : Prop) : (P → Q) → P → Q := by\n  -- @step imp.mp.intro\n  intro hpq hp\n  -- @step imp.mp.exact\n  exact hpq hp\n\nend LeanProofLens.Imp\n",
+  "steps": [
+    {
+      "stepId": "imp.self.intro",
+      "decl": "LeanProofLens.Imp.imp_self'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 14
+        },
+        "end": {
+          "col": 10,
+          "line": 14
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 14
+            },
+            "end": {
+              "col": 10,
+              "line": 14
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            }
+          ],
+          "pp": "P : Prop\n⊢ P → P",
+          "target": "P → P"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            }
+          ],
+          "pp": "P : Prop\nhp : P\n⊢ P",
+          "target": "P"
+        }
+      ]
+    },
+    {
+      "stepId": "imp.self.exact",
+      "decl": "LeanProofLens.Imp.imp_self'",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 16
+        },
+        "end": {
+          "col": 10,
+          "line": 16
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 16
+            },
+            "end": {
+              "col": 10,
+              "line": 16
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            }
+          ],
+          "pp": "P : Prop\nhp : P\n⊢ P",
+          "target": "P"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "imp.k.intro",
+      "decl": "LeanProofLens.Imp.const_imp",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 20
+        },
+        "end": {
+          "col": 13,
+          "line": 20
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 20
+            },
+            "end": {
+              "col": 13,
+              "line": 20
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            }
+          ],
+          "pp": "P Q : Prop\n⊢ P → Q → P",
+          "target": "P → Q → P"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "P Q : Prop\nhp : P\nhq : Q\n⊢ P",
+          "target": "P"
+        }
+      ]
+    },
+    {
+      "stepId": "imp.k.exact",
+      "decl": "LeanProofLens.Imp.const_imp",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 22
+        },
+        "end": {
+          "col": 10,
+          "line": 22
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 22
+            },
+            "end": {
+              "col": 10,
+              "line": 22
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            },
+            {
+              "inaccessible": false,
+              "name": "hq",
+              "type": "Q"
+            }
+          ],
+          "pp": "P Q : Prop\nhp : P\nhq : Q\n⊢ P",
+          "target": "P"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "imp.mp.intro",
+      "decl": "LeanProofLens.Imp.modus_ponens",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 26
+        },
+        "end": {
+          "col": 14,
+          "line": 26
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.intro",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 26
+            },
+            "end": {
+              "col": 14,
+              "line": 26
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            }
+          ],
+          "pp": "P Q : Prop\n⊢ (P → Q) → P → Q",
+          "target": "(P → Q) → P → Q"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpq",
+              "type": "P → Q"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            }
+          ],
+          "pp": "P Q : Prop\nhpq : P → Q\nhp : P\n⊢ Q",
+          "target": "Q"
+        }
+      ]
+    },
+    {
+      "stepId": "imp.mp.exact",
+      "decl": "LeanProofLens.Imp.modus_ponens",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 28
+        },
+        "end": {
+          "col": 14,
+          "line": 28
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 28
+            },
+            "end": {
+              "col": 14,
+              "line": 28
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "P",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "Q",
+              "type": "Prop"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpq",
+              "type": "P → Q"
+            },
+            {
+              "inaccessible": false,
+              "name": "hp",
+              "type": "P"
+            }
+          ],
+          "pp": "P Q : Prop\nhpq : P → Q\nhp : P\n⊢ Q",
+          "target": "Q"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Imp.const_imp",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 18
+        },
+        "end": {
+          "col": 10,
+          "line": 22
+        }
+      }
+    },
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Imp.modus_ponens",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 24
+        },
+        "end": {
+          "col": 14,
+          "line": 28
+        }
+      }
+    },
+    {
+      "axioms": [],
+      "kind": "theorem",
+      "name": "LeanProofLens.Imp.imp_self'",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 12
+        },
+        "end": {
+          "col": 10,
+          "line": 16
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Imp.const_imp": [],
+      "LeanProofLens.Imp.modus_ponens": [],
+      "LeanProofLens.Imp.imp_self'": []
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}
