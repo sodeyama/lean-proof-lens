@@ -60,6 +60,9 @@ export const LEMMA_GLOSS: Record<string, string> = {
   continuous_def: "f が連続 ↔ 開集合の逆像がいつも開集合",
   isOpen_compl_iff: "Aᶜ が開 ↔ A が閉",
   "IsOpen.inter": "開集合どうしの共通部分は開",
+  isOpen_compl: "A が閉なら Aᶜ は開",
+  "Function.Surjective": "どの値にも、それに写る元がある（全射）",
+  "Function.Injective": "f a = f b なら a = b（単射）",
   "IsOpen.union": "開集合どうしの和は開",
   "Continuous.isOpen_preimage": "連続写像による開集合の逆像は開",
   isOpen_preimage: "連続写像による開集合の逆像は開",
@@ -134,11 +137,18 @@ export function glossForCode(code: string): { term: string; meaning: string; kin
       out.push({ term: first, meaning: TACTIC_GLOSS[first]!, kind: "tactic" });
     }
     for (const m of line.matchAll(/[A-Za-z_][A-Za-z0-9_'.]*/g)) {
-      const w = m[0];
-      const key = LEMMA_GLOSS[w] ? w : LEMMA_GLOSS[w.replace(/^[A-Za-z]+\./, "")] ? w.replace(/^[A-Za-z]+\./, "") : null;
-      if (key && !seen.has(key)) {
-        seen.add(key);
-        out.push({ term: w, meaning: LEMMA_GLOSS[key]!, kind: "lemma" });
+      // 「Set.ext_iff.mp」「hg.isOpen_preimage」のような名前は、途中の部分でも辞書を引く
+      const parts = m[0].split(".");
+      let found: string | null = null;
+      for (let len = parts.length; len >= 1 && !found; len--) {
+        for (let i = 0; i + len <= parts.length && !found; i++) {
+          const k = parts.slice(i, i + len).join(".");
+          if (LEMMA_GLOSS[k]) found = k;
+        }
+      }
+      if (found && !seen.has(found)) {
+        seen.add(found);
+        out.push({ term: found, meaning: LEMMA_GLOSS[found]!, kind: "lemma" });
       }
     }
   }

@@ -18,6 +18,8 @@ describe("Lean を読みやすくする", () => {
     expect(g[1]!.meaning).toContain("x ∉ A");
     expect(glossForCode("    exact h (Or.inl hA)").map((x) => x.term)).toEqual(["exact", "Or.inl"]);
     expect(glossForCode("  rw [Set.compl_union]").map((x) => x.term)).toEqual(["rw", "Set.compl_union"]);
+    expect(glossForCode("  have h : a ∈ f a ↔ a ∉ f a := Set.ext_iff.mp ha a").map((x) => x.term)).toEqual(["have", "Set.ext_iff"]);
+    expect(glossForCode("  exact hf.isOpen_preimage (g ⁻¹' U) hV").map((x) => x.term)).toEqual(["exact", "isOpen_preimage"]);
   });
 
   it("印やコメントだけの行を見分ける", () => {
