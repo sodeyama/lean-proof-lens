@@ -14,11 +14,11 @@ import { parseMouse, type MouseEvent } from "../core/mouse.ts";
 import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
 import { libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
 import type { Curriculum } from "../core/curriculum.ts";
-import { activate, closeInnermost, leanNameOfDefinition, lensItems, sameCursor, visibleRows, type Cursor, type LensContext, type LensMove, type NameInfo, type OpenLevel } from "../core/lens.ts";
+import { activate, closeInnermost, leanNameOfDefinition, lensItems, overviewRow, overviewStep, sameCursor, visibleRows, type Cursor, type LensContext, type LensMove, type NameInfo, type OpenLevel } from "../core/lens.ts";
 import { lensLines } from "./lensPane.ts";
 import { DEFINITIONS } from "../core/definitions.ts";
 import { tourReply } from "../core/state.ts";
-import { pageFirstStep, pageOf } from "../core/lesson.ts";
+import { pageFirstStep, pageFormula, pageOf } from "../core/lesson.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
 /** ホイール 1 目盛りで動かす行の数（教材ページ・候補の無いレンズの焦点） */
@@ -436,10 +436,19 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     }
     if (lessonChanged) {
       setChain([]);
-      return setCursor([pg.inPage]);
+      return setCursor([overviewRow(l, state.stepIndex) ?? 0]);
     }
     if (lensMovedStep.current) {
       lensMovedStep.current = false;
+      return;
+    }
+    const formula = pageFormula(l, state.stepIndex);
+    if (formula) {
+      // 式のページ：その手を証明に使う部品の行へ（部品が無ければ、選んでいる行はそのまま）
+      const row = overviewRow(l, state.stepIndex);
+      if (row === null) return;
+      setCursor([row]);
+      setChain((prev) => (prev.length > 0 ? [{ focus: { kind: "factor", id: formula.factors[row]!.id }, from: row }] : []));
       return;
     }
     setCursor([pg.inPage]);
@@ -711,6 +720,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       const ctx: LensContext = { lessons: lessonsRef.current, lesson: l, infos };
       let open: { chain: OpenLevel[]; cursor: Cursor; step: number } | null = null;
       for (const st of l.steps) {
+        if (pageFormula(l, st.index)) continue; // 式のページの手は、部品の中で開く
         const j = lensItems({ kind: "step", index: st.index }, ctx, st.index).findIndex((x) => x.kind === "focus" && x.focus.kind === "def" && x.focus.key === key);
         if (j < 0) continue;
         const k0 = pageOf(l, st.index).inPage;
@@ -769,7 +779,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const l = lessonsRef.current[stateRef.current.lessonIndex]!;
     const pg = pageOf(l, stateRef.current.stepIndex);
     const to = pageFirstStep(l, pg.page + delta);
-    if (!to) return dispatch({ type: "notice", text: pg.pages === 1 ? "この教材の定理は 1 つです。" : delta > 0 ? "これが最後の定理です。" : "これが最初の定理です。" });
+    if (!to) return dispatch({ type: "notice", text: pg.pages === 1 ? `この教材の${pageFormula(l, stateRef.current.stepIndex) ? "式" : "定理"}は 1 つです。` : delta > 0 ? "これが最後の定理です。" : "これが最初の定理です。" });
     services.stopSpeaking?.();
     dispatch({ type: "command", command: { name: "go_to_step", stepId: to.stepId } });
   }
@@ -802,8 +812,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   }
 
   function lensSelectRow(to: Cursor) {
-    const pg = pageOf(lesson, state.stepIndex);
-    applyLens({ chain, cursor: to, ...(to.length === 1 ? { goStep: pg.first + to[0]! } : {}) });
+    const go = to.length === 1 ? overviewStep(lesson, to[0]!, state.stepIndex) : undefined;
+    applyLens({ chain, cursor: to, ...(go !== undefined ? { goStep: go } : {}) });
   }
 
   /** Enter：選んだ行を開く（開いていれば閉じる） */
@@ -995,8 +1005,10 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       dots.push({ text: "●", color: idx < pg.inPage ? "green" : idx === pg.inPage ? C.hl : "gray", bold: idx === pg.inPage });
     }
     // 狭い端末で切れても困らないよう、定理の題名はいちばん後ろに
-    const pageSeg: Seg[] = pg.pages > 1 ? [{ text: `定理 ${pg.page + 1}/${pg.pages}`, color: C.accent, bold: true }, { text: "  " }] : [];
-    const partTitle: Seg[] = [{ text: "   定理：", dim: true }, { text: lesson.steps[pg.first]!.part.title, color: C.accent }];
+    const formula = pageFormula(lesson, state.stepIndex);
+    const word = formula ? "式" : "定理";
+    const pageSeg: Seg[] = pg.pages > 1 ? [{ text: `${word} ${pg.page + 1}/${pg.pages}`, color: C.accent, bold: true }, { text: "  " }] : [];
+    const partTitle: Seg[] = [{ text: `   ${word}：`, dim: true }, { text: formula?.title ?? lesson.steps[pg.first]!.part.title, color: C.accent }];
     return clipLine(
       [
         { text: view === "library" ? "教材ページ" : lesson.content.title, bold: true },

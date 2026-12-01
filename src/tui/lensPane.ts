@@ -9,15 +9,16 @@
  */
 import { DEFINITIONS } from "../core/definitions.ts";
 import { diffGoals } from "../core/goalDiff.ts";
-import { focusLabel, leanNameOfDefinition, lensItems, sameCursor, type Cursor, type Focus, type LensContext, type LensItem, type OpenLevel } from "../core/lens.ts";
+import { EVIDENCE_LABEL, focusLabel, itemAt, leanNameOfDefinition, lensItems, sameCursor, type Cursor, type Focus, type LensContext, type LensItem, type OpenLevel } from "../core/lens.ts";
 import { glossForCode, LEMMA_GLOSS, TACTIC_GLOSS } from "../core/leanGloss.ts";
 import { readHyp, readTarget } from "../core/leanReading.ts";
-import { pageOf } from "../core/lesson.ts";
+import { findFactor, pageFormula, pageOf } from "../core/lesson.ts";
+import type { FormulaContent, FormulaFactor, Lesson } from "../core/types.ts";
 import type { ViewState } from "../core/state.ts";
 import stringWidth from "string-width";
 import { clipLine, plain, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { C, diagramLines, displayMath, inline } from "./panes.ts";
-import { definitionFigure, nameFigure, partFigures, stepContentFigures, stepFigure, type Figure } from "../core/figures.ts";
+import { contentFigure, definitionFigure, nameFigure, partFigures, stepContentFigures, stepFigure, type Figure } from "../core/figures.ts";
 import { figureLines } from "./math.ts";
 import { leanSegs, stepCodeLines, stepStateLines } from "./stage.ts";
 
@@ -31,10 +32,15 @@ export const LENS = {
   rails: ["#f5c451", "#82d99a", "#f0a6dd", "#7fd6e8"],
 };
 
-const PILL: Record<string, string> = { 定理: "#8fc1ff", 補題: "#f3cf7a", 定義: "#7fd6e8", 仮定: "#a6e3a1", タクティク: "#d7a6f0", 状態: "#5b616d", 手: "#a6e3a1", 名前: "#cfd3da", 教材: "#82d99a" };
+const PILL: Record<string, string> = {
+  定理: "#8fc1ff", 補題: "#f3cf7a", 定義: "#7fd6e8", 仮定: "#a6e3a1", タクティク: "#d7a6f0", 状態: "#5b616d", 手: "#a6e3a1", 名前: "#cfd3da", 教材: "#82d99a",
+  式: "#f0a6dd", 部品: "#f0a6dd",
+  // 確かさの印
+  "Lean で証明": "#82d99a", 乱数で確認: "#f3cf7a", 説明のみ: "#3b404b",
+};
 
 function pill(tag: string): Seg {
-  return { text: ` ${tag} `, color: tag === "状態" ? "#e6e8ec" : "#111111", bg: PILL[tag] ?? "#cfd3da", bold: true };
+  return { text: ` ${tag} `, color: tag === "状態" || tag === "説明のみ" ? "#e6e8ec" : "#111111", bg: PILL[tag] ?? "#cfd3da", bold: true };
 }
 
 const width = (l: Line) => l.reduce((a, s) => a + stringWidth(s.text), 0);
@@ -169,9 +175,87 @@ function focusPairs(f: Focus, ctx: LensContext, state: ViewState, lw: number, rw
     }
     case "goals":
       return stepStateLines(ctx.lesson, { ...state, stepIndex: f.stepIndex }, lw + rw + 3, 400);
+    case "factor":
+      return factorPairs(ctx, state, f.id, lw, rw);
     case "theorem":
       return [];
   }
+}
+
+/** 教材の図（id で引く）を画像の行に */
+function figuresById(lesson: Lesson, ids: string[] | undefined, w: number): Line[] {
+  const figs = lesson.content.figures ?? [];
+  return (ids ?? []).flatMap((id) => {
+    const c = figs.find((x) => x.id === id);
+    return c ? figureBlock(contentFigure(lesson.content.id, c), w) : [];
+  });
+}
+
+/** 宣言の頭（theorem … := by）の Lean の行 */
+function declHead(lesson: Lesson, decl: string): string[] {
+  const first = lesson.steps.find((s) => s.proof.decl === decl);
+  if (!first) return [];
+  const src = lesson.proof.source.split("\n");
+  const firstLine = first.proof.range.start.line;
+  let head = firstLine - 1;
+  while (head > 1 && !/^\s*(theorem|lemma|example)\b/.test(src[head - 1] ?? "")) head--;
+  return stepCodeLines(src, head, firstLine - 1).map((t) => t.replace(/\s*--\s*@step\s+\S+/, "")).filter((t) => !/^\s*--/.test(t));
+}
+
+/** 式の部品を開いたとき：Lean で証明した部品は、主張と手の一行ずつ（左）⇄ 言葉（右）。そうでない部品は、式（左）⇄ 言葉と図（右） */
+function factorPairs(ctx: LensContext, state: ViewState, id: string, lw: number, rw: number): Pair[] {
+  const { lesson } = ctx;
+  const f = pageFormula(lesson, state.stepIndex);
+  const x = f ? findFactor(f, id) : undefined;
+  if (!x) return [{ leftLabel: "", left: [plain("（部品が見つかりません）", { dim: true })], rightLabel: "", right: [] }];
+  const words: Line[] = [...wrapW(paperSegs(x.means, rw, { bold: true }), rw)];
+  if (x.explain) words.push(...wrapW(paperSegs(x.explain, rw), rw));
+  const figs = figuresById(lesson, x.figureIds, rw);
+  const pairs: Pair[] = [];
+  if (x.evidence === "proved") {
+    for (const d of x.decls ?? []) {
+      const part = lesson.content.parts.find((p) => p.decl === d);
+      const head = declHead(lesson, d).flatMap((t) => wrapW(leanSegs(t, "done"), lw, "    "));
+      const right: Line[] = part ? [...wrapW(paperSegs(part.statement.ja, rw), rw), ...displayMath(part.statement.tex, state, rw)] : [];
+      pairs.push({ leftLabel: "LEAN で証明した主張", left: head, rightLabel: pairs.length === 0 ? "言葉と式" : "", right: pairs.length === 0 ? [...words, [], ...right] : right });
+      const src = lesson.proof.source.split("\n");
+      for (const st of lesson.steps.filter((s) => s.proof.decl === d)) {
+        const code = stepCodeLines(src, st.proof.range.start.line, st.proof.range.end.line).map((t) => t.replace(/\s*--\s*@step\s+\S+/, ""));
+        const left = code.flatMap((t) => wrapW(leanSegs(t, "current"), lw, "    "));
+        const after = st.proof.goalsAfter;
+        if (after.length === 0) left.push([{ text: "✓ ゴールなし", color: "green", bold: true }]);
+        else for (const g of after.slice(0, 2)) left.push(...wrapW([{ text: "⊢ ", color: "#7b818d" }, { text: g.target, color: "#c8d3e6" }], lw, "    "));
+        pairs.push({ leftLabel: "", left, rightLabel: "", right: wrapW(paperSegs(st.content.text || st.content.title, rw), rw) });
+      }
+    }
+    if (figs.length) pairs.push({ leftLabel: "", left: [], rightLabel: "図", right: figs });
+    return pairs;
+  }
+  const left: Line[] = (x.lines ?? [x.expr]).flatMap((l) => wrapW([{ text: l, color: C.math }], lw, "  "));
+  const warn: Line[] =
+    x.evidence === "definition"
+      ? []
+      : wrapW([{ text: `⚠ この部品は Lean で証明していません（${EVIDENCE_LABEL[x.evidence]}）。`, color: "#f3cf7a" }, ...(x.evidence === "sampled" ? [{ text: "図で、乱数の結果が式と合うことを見せます。", color: "#9aa0ab" }] : [])], rw);
+  pairs.push({ leftLabel: x.evidence === "definition" ? "式と Lean の名前" : "式", left: [...left, ...(x.names ?? []).map((n): Line => [{ text: n, color: LENS.lean }])], rightLabel: "言葉", right: [...warn, ...(warn.length ? [[] as Line] : []), ...words, ...figs] });
+  return pairs;
+}
+
+/** 式の TeX の中の部品に色を付ける */
+export function highlightTex(tex: string, x: FormulaFactor | undefined): string {
+  if (!x?.tex || !tex.includes(x.tex)) return tex;
+  return tex.replace(x.tex, `\\textcolor{#f5c451}{${x.tex}}`);
+}
+
+/** いま光らせる部品：選んでいる行の部品 → 開いているいちばん内側の部品 */
+function litFactor(ctx: LensContext, f: FormulaContent, chain: OpenLevel[], cursor: Cursor, stepIndex: number): FormulaFactor | undefined {
+  const it = cursor.length === 1 ? null : itemAt(ctx, chain, cursor, stepIndex);
+  if (it?.kind === "focus" && it.focus.kind === "factor") return findFactor(f, it.focus.id);
+  if (cursor.length === 1) return f.factors[cursor[0]!];
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const c = chain[i]!.focus;
+    if (c.kind === "factor") return findFactor(f, c.id);
+  }
+  return undefined;
 }
 
 /** 候補の行の左右（左に Lean の名前、右に紙の言葉） */
@@ -182,6 +266,8 @@ function itemCols(it: LensItem): { tag: string; left: string; right: string } {
   if (f.kind === "name") return { tag: it.tag, left: f.name, right: it.note ?? "" };
   if (f.kind === "tactic") return { tag: "タクティク", left: f.name, right: it.note ?? "" };
   if (f.kind === "goals") return { tag: "状態", left: "仮定とゴールの全部", right: "前後の差分・読み・なぜ正当か" };
+  if (f.kind === "factor") return { tag: it.tag === "部品" && it.evidence ? EVIDENCE_LABEL[it.evidence] : "部品", left: it.label, right: it.note ?? "" };
+  if (f.kind === "step") return { tag: "手", left: it.label, right: it.note ?? "" };
   return { tag: "仮定", left: it.label, right: it.note ?? "" }; // 仮定（定理の仮定か、前の手で作ったもの）
 }
 
@@ -214,6 +300,50 @@ export function lensLines(
     out.lines.push(l);
   };
 
+  const formula = pageFormula(lesson, state.stepIndex);
+  if (formula) formulaOverview(formula);
+  else theoremOverview();
+
+  /** 式のページの全容：式（選んだ部品に色）と、部品の一覧（式の部品 │ 確かさ │ 何を表すか） */
+  function formulaOverview(f: FormulaContent) {
+    const marks: Seg[] = f.factors.map((x) => ({ text: "●", color: PILL[EVIDENCE_LABEL[x.evidence]] === "#3b404b" ? "#7b818d" : PILL[EVIDENCE_LABEL[x.evidence]] }));
+    push([pill(pg.pages > 1 ? `式 ${pg.page + 1}/${pg.pages}` : "式"), { text: "  " }, { text: f.title, bold: true }, { text: "   確かさ ", color: "#7b818d" }, ...marks]);
+    for (const l of wrapW([{ text: "  " }, ...paperSegs(f.statement.ja, W - 4)], W, "  ")) push(l);
+    for (const l of displayMath(highlightTex(f.statement.tex, litFactor(ctx, f, chain, cursor, state.stepIndex)), state, W)) push(l);
+    for (const l of figuresById(lesson, f.figureIds, W)) push(l);
+    push([]);
+    const GUT = 5;
+    const MW = 14;
+    const ew = Math.max(16, Math.floor((W - GUT - MW - 2) * 0.36));
+    const mw = W - GUT - MW - ew - 2;
+    const rule: Line = [{ text: "─".repeat(W), color: LENS.faint }];
+    push([{ text: " ".repeat(GUT) }, ...fill([{ text: "式の部品", color: "#7b818d", bold: true }], ew), { text: "  " }, ...fill([{ text: "確かさ", color: "#7b818d", bold: true }], MW), { text: "何を表すか", color: "#7b818d", bold: true }]);
+    push(rule);
+    f.factors.forEach((x, k) => {
+      const isOpen = chain[0]?.from === k;
+      const selected = sameCursor(cursor, [k]);
+      const bg = selected ? LENS.sel : undefined;
+      const b = bg ? { bg } : {};
+      const left = wrapW([{ text: x.expr, color: C.math, bold: selected || isOpen }], ew, "  ");
+      const right = wrapW(paperSegs(x.means, mw, { bold: selected || isOpen }), mw);
+      const n = Math.max(left.length, right.length);
+      for (let i = 0; i < n; i++) {
+        const gut: Seg[] =
+          i === 0
+            ? [
+                { text: selected ? "›" : " ", color: C.hl, bold: true, action: `lens:${k}`, ...b },
+                { text: `${String(k + 1).padStart(2)} `, color: selected ? C.hl : "#7b818d", ...b },
+                { text: isOpen ? "▾" : " ", color: C.hl, ...b },
+              ]
+            : [{ text: " ".repeat(GUT), action: `lens:${k}`, ...b }];
+        const mark: Line = i === 0 ? [pill(EVIDENCE_LABEL[x.evidence])] : [];
+        push([...gut, ...fill(left[i] ?? [], ew, bg), { text: "  ", ...b }, ...fill(mark, MW, bg), ...fill(right[i] ?? [], mw, bg)], selected && i === 0);
+      }
+      if (isOpen) renderLevel(0, [k]);
+    });
+  }
+
+  function theoremOverview() {
   // 定理の主張（折り返して読みやすく。数式は画像）
   push([pill(pg.pages > 1 ? `定理 ${pg.page + 1}/${pg.pages}` : "定理"), { text: "  " }, { text: part.title, bold: true }]);
   for (const l of wrapW([{ text: "  " }, ...paperSegs(part.statement.ja, W - 4)], W, "  ")) push(l);
@@ -262,6 +392,7 @@ export function lensLines(
     }
     if (isOpen) renderLevel(0, [k]);
   }
+  }
 
   /** 開いた段 d（chain[d]）のカードを描く。prefix は、その段を開いた行の道筋 */
   function renderLevel(d: number, prefix: Cursor) {
@@ -287,7 +418,7 @@ export function lensLines(
     }
     const items = lensItems(level.focus, ctx, state.stepIndex);
     if (items.length > 0) {
-      const head = level.focus.kind === "step" ? "この一手が使うもの" : "さらに開く";
+      const head = level.focus.kind === "step" ? "この一手が使うもの" : level.focus.kind === "factor" ? "さらに開く（部品・手・名前）" : "さらに開く";
       push([...rails, ...fill([{ text: head, color: "#7b818d", bold: true }], ilw, LENS.leanBg), { text: "   ", bg: LENS.paperBg }, ...fill([{ text: "紙では", color: "#7b818d", bold: true }], irw, LENS.paperBg)]);
     }
     items.forEach((it, i) => {
@@ -318,7 +449,7 @@ export function lensLines(
   while (shown.length < room) shown.push([]);
 
   // 下：開いている道筋と、いまの手の Lean の状態（補助）
-  const crumbs = chain.map((c) => (c.focus.kind === "step" ? `手 ${c.from + 1}` : focusLabel(c.focus, lesson, state.stepIndex)));
+  const crumbs = chain.map((c, i) => (c.focus.kind === "step" && (i === 0 || !formula) ? `手 ${c.from + 1}` : c.focus.kind === "step" ? `手 ${pageOf(lesson, c.focus.index).inPage + 1}` : focusLabel(c.focus, lesson, state.stepIndex)));
   const foot: Line = [
     { text: "── ", color: LENS.faint },
     ...(crumbs.length ? [{ text: crumbs.join(" › "), color: C.accent, bold: true }] : [{ text: "全容", color: "#7b818d" }]),
@@ -328,6 +459,12 @@ export function lensLines(
   foot.push({ text: "─".repeat(Math.max(0, W - width(foot))), color: LENS.faint });
   const s = lesson.steps[state.stepIndex]!;
   const targets = (gs: typeof s.proof.goalsBefore) => gs.map((g) => g.target.replace(/\s+/g, " ")).join(" ／ ");
+  // 式のページで、選んだ部品に Lean の手が無ければ、そのことだけを出す
+  const lit = formula ? litFactor(ctx, formula, chain, cursor, state.stepIndex) : undefined;
+  if (formula && lit && !(lit.decls ?? []).includes(s.proof.decl)) {
+    const note: Line = [{ text: "Lean  ", color: C.accent, bold: true }, { text: `この部品は「${EVIDENCE_LABEL[lit.evidence]}」。`, color: "#9aa0ab" }, ...(lit.evidence === "proved" ? [] : [{ text: "Lean の手は無い", color: "#7b818d" }])];
+    return [...shown, clipLine(foot, W), clipLine(note, W)].slice(0, height);
+  }
   const aux = clipLine(
     [
       { text: "Lean  ", color: C.accent, bold: true },
