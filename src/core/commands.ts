@@ -86,7 +86,7 @@ export function parseInput(input: string, lesson: Lesson): Parsed {
       case "hint": return { kind: "meta", name: "hint" };
       case "tutor": case "model": return { kind: "meta", name: "provider", arg };
       case "lesson": return { kind: "meta", name: "lesson", arg };
-      case "speak": return { kind: "meta", name: "speak" };
+      case "speak": return { kind: "meta", name: "speak", ...(arg === "on" || arg === "off" ? { arg } : {}) };
       case "quit": case "q": return { kind: "meta", name: "quit" };
       case "write": case "w": return { kind: "meta", name: "write" };
       case "review": return { kind: "meta", name: "review" };
@@ -98,6 +98,9 @@ export function parseInput(input: string, lesson: Lesson): Parsed {
   // 「〇〇の教材を作って」は教材づくりの頼み
   if (/教材(を|に)?(作|つく)って|教材を?作成|教材にして|教材化して|(の|で)教材(が|を)?(ほしい|欲しい)/u.test(text)) return { kind: "meta", name: "make", arg: text.trim() };
   const core = text.replace(POLITE, "").replace(/\s/g, "");
+  // 読み上げのオン・オフ（「読み上げを止めて」「読み上げオフ」「音声を消して」「読み上げて」）
+  if (/^(読み上げ|音声|声)(を|は)?(止めて|とめて|やめて|オフ|OFF|off|消して|けして|切って|きって|いらない|不要)$/u.test(core)) return { kind: "meta", name: "speak", arg: "off" };
+  if (/^(読み上げ|音声|声)(を|は)?(オン|ON|on|して|始めて|はじめて|つけて|入れて)$|^読み上げて$/u.test(core)) return { kind: "meta", name: "speak", arg: "on" };
   if (/^(自分で)?(書く|書いてみる|書いてみたい|練習する)$/u.test(core)) return { kind: "meta", name: "write" };
   if (/^(書いたの|自分の証明|私の証明|僕の証明)(を)?(見て|チェックして|添削して)$/u.test(core)) return { kind: "meta", name: "review" };
   if (NEXT.test(core)) return { kind: "command", command: { name: "next_step" } };

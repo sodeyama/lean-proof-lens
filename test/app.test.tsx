@@ -517,3 +517,38 @@ describe("定義のページ", () => {
     r.unmount();
   });
 });
+
+describe("読み上げ", () => {
+  it("Ctrl+O で ON にし、もう一度 Ctrl+O で OFF にすると、読んでいる途中の声を止め、以後は読まない", async () => {
+    const spoken: string[] = [];
+    let stops = 0;
+    const app = mount({ speak: (t) => void spoken.push(t), stopSpeaking: () => void stops++ });
+    await app.type("\x0f"); // Ctrl+O
+    expect(app.frame()).toContain("読み上げ ON");
+    expect(spoken.length).toBe(1); // いまの手を読む
+    await app.type("\x0f");
+    expect(app.frame()).toContain("読み上げ OFF");
+    expect(stops).toBe(1);
+    await app.type("\x0e"); // Ctrl+N で次の手へ移っても読まない
+    expect(spoken.length).toBe(1);
+    app.unmount();
+  });
+
+  it("「読み上げを止めて」「読み上げオン」でも切り替えられる", async () => {
+    const spoken: string[] = [];
+    let stops = 0;
+    const app = mount({ speak: (t) => void spoken.push(t), stopSpeaking: () => void stops++ });
+    await app.type("読み上げオン");
+    await app.type("\r");
+    expect(app.frame()).toContain("読み上げ ON");
+    await app.type("読み上げを止めて");
+    await app.type("\r");
+    expect(app.frame()).toContain("読み上げ OFF");
+    expect(stops).toBe(1);
+    // OFF のままもう一度「止めて」と言っても ON にはならない
+    await app.type("読み上げを止めて");
+    await app.type("\r");
+    expect(app.frame()).toContain("読み上げ OFF");
+    app.unmount();
+  });
+});

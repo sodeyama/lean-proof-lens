@@ -104,7 +104,7 @@ const startup = [
   "ようこそ。声（Ctrl+R）か文字で、何でも質問してください。答えは左のステージ（数式・Lean・状態の変化）で見せます。",
   math.reason,
   gemini
-    ? `読み上げ: ${gemini.label}。s で ON にすると、${gemini.destination}。`
+    ? `読み上げ: ${gemini.label}。Ctrl+O で ON / OFF。ON の間は${gemini.destination}。`
     : voiceSupport.output
       ? "読み上げ: macOS の say（手元で処理）。Gemini の声にするには plens --gemini。"
       : "読み上げは未設定。",

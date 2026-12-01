@@ -374,7 +374,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             case "help": setShowHelp((v) => !v); return;
             case "explain": ask("この一手を説明して", "explain"); return;
             case "hint": ask("答えは言わずヒントだけ", "hint"); return;
-            case "speak": toggleSpeak(); return;
+            case "speak": toggleSpeak(parsed.arg === "on" ? true : parsed.arg === "off" ? false : undefined); return;
             case "quit": exit(); return;
             case "write": startPractice(); return;
             case "make": makeFromChat(parsed.arg ?? ""); return;
@@ -408,7 +408,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   );
 
   // 読み上げの失敗（Gemini の鍵・回数の上限など）は短い知らせに出す
-  useEffect(() => services.onSpeakError?.((m) => dispatch({ type: "notice", text: `${m}（読み上げは s で止められます）` })), [services]);
+  useEffect(() => services.onSpeakError?.((m) => dispatch({ type: "notice", text: `${m}（読み上げは Ctrl+O で OFF にできます）` })), [services]);
 
   // 深掘りで選んだ名前を Lean に問い合わせる（結果は覚えておく）
   useEffect(() => {
@@ -501,12 +501,19 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     setView("learn");
   };
 
-  const toggleSpeak = () => {
-    if (!services.speak) {
+  /** 読み上げの ON / OFF（引数が無ければ切り替え）。OFF にしたら、読んでいる途中の声と、取りに行っている音声も止める */
+  const speakOnRef = useRef(speakOn);
+  speakOnRef.current = speakOn;
+  const toggleSpeak = (to?: boolean) => {
+    const next = to ?? !speakOnRef.current;
+    if (next && !services.speak) {
       system("読み上げは未設定です（macOS の say が見つからない）。");
       return;
     }
-    setSpeakOn((v) => !v);
+    if (!next) services.stopSpeaking?.();
+    speakOnRef.current = next;
+    setSpeakOn(next);
+    dispatch({ type: "notice", text: next ? "読み上げ ON（Ctrl+O か「読み上げを止めて」で OFF）" : "読み上げ OFF" });
   };
 
   const submit = (text: string) => {
