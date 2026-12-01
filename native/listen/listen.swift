@@ -130,6 +130,7 @@ nonisolated(unsafe) var maxDb: Double = -120
 nonisolated(unsafe) var deviceUsed = ""
 nonisolated(unsafe) var bufferCount = 0
 nonisolated(unsafe) var lastLevelAt = Date.distantPast
+nonisolated(unsafe) var dumpFile: AVAudioFile?
 
 /** AVCaptureAudioDataOutput の CMSampleBuffer を AVAudioPCMBuffer にして渡す */
 final class CaptureDelegate: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
@@ -209,6 +210,10 @@ struct Listen {
       fail("音声認識を始められません: \(error.localizedDescription)")
     }
     let conv = Converter(target: format)
+    // 試験用：音声認識に渡す音をそのまま WAV に書く（LPL_LISTEN_DUMP=パス。既定では書かない）
+    if let path = ProcessInfo.processInfo.environment["LPL_LISTEN_DUMP"] {
+      dumpFile = try? AVAudioFile(forWriting: URL(fileURLWithPath: path), settings: format.settings, commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+    }
 
     if let path = args.file {
       // ファイル：全部流して終わる（試験用）
@@ -239,6 +244,7 @@ struct Listen {
       ]
       let pcm = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48000, channels: 1, interleaved: false)!
       let delegate = CaptureDelegate(format: pcm) { buf in
+        if let c = conv.convert(buf) { try? dumpFile?.write(from: c); cont.yield(AnalyzerInput(buffer: c)) }
         let db = level(buf)
         bufferCount += 1
         if db > maxDb { maxDb = db }
@@ -246,7 +252,6 @@ struct Listen {
           lastLevelAt = Date()
           emit(["type": "level", "db": (db * 10).rounded() / 10])
         }
-        if let c = conv.convert(buf) { cont.yield(AnalyzerInput(buffer: c)) }
       }
       do {
         let input = try AVCaptureDeviceInput(device: dev)
