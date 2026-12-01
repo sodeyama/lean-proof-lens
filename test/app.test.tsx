@@ -245,9 +245,9 @@ describe("AI の例", () => {
     await waitFor(app.frame, "Lean が受理した");
     expect(app.frame()).toContain("Lean が受理した");
     await app.type("\t");
+    // 右の紹介欄に AI の例が出るまで下へ（チャットから作った教材は一覧の最後。教材が多いと画面の外から始まる）
+    for (let i = 0; i < 200 && !/AI の例：テスト\s+ Lean/.test(app.frame()); i++) await app.type("\x1b[B");
     expect(app.frame()).toContain("チャットから作った教材");
-    // 右の紹介欄に AI の例が出るまで下へ（チャットから作った教材は、定義の一覧の手前）
-    for (let i = 0; i < 80 && !/AI の例：テスト\s+ Lean/.test(app.frame()); i++) await app.type("\x1b[B");
     await app.type("\r");
     expect(app.frame()).toContain("AI の例：テスト");
     expect(app.frame()).toContain("Lean が受理（AI 作）");

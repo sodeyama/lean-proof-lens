@@ -25,7 +25,9 @@ export function lessonsUsing(d: Definition, lessons: Lesson[]): number[] {
   // 記号だけの名前（ᶜ ⊆ '' ⁻¹' ‖）はそのまま探す。≤ は多くの教材に出てくるので、半順序の目印にしない
   const symbols = d.lean.filter((n) => !/[A-Za-z]/.test(n) && n !== "≤");
   return lessons.flatMap((l, i) => {
-    const text = `${l.proof.source}\n${l.steps.flatMap((s) => s.proof.goalsBefore.map((g) => g.pp)).join("\n")}`;
+    // 注釈（-- @step dist.ext の dist など）を定義の名前と取り違えないよう、Lean のコメントを除く
+    const code = l.proof.source.replace(/\/-[\s\S]*?-\//g, "").replace(/--.*$/gm, "");
+    const text = `${code}\n${l.steps.flatMap((s) => s.proof.goalsBefore.map((g) => g.pp)).join("\n")}`;
     const hit =
       names.some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n.replace(/\./g, "\\.")}(?![A-Za-z0-9_])`).test(text)) || symbols.some((n) => text.includes(n));
     return hit ? [i] : [];
