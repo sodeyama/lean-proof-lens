@@ -149,17 +149,18 @@ What we checked in each vendor's terms (as of 2026-12-01). Terms change, so chec
 
 The app starts at the **lesson library**, which shows the courses, your progress, and a "next up" suggestion. `Enter` opens a lesson in the **learning screen**:
 
-- **Lens** (left two thirds): one focus at a time, with a breadcrumb on top. Below the focus are the things you can zoom into.
+- **Lens** (left two thirds): the whole proof first, then the parts you open, in place.
 - **Tutor** (right third): always visible, with the conversation, check questions, and the input box.
 
-The lens works like a microscope:
+The lens starts with the **whole picture**: the theorem statement, then the full proof as a side-by-side table, Lean on the left and the paper proof on the right.
 
-1. You start at the **theorem**: its statement and the outline of the paper proof.
-2. Zoom into a **step**: its Lean code and paper sentence. Below them are the lemmas, definitions, hypotheses, and tactics it uses, and the full Lean state.
-3. Zoom into a **lemma or definition**: its paper definition, its statement and definition from the resident Lean (`#check` and `#print`), and the names those mention.
-4. Keep zooming into those names, as deep as you like. A hypothesis made by an earlier step takes you to that step.
+Opening a row expands it in place. The rows below stay where they are and move down. Lean and paper always open together, as aligned pairs, inside a card: Lean on a bluish background, paper on a cream one.
 
-The breadcrumb reads like "最大元は高々一つ › 6 反対称律で a = b › le_antisymm › PartialOrder". The line at the bottom is only a helper: the Lean goal before and after the step in focus.
+1. Open a **step**. Left: the Lean state before and after, and the Lean words used. Right: what changed and why it is valid. Below that are the lemmas, definitions, hypotheses, and tactics the step uses, each with its Lean name on the left and its paper meaning on the right.
+2. Open a **lemma or definition** inside it. Left: its statement or definition from the resident Lean (`#check`, `#print`). Right: the paper definition, a plain explanation, examples and non-examples.
+3. Keep opening the names those mention, as deep as you like. Each level has its own rail color (yellow, green, pink, cyan). A hypothesis made by an earlier step takes you to that step.
+
+Only one step is open at a time; opening another closes the previous one. The rule line at the bottom shows the open path, such as "手 2 › Iio_union_right › Set.Iio". The last line is only a helper: the Lean goal before and after the current step.
 
 One page shows one theorem. When a lesson has several theorems, the top bar shows which one you are on ("定理 2/3") and counts steps within that theorem.
 
@@ -169,8 +170,8 @@ Below 100 columns, the tutor moves under the stage. You can always type in the i
 | --- | --- |
 | Ask | Voice (`Ctrl+R`) or type and press `Enter`. "Next step", "go back one", and "highlight the diagram" are treated as commands; anything else is a question |
 | Talk | Hold `Ctrl+R` while you speak and release it. A gap in key repeat counts as release. A single press stops automatically after silence. The words appear in the input box as you speak. Commands run at once; questions wait for you to press `Enter`, because they are sent to an external AI |
-| Zoom | With the input box empty: `↑` `↓` choose, `Enter` or `→` zooms in, `Esc` or `←` zooms out one level, `Backspace` goes back to the theorem. During an explanation, `→` / `←` move between explanation stages |
-| Next / previous step | `Ctrl+N` / `Ctrl+P`, or say "次の一手" / "一つ戻って". If you were zoomed in, the lens follows to the new step |
+| Open / close | With the input box empty: `↑` `↓` choose a row (including rows inside what is open), `Enter` or `→` opens it (or closes it if open), `Esc` or `←` closes the innermost level, `Backspace` closes everything. During an explanation, `→` / `←` move between explanation stages |
+| Next / previous step | `Ctrl+N` / `Ctrl+P`, or say "次の一手" / "一つ戻って". If a step was open, the new step opens instead |
 | Next / previous theorem | `Ctrl+F` / `Ctrl+B` on the learning screen. `/go 3` means step 3 of the current theorem |
 | Explain this step | `Ctrl+E`. The stage explains in stages and ends with a check question |
 | Write it yourself | `Ctrl+W` turns the stage into a practice editor. `Ctrl+T` asks the tutor to review what you wrote |
@@ -178,8 +179,8 @@ Below 100 columns, the tutor moves under the stage. You can always type in the i
 | Make a lesson | Say or type "make a lesson on …" (see "Making lessons from chat") |
 | Lesson library | `Tab`. Choose with `↑` `↓`, and press `Enter` to continue where you left off. `Ctrl+F` / `Ctrl+B` page forward and back |
 | Read aloud | `Ctrl+O` turns reading on or off. Turning it off also stops speech in progress. You can also say or type "読み上げを止めて" / "読み上げオン", or `/speak on` / `/speak off`. While it is on, the app reads each step as you move, each explanation stage, and each reply |
-| Mouse | Click a row in the lens to choose it, and click again to zoom in. Click a breadcrumb to go back to that level. The wheel moves the choice; in the library it scrolls three rows at a time. While the mouse is on, hold Option (Shift in some terminals) and drag to select text. `LPL_MOUSE=0` turns the mouse off |
-| Close | `Esc` works in this order: clear input, close the explanation, zoom out, skip the check question, stop writing |
+| Mouse | Click a row in the lens to choose it, and click again to open or close it. The wheel moves the choice; in the library it scrolls three rows at a time. While the mouse is on, hold Option (Shift in some terminals) and drag to select text. `LPL_MOUSE=0` turns the mouse off |
+| Close | `Esc` works in this order: clear input, close the explanation, close the innermost open level, skip the check question, stop writing |
 | Other | `?` (with an empty input box) shows the key list. `Ctrl+G` follows a suggested move. `/tutor claude`, `/go 3`, `/diagram outside`. `Ctrl+C` quits |
 
 ### Definitions
@@ -187,8 +188,8 @@ Below 100 columns, the tutor moves under the stage. You can always type in the i
 In the library, each lesson is followed by 📖 rows for the definitions it uses. For example, "Intersection of two open sets" is followed by topological space and open set.
 
 - Selecting a 📖 row shows the paper definition on the right.
-- `Enter`, or a second click, opens the lesson zoomed into that definition. You see the paper definition, a plain explanation, examples and non-examples, the Lean definition, and the lessons that use it. `Esc` goes back to the theorem.
-- In the lens, every step lists the definitions it uses, so you can zoom into them from there too.
+- `Enter`, or a second click, opens the lesson with the first step that uses the definition open, and the definition open inside it. You see the paper definition, a plain explanation, examples and non-examples, the Lean definition, and the lessons that use it. `Esc` closes it.
+- In the lens, every open step lists the definitions it uses, so you can open them from there too.
 
 The definitions in `src/core/definitions.ts` are standard mathematics, written from scratch.
 
