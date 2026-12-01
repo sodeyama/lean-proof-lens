@@ -140,7 +140,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const recStartedAt = useRef(0);
   const lastLiveChange = useRef(0);
   const [showHelp, setShowHelp] = useState(false);
-  const [dims, setDims] = useState({ columns: size?.columns ?? stdout.columns ?? 120, rows: size?.rows ?? stdout.rows ?? 40 });
+  // 端末の大きさが取れない（0 を返す擬似端末など）ときは既定の大きさ。狭すぎる値は描けないので下限を設ける
+  const fit = (c?: number, r?: number) => ({ columns: Math.max(60, c || 120), rows: Math.max(16, r || 40) });
+  const [dims, setDims] = useState(fit(size?.columns ?? stdout.columns, size?.rows ?? stdout.rows));
   const hintCount = useRef(0);
   // 自分で書く
   const [practice, setPractice] = useState<PracticeView | null>(null);
@@ -159,7 +161,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   useEffect(() => {
     if (size) return;
-    const onResize = () => setDims({ columns: stdout.columns, rows: stdout.rows });
+    const onResize = () => setDims(fit(stdout.columns, stdout.rows));
     stdout.on("resize", onResize);
     return () => void stdout.off("resize", onResize);
   }, [stdout, size]);

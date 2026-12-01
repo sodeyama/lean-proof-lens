@@ -16,7 +16,7 @@
     "build:native": "swiftc -O -parse-as-library native/listen/listen.swift -o native/bin/lpl-listen",
     "prepare": "git config core.hooksPath .githooks || true",
     "secrets:scan": "gitleaks git --redact --no-banner --config .gitleaks.toml . && gitleaks dir --redact --no-banner --config .gitleaks.toml src scripts test content native README.md",
-    "start:gemini": "tsx src/tui/main.tsx --secrets .env.op"
+    "start:gemini": "node bin/plens.mjs --gemini"
   },
   "engines": {
     "node": ">=20"
@@ -24,14 +24,17 @@
   "dependencies": {
     "ink": "^6.8.0",
     "react": "^19.3.1",
-    "string-width": "^7.2.0"
+    "string-width": "^7.2.0",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "ink-testing-library": "^4.0.0",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "plens": "bin/plens.mjs"
   }
 }

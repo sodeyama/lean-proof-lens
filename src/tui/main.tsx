@@ -1,5 +1,5 @@
 /**
- * TUI の入口：npm start [-- <教材 ID か番号>]
+ * TUI の入口：plens [<教材 ID か番号>]（bin/plens.mjs）／ npm start [-- <教材 ID か番号>]
  * 環境変数
  *   LPL_TUTOR          claude | codex | fixed（既定：claude があれば claude、なければ codex、どちらもなければ fixed）
  *   LPL_CLAUDE_MODEL   claude -p に渡す --model（既定は claude の設定どおり）
@@ -106,7 +106,7 @@ const startup = [
   gemini
     ? `読み上げ: ${gemini.label}。s で ON にすると、${gemini.destination}。`
     : voiceSupport.output
-      ? "読み上げ: macOS の say（手元で処理）。Gemini の声にするには npm run start:gemini。"
+      ? "読み上げ: macOS の say（手元で処理）。Gemini の声にするには plens --gemini。"
       : "読み上げは未設定。",
   `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話は手元に保存します（${chatLog.dir}）。音声は保存しません。`,
   ...notes,
