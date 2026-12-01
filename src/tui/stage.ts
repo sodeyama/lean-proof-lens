@@ -4,6 +4,7 @@
  * 解説の道のりが開いていれば、その段の場面（tourLines）を、自分で書いているときは練習の画面を出す（App が選ぶ）。
  */
 import { diffGoals, type GoalView } from "../core/goalDiff.ts";
+import { glossForCode, isMarkerOrCommentLine, tokenizeLean, type TokenKind } from "../core/leanGloss.ts";
 import type { ViewState } from "../core/state.ts";
 import type { Lesson } from "../core/types.ts";
 import stringWidth from "string-width";
@@ -36,6 +37,88 @@ function goalView(views: GoalView[], width: number, side: "before" | "after", em
   return out;
 }
 
+const TOKEN_COLOR: Record<TokenKind, string | undefined> = {
+  keyword: "magenta",
+  tactic: "cyan",
+  lemma: "blue",
+  comment: "gray",
+  symbol: undefined,
+  name: undefined,
+  space: undefined,
+};
+
+/** Lean の 1 行を色分けした断片にする */
+export function leanSegs(text: string, mode: "done" | "current" | "future"): Seg[] {
+  return tokenizeLean(text).map((t) => ({
+    text: t.text,
+    color: mode === "future" ? undefined : TOKEN_COLOR[t.kind],
+    bold: mode === "current" && t.kind !== "comment",
+    dim: mode === "future" || t.kind === "comment",
+  }));
+}
+
+/** 定理の証明全体を、いまの手を中心に出す（長ければ窓にする） */
+function leanBlock(lesson: Lesson, state: ViewState, width: number, maxLines: number): Line[] {
+  const step = lesson.steps[state.stepIndex]!;
+  const src = lesson.proof.source.split("\n");
+  const r = step.proof.range;
+  const same = lesson.steps.filter((s) => s.proof.decl === step.proof.decl);
+  const first = Math.min(...same.map((s) => s.proof.range.start.line));
+  const last = Math.max(...same.map((s) => s.proof.range.end.line));
+  // 宣言の頭（theorem / example の行から := by まで）
+  let head = first - 1;
+  while (head > 1 && !/^\s*(theorem|lemma|example)\b/.test(src[head - 1] ?? "")) head--;
+  // 印だけの行は隠す。「· -- @step …」の「·」は、次の行の頭に付けて「· intro h」の形で見せる
+  const shown: number[] = [];
+  const display = new Map<number, string>();
+  let bullet: string | null = null;
+  for (let ln = head; ln <= last; ln++) {
+    const raw = src[ln - 1] ?? "";
+    const b = /^(\s*)·\s*--/.exec(raw);
+    if (b) {
+      bullet = b[1]!;
+      continue;
+    }
+    if (isMarkerOrCommentLine(raw) || raw.trim() === "") continue;
+    shown.push(ln);
+    display.set(ln, bullet !== null ? `${bullet}· ${raw.trimStart()}` : raw);
+    bullet = null;
+  }
+  // 長ければ、いまの手が真ん中に来る窓にする（頭の行は残す）
+  let rows = shown;
+  if (shown.length > maxLines) {
+    const headRows = shown.filter((ln) => ln < first);
+    const body = shown.filter((ln) => ln >= first);
+    const at = Math.max(0, body.findIndex((ln) => ln >= r.start.line));
+    const room = Math.max(3, maxLines - headRows.length - 1);
+    const from = Math.max(0, Math.min(at - Math.floor(room / 3), body.length - room));
+    rows = [...headRows, ...body.slice(from, from + room)];
+  }
+  const out: Line[] = [];
+  let prev = -1;
+  for (const ln of rows) {
+    // 窓で省いた行があるところに ⋮（隠した印の行だけなら詰める）
+    if (prev >= 0 && shown.indexOf(ln) - shown.indexOf(prev) > 1) out.push(plain("        ⋮", { dim: true }));
+    prev = ln;
+    const text = (display.get(ln) ?? src[ln - 1] ?? "").replace(/\s*--\s*@step\s+\S+/, "");
+    const mode = r.start.line <= ln && ln <= r.end.line ? "current" : ln < r.start.line ? "done" : "future";
+    const gutter: Seg[] = [
+      { text: mode === "current" ? "▶" : " ", color: C.hl, bold: true },
+      { text: `${String(ln).padStart(3)} `, color: mode === "current" ? C.hl : undefined, dim: mode !== "current" },
+    ];
+    out.push(...wrapSegs([...gutter, ...leanSegs(text, mode)], width, "      "));
+    // いまの手の最後の行の下に、読み下しと、タクティク・補題の意味
+    if (mode === "current" && ln === Math.max(...rows.filter((x) => x <= r.end.line))) {
+      if (step.content.syntax) out.push(...wrapSegs([{ text: "      ┃ 読み方 ", color: C.hl, bold: true }, ...inline(step.content.syntax, width - 14)], width, "      ┃ "));
+      const code = src.slice(r.start.line - 1, r.end.line).join("\n");
+      for (const g of glossForCode(code)) {
+        out.push(...wrapSegs([{ text: "      ┃ " , color: C.hl }, { text: g.term, color: g.kind === "tactic" ? "cyan" : "blue", bold: true }, { text: `  ${g.meaning}`, dim: false }], width, "      ┃   "));
+      }
+    }
+  }
+  return out;
+}
+
 export function stageLines(lesson: Lesson, state: ViewState, width: number, height: number): Line[] {
   const step = lesson.steps[state.stepIndex]!;
   const lines: Line[] = [];
@@ -55,25 +138,9 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   if (step.content.text) lines.push(...wrapSegs([{ text: "  " }, ...inline(step.content.text, width - 2)], width, "  "));
   lines.push([]);
 
-  // Lean の該当行（前後 2 行の文脈つき）
-  const src = lesson.proof.source.split("\n");
-  const r = step.proof.range;
+  // Lean：定理の証明全体（印の行は隠す）。済んだ手は普通、いまの手は光らせ、この先は薄く。下に読み下し
   lines.push(box(`Lean（${lesson.generated ? "AI の例" : lesson.content.leanFile.split("/").pop()}）`, width));
-  const from = Math.max(1, r.start.line - 2);
-  const to = Math.min(src.length, r.end.line + 2);
-  for (let ln = from; ln <= to; ln++) {
-    const raw = src[ln - 1] ?? "";
-    const marker = /--\s*@step/.test(raw);
-    const text = marker ? raw.replace(/--\s*@step\s+(\S+)/, "-- ($1)") : raw;
-    const on = r.start.line <= ln && ln <= r.end.line;
-    const cursor = state.leanLine === ln;
-    const segs: Seg[] = [
-      { text: cursor ? "›" : on ? "▶" : " ", color: C.hl, bold: true },
-      { text: `${String(ln).padStart(3)} `, dim: !on },
-      on ? { text: text || " ", color: "black", bg: C.hl, bold: true } : { text, dim: true },
-    ];
-    lines.push(...(on ? wrapSegs(segs, width, "     ") : [clipLine(segs, width)]));
-  }
+  lines.push(...leanBlock(lesson, state, width, Math.max(8, Math.floor(height * 0.4))));
   lines.push([]);
 
   // 前後の状態の差分

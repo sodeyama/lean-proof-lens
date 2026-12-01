@@ -6,6 +6,7 @@ import type { EditorState } from "../core/editor.ts";
 import { goalsAtLine, matchReferenceStep, type PracticeResult, type PracticeTemplate } from "../core/practice.ts";
 import type { Goal, Lesson } from "../core/types.ts";
 import { clipLine, plain, wrapSegs, type Line, type Seg } from "./lines.tsx";
+import { leanSegs } from "./stage.ts";
 
 export interface PracticeView {
   template: PracticeTemplate;
@@ -73,7 +74,7 @@ export function practiceLines(lesson: Lesson, p: PracticeView, lean: LeanStatusV
       const after = cs.slice(e.col + 1).join("");
       lines.push(clipLine([gutter, { text: before }, { text: at, inverse: true }, { text: after }], width));
     } else {
-      lines.push(clipLine([gutter, { text, bold: cur }], width));
+      lines.push(clipLine([gutter, ...leanSegs(text, cur ? "current" : "done")], width));
     }
   });
 
