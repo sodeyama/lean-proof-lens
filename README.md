@@ -89,6 +89,23 @@ ink の再描画や折り返しにそのまま乗る。tmux の中では passthr
 Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲と前後の状態が、同時に変わる。
 チューターの返答は画面を動かさない（別の手についての返答には「（dm.unfold について）」と付く）。
 
+## Gemini の声で読み上げる
+
+数学アプリ（obsidian の教材の読み上げ）と同じ Gemini TTS（`gemini-3.8-flash-tts`、声 Charon、「落ち着いて、はっきりと」の話し方）で読み上げられる。
+閲覧モードの `s` で ON にすると、解説の段・チューターの返答を読む。解説では次の段を先に作っておくので、2 段目からの待ちは短い（1 段目は 4 秒ほど）。
+
+```sh
+cp .env.example .env.op      # 中身は 1Password の参照（op://…）だけ。.env.op は .gitignore 済み
+# .env.op の GEMINI_API_KEY= に、自分の 1Password の項目の参照を書く
+npm run start:gemini         # = op run --env-file=.env.op -- tsx src/tui/main.tsx
+```
+
+- **鍵は公開リポジトリに入れない**：API キーは `op run` が起動時に環境変数 `GEMINI_API_KEY` として渡す。ファイル・引数・ログには書かない。Gemini にはヘッダー（`x-goog-api-key`）で渡し、URL に載せない。エラーの文に鍵が混じっても伏せて表示する。
+- `op://` の参照（Vault・項目の名前）も公開しないため、`.env.op` は手元だけに置く。リポジトリには形だけの `.env.example` を置く。
+- **コミット・push の前の検査**：`.githooks/` の pre-commit と pre-push で gitleaks を動かし、秘密が見つかれば止める。`npm install`（prepare）か `git config core.hooksPath .githooks` で有効になる。全体の検査は `npm run secrets:scan`。
+- **送るもの**：読み上げる文だけ（Google の Gemini API へ）。画面のチューター欄に送り先を出す。音声は一時ファイルで再生してすぐ消す。
+- 鍵が無いとき・`LPL_TTS=say` のときは macOS の say で読む（手元で処理）。声やモデルは `LPL_GEMINI_VOICE`・`LPL_GEMINI_TTS_MODEL`・`LPL_GEMINI_STYLE` で変えられる。
+
 ## 声と AI の設定
 
 | 環境変数 | 意味 | 既定 |
