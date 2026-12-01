@@ -1,0 +1,150 @@
+{
+  "id": "open-inter",
+  "title": "Topology: the intersection of two open sets",
+  "order": 320,
+  "leanFile": "LeanProofLens/Lessons/Topology.lean",
+  "intro": "\"The intersection of two open sets is open\" is itself one of the axioms of a topological space. We compare one move that uses a library result with one that uses the axiom directly.",
+  "course": "3. Functions, topology, and statistics",
+  "learn": [
+    "Use the axioms for open sets as Lean theorems",
+    "The difference between an existing theorem (hs.inter ht) and a proof from the axiom"
+  ],
+  "prerequisites": [
+    "intro-inter-subset"
+  ],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "lib",
+      "decl": "LeanProofLens.Topology.open_inter",
+      "title": "Use a library result",
+      "statement": {
+        "ja": "If s and t are open sets, then s ∩ t is also open.",
+        "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}"
+      },
+      "notes": [
+        "This only speaks about the intersection of two sets (and, by repetition, of finitely many). It does not claim that the intersection of arbitrarily many (infinitely many) open sets is open, and in general that is false."
+      ]
+    },
+    {
+      "id": "axiom",
+      "decl": "LeanProofLens.Topology.open_inter_from_axiom",
+      "title": "Use the topology axiom directly",
+      "statement": {
+        "ja": "Prove the same statement directly from the axiom isOpen_inter of TopologicalSpace.",
+        "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}"
+      }
+    },
+    {
+      "id": "three",
+      "decl": "LeanProofLens.Topology.open_inter3",
+      "title": "For three sets, use it twice",
+      "statement": {
+        "ja": "If s, t, u are open, then s ∩ t ∩ u is also open.",
+        "tex": "s, t, u \\in \\mathcal{T} \\Rightarrow s \\cap t \\cap u \\in \\mathcal{T}"
+      },
+      "notes": [
+        "Repeating the two-set case reaches any finite number of sets. It does not reach infinitely many."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "top.axiom",
+      "tex": "U, V \\in \\mathcal{T} \\Rightarrow U \\cap V \\in \\mathcal{T}\\quad(\\text{topology axiom})"
+    },
+    {
+      "id": "top.goal",
+      "tex": "s \\cap t \\in \\mathcal{T}"
+    },
+    {
+      "id": "top3.mid",
+      "tex": "s \\cap t \\in \\mathcal{T}"
+    },
+    {
+      "id": "top3.goal",
+      "tex": "(s \\cap t) \\cap u \\in \\mathcal{T}"
+    }
+  ],
+  "diagram": {
+    "kind": "venn",
+    "sets": [
+      "s",
+      "t"
+    ],
+    "universe": "X",
+    "note": "This is an intuitive picture that draws open sets as circles; it is not a proof (open sets in a general topological space need not be circles)."
+  },
+  "steps": [
+    {
+      "stepId": "top.lib",
+      "title": "Apply the existing result IsOpen.inter",
+      "text": "By the topology axiom, the intersection $s\\cap t$ of open sets $s, t$ is open.",
+      "texIds": [
+        "top.axiom",
+        "top.goal"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
+      "changed": "The goal IsOpen (s ∩ t) is closed.",
+      "why": "We applied Mathlib's theorem IsOpen.inter (the intersection of two open sets is open) as it stands. This theorem comes from the axioms of a topological space.",
+      "syntax": "hs.inter ht is shorthand for IsOpen.inter hs ht. Since the type of hs is IsOpen s, .inter calls the theorem inter in the IsOpen namespace (dot notation). exact closes the goal.",
+      "hints": [
+        "What do the hypotheses hs and ht say? There is a library result that uses them for an \"intersection\"."
+      ]
+    },
+    {
+      "stepId": "top.axiom",
+      "title": "Use the topology axiom isOpen_inter directly",
+      "text": "We apply the axiom \"the intersection of two open sets is open\", which is part of the definition of a topological space, to $s, t$.",
+      "texIds": [
+        "top.axiom",
+        "top.goal"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
+      "changed": "The goal IsOpen (s ∩ t) is closed.",
+      "why": "In Lean, a TopologicalSpace is defined as a family of open sets together with three axioms (the whole space is open, closed under intersections, closed under arbitrary unions). We used the second one.",
+      "syntax": "TopologicalSpace.isOpen_inter s t hs ht is the axiom applied to the sets s, t and the evidence hs, ht that they are open.",
+      "hints": [
+        "Compare what is passed here with hs.inter ht in the previous part."
+      ]
+    },
+    {
+      "stepId": "top3.first",
+      "title": "First, s ∩ t is open",
+      "text": "First we show that $s\\cap t$ is open, and call this $hst$.",
+      "texIds": [
+        "top3.mid"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
+      "changed": "A new hypothesis hst : IsOpen (s ∩ t) is added. The goal does not change.",
+      "why": "We use the two-set result once.",
+      "syntax": "have hst : type := proof gives a name to an intermediate fact and adds it to the hypotheses.",
+      "hints": [
+        "Read s ∩ t ∩ u as (s ∩ t) ∩ u."
+      ]
+    },
+    {
+      "stepId": "top3.second",
+      "title": "Next, (s ∩ t) ∩ u is open",
+      "text": "From $hst$ and the fact that $u$ is open, $(s\\cap t)\\cap u$ is open.",
+      "texIds": [
+        "top3.goal"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
+      "changed": "The goal is closed.",
+      "why": "We use the two-set result once more. This reaches any finite number of sets, but not infinitely many.",
+      "syntax": "hst.inter hu is IsOpen.inter hst hu.",
+      "hints": [
+        "Can we repeat the same thing infinitely many times?"
+      ]
+    }
+  ]
+}

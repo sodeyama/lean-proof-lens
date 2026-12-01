@@ -1,0 +1,161 @@
+{
+  "id": "set-distrib",
+  "title": "Sets: the distributive law",
+  "order": 410,
+  "leanFile": "LeanProofLens/Lessons/Distrib.lean",
+  "intro": "A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C). Turn the equality of sets into an ↔ about membership of an element, and unpack the \"and\" and the \"or\" one at a time.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Turn an equality of sets into a statement about elements with ext",
+    "A hypothesis with \"or\" means a case split (rintro patterns)",
+    "An \"or\" goal uses Or.inl / Or.inr, and an \"and\" goal uses ⟨_, _⟩"
+  ],
+  "prerequisites": [
+    "subset-trans",
+    "logic-and-or"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.Distrib.inter_union_distrib'",
+      "title": "∩ distributes over ∪",
+      "statement": {
+        "ja": "A ∩ (B ∪ C) equals (A ∩ B) ∪ (A ∩ C).",
+        "tex": "A \\cap (B \\cup C) = (A \\cap B) \\cup (A \\cap C)"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "dist.ext",
+      "tex": "X = Y \\iff \\forall x,\\ (x \\in X \\leftrightarrow x \\in Y)"
+    },
+    {
+      "id": "dist.l",
+      "tex": "x \\in A \\cap (B \\cup C) \\iff x \\in A \\land (x \\in B \\lor x \\in C)"
+    },
+    {
+      "id": "dist.r",
+      "tex": "x \\in (A \\cap B) \\cup (A \\cap C) \\iff (x \\in A \\land x \\in B) \\lor (x \\in A \\land x \\in C)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "dist.ext",
+      "title": "Turn it into an ↔ for each element",
+      "text": "Two sets are equal when they have the same elements (extensionality). So we take an arbitrary $x$ and show that \"$x \\in A \\cap (B \\cup C)$ and $x \\in (A \\cap B) \\cup (A \\cap C)$ are equivalent\".",
+      "texIds": [
+        "dist.ext",
+        "dist.l",
+        "dist.r"
+      ],
+      "diagramRegions": [],
+      "changed": "An element x was added, and what we must prove changed from an equality of sets to an ↔ about membership of x.",
+      "why": "Equality of sets is determined by extensionality (having the same elements).",
+      "syntax": "ext x. Using Set.ext, it turns the equality into ∀ x, x ∈ left ↔ x ∈ right and takes x.",
+      "hints": [
+        "How do we state equality of sets in terms of elements?"
+      ]
+    },
+    {
+      "stepId": "dist.split",
+      "title": "Split ↔ into both directions",
+      "text": "To prove an equivalence, it suffices to prove left to right ($\\Rightarrow$) and right to left ($\\Leftarrow$).",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "There are now two goals: left → right and right → left.",
+      "why": "P ↔ Q is the same as (P → Q) ∧ (Q → P).",
+      "syntax": "constructor. It splits an ↔ goal into two → goals. After this we work on them one at a time with ·.",
+      "hints": [
+        "What do we need to prove to show an ↔?"
+      ]
+    },
+    {
+      "stepId": "dist.fwd.intro",
+      "title": "(⇒) x ∈ A, and x ∈ B or x ∈ C",
+      "text": "First, left to right. If we assume $x \\in A \\cap (B \\cup C)$, then by definition $x \\in A$, and also $x \\in B$ or $x \\in C$. Since this is an \"or\", we split into the case $x \\in B$ and the case $x \\in C$, and in each case show $x \\in (A \\cap B) \\cup (A \\cap C)$.",
+      "texIds": [
+        "dist.l"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypotheses became hA : x ∈ A together with, in each case, hB : x ∈ B or hC : x ∈ C, and there are now two goals (one per case).",
+      "why": "∩ is \"and\" and ∪ is \"or\". To use an \"or\" from a hypothesis, we do a case split.",
+      "syntax": "rintro ⟨hA, hB | hC⟩. ⟨_, _⟩ unpacks the \"and\", and hB | hC splits into the cases of the \"or\".",
+      "hints": [
+        "How do we write x ∈ A ∩ (B ∪ C) with \"and\" and \"or\"?"
+      ]
+    },
+    {
+      "stepId": "dist.fwd.left",
+      "title": "Case x ∈ B: it lies in the left part A ∩ B",
+      "text": "The case $x \\in B$. Since $x \\in A$ and $x \\in B$, we have $x \\in A \\cap B$. Therefore $x$ lies in the left side of the union $(A \\cap B) \\cup (A \\cap C)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal for this case was closed.",
+      "why": "To lie in a union, it is enough to lie in one of its parts. Here, the left one.",
+      "syntax": "exact Or.inl ⟨hA, hB⟩. Or.inl chooses the left side of the \"or\", and ⟨hA, hB⟩ is the pair for the \"and\".",
+      "hints": [
+        "Which side of the union does it lie in?"
+      ]
+    },
+    {
+      "stepId": "dist.fwd.right",
+      "title": "Case x ∈ C: it lies in the right part A ∩ C",
+      "text": "The case $x \\in C$. Since $x \\in A$ and $x \\in C$, we have $x \\in A \\cap C$. Therefore $x$ lies in the right side of the union. This proves left to right.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal for this case was also closed, and left → right is finished.",
+      "why": "Likewise, this time the right side.",
+      "syntax": "exact Or.inr ⟨hA, hC⟩. Or.inr chooses the right side of the \"or\".",
+      "hints": [
+        "Left or right this time?"
+      ]
+    },
+    {
+      "stepId": "dist.bwd.intro",
+      "title": "(⇐) Either A ∩ B or A ∩ C",
+      "text": "Next, right to left. If we assume $x \\in (A \\cap B) \\cup (A \\cap C)$, there are the case $x \\in A \\cap B$ and the case $x \\in A \\cap C$. In each, we extract $x \\in A$ and $x \\in B$ (or $x \\in C$).",
+      "texIds": [
+        "dist.r"
+      ],
+      "diagramRegions": [],
+      "changed": "In each case, the hypotheses became hA : x ∈ A and hB : x ∈ B (or hC : x ∈ C), and the goal is x ∈ A ∩ (B ∪ C).",
+      "why": "The hypothesis is an \"or\", so we split into cases, and in each case we unpack the \"and\".",
+      "syntax": "rintro (⟨hA, hB⟩ | ⟨hA, hC⟩). The two sides of | are the cases, and ⟨_, _⟩ is the \"and\".",
+      "hints": [
+        "How do we write membership in the right side with \"and\" and \"or\"?"
+      ]
+    },
+    {
+      "stepId": "dist.bwd.left",
+      "title": "The case A ∩ B",
+      "text": "The case $x \\in A$ and $x \\in B$. If $x \\in B$, then $x \\in B \\cup C$ (the left side of the union). So $x \\in A$ and $x \\in B \\cup C$, that is, $x \\in A \\cap (B \\cup C)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal for this case was closed.",
+      "why": "To prove an \"and\", prove both parts. For the \"or\" in the second part, we choose the left side.",
+      "syntax": "exact ⟨hA, Or.inl hB⟩.",
+      "hints": [
+        "How do we prove x ∈ B ∪ C?"
+      ]
+    },
+    {
+      "stepId": "dist.bwd.right",
+      "title": "The case A ∩ C",
+      "text": "The case $x \\in A$ and $x \\in C$. If $x \\in C$, then $x \\in B \\cup C$ (the right side). So $x \\in A \\cap (B \\cup C)$. This also proves right to left, and since the two sets have the same elements, they are equal.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "All goals were closed.",
+      "why": "Likewise, this time we choose the right side.",
+      "syntax": "exact ⟨hA, Or.inr hC⟩.",
+      "hints": [
+        "What differs from the previous case?"
+      ]
+    }
+  ]
+}

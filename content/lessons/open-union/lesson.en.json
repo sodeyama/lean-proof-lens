@@ -1,0 +1,159 @@
+{
+  "id": "open-union",
+  "title": "Topology: a union of open sets is open",
+  "order": 440,
+  "leanFile": "LeanProofLens/Lessons/OpenUnion.lean",
+  "intro": "We apply the topology axiom \"however many open sets we collect, their union is open\" to the union U ∪ V of two sets. The key is to view U ∪ V as the union of the collection {U, V}.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Use the topology axiom (unions) as Lean's isOpen_sUnion",
+    "Rewrite U ∪ V = ⋃{U, V} (rw ←)",
+    "An element of the collection {U, V} is U or V (case split with rcases)"
+  ],
+  "prerequisites": [
+    "open-inter"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "pair",
+      "decl": "LeanProofLens.OpenUnion.open_union_from_axiom",
+      "title": "The union of two sets, from the axiom",
+      "statement": {
+        "ja": "If U and V are open, then U ∪ V is also open.",
+        "tex": "U, V \\in \\mathcal{T} \\Rightarrow U \\cup V \\in \\mathcal{T}"
+      },
+      "notes": []
+    },
+    {
+      "id": "any",
+      "decl": "LeanProofLens.OpenUnion.open_iUnion'",
+      "title": "Arbitrary unions (library)",
+      "statement": {
+        "ja": "The union of a family (U_i) of open sets is open.",
+        "tex": "\\forall i,\\ U_i \\in \\mathcal{T} \\Rightarrow \\bigcup_i U_i \\in \\mathcal{T}"
+      },
+      "notes": [
+        "Intersections (open-inter) work only for finitely many sets, while unions may be taken over infinitely many. This asymmetry is characteristic of the topology axioms."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ou.axiom",
+      "tex": "\\mathcal{S} \\subseteq \\mathcal{T} \\Rightarrow \\bigcup \\mathcal{S} \\in \\mathcal{T}\\quad(\\text{topology axiom})"
+    },
+    {
+      "id": "ou.pair",
+      "tex": "U \\cup V = \\bigcup \\{U, V\\}"
+    },
+    {
+      "id": "ou.mem",
+      "tex": "W \\in \\{U, V\\} \\iff W = U \\lor W = V"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ou.pair",
+      "title": "View U ∪ V as the union of {U, V}",
+      "text": "The axiom speaks about \"the union $\\bigcup \\mathcal{S}$ of a collection $\\mathcal{S}$ of sets\". So consider the collection $\\{U, V\\}$ consisting of two sets. Its union $\\bigcup\\{U, V\\}$ (all elements belonging to $U$ or to $V$) is the same as $U \\cup V$. We rewrite the goal to \"$\\bigcup\\{U, V\\}$ is open\".",
+      "texIds": [
+        "ou.pair"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal changed from IsOpen (U ∪ V) to IsOpen (⋃₀ {U, V}).",
+      "why": "Set.sUnion_pair : ⋃₀ {U, V} = U ∪ V. Since this is an equation, we may replace the right-hand side inside the goal by the left-hand side.",
+      "syntax": "rw [← Set.sUnion_pair U V]. The ← uses the equation from right to left (turning U ∪ V into ⋃₀ {U, V}). ⋃₀ is \"the union of a collection\".",
+      "hints": [
+        "What form of union does the axiom talk about?"
+      ]
+    },
+    {
+      "stepId": "ou.axiom",
+      "title": "Apply the axiom",
+      "text": "By the topology axiom, if every element of a collection $\\mathcal{S}$ is an open set, then $\\bigcup \\mathcal{S}$ is an open set. So it suffices to show that every element $W$ of $\\{U, V\\}$ is open.",
+      "texIds": [
+        "ou.axiom"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal became ∀ W ∈ {U, V}, IsOpen W.",
+      "why": "We matched the conclusion of the axiom (the union is open) to the goal, and turned its premise (every element is open) into what we have to show.",
+      "syntax": "apply isOpen_sUnion. isOpen_sUnion : (∀ t ∈ S, IsOpen t) → IsOpen (⋃₀ S).",
+      "hints": [
+        "What do we need to check in order to use the axiom?"
+      ]
+    },
+    {
+      "stepId": "ou.each",
+      "title": "Take one element W of the collection",
+      "text": "Take an arbitrary element $W$ of $\\{U, V\\}$, assume $W \\in \\{U, V\\}$, and show that $W$ is open.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The element W and the hypothesis hW : W ∈ {U, V} were added, and the goal became IsOpen W.",
+      "why": "Since the claim is \"every W\", we take one W.",
+      "syntax": "intro W hW.",
+      "hints": [
+        "What do we get by unfolding ∀ W ∈ {U, V}?"
+      ]
+    },
+    {
+      "stepId": "ou.cases",
+      "title": "W is U or V",
+      "text": "$W \\in \\{U, V\\}$ means $W = U$ or $W = V$. We split into these two cases.",
+      "texIds": [
+        "ou.mem"
+      ],
+      "diagramRegions": [],
+      "changed": "In each case W was replaced by U (or V), and the goal split into two: IsOpen U and IsOpen V.",
+      "why": "The elements of {U, V} are exactly U and V.",
+      "syntax": "rcases hW with rfl | rfl. The | separates the \"or\" cases, and rfl replaces W by U (or V).",
+      "hints": [
+        "How do we say W ∈ {U, V} with equations?"
+      ]
+    },
+    {
+      "stepId": "ou.left",
+      "title": "The case W = U",
+      "text": "In the case $W = U$, $U$ is open by hypothesis.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal for this case was closed.",
+      "why": "It is exactly a hypothesis.",
+      "syntax": "exact hU.",
+      "hints": [
+        "Which hypothesis?"
+      ]
+    },
+    {
+      "stepId": "ou.right",
+      "title": "The case W = V",
+      "text": "In the case $W = V$, $V$ is also open by hypothesis. We have now shown that every element of $\\{U, V\\}$ is open, so by the axiom $U \\cup V = \\bigcup\\{U, V\\}$ is open.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "All goals were closed.",
+      "why": "It is exactly a hypothesis.",
+      "syntax": "exact hV.",
+      "hints": [
+        "Which hypothesis?"
+      ]
+    },
+    {
+      "stepId": "oi.lib",
+      "title": "Arbitrary unions via a library theorem",
+      "text": "If for each index $i$ we have an open set $U_i$, then the union $\\bigcup_i U_i$ is open. This is the topology axiom (unions) itself, and in Mathlib it is available under the name isOpen_iUnion. As in the previous proof, it is the axiom applied to the image $\\{U_i\\}$ of the family $(U_i)$.",
+      "texIds": [
+        "ou.axiom"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "The indexed-family version of the axiom.",
+      "syntax": "exact isOpen_iUnion h. Just pass h : ∀ i, IsOpen (U i). ⋃ i, U i is the indexed union.",
+      "hints": [
+        "What is the name of the axiom? (Dig deeper with Ctrl+K)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "id": "even-add",
+  "title": "Even + even is even",
+  "order": 120,
+  "leanFile": "LeanProofLens/Lessons/EvenAdd.lean",
+  "intro": "We read \"even\" as an ∃, extract the witnesses from the hypotheses, and build a witness for the conclusion.",
+  "course": "2. Equations, numbers, and induction",
+  "learn": [
+    "Read Even m as \"there is a k with m = k + k\"",
+    "Use obtain for an ∃ in a hypothesis and use for an ∃ in the conclusion",
+    "Prove the remaining equation with rw and ring"
+  ],
+  "prerequisites": [
+    "quantifiers",
+    "rewrite-calc"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.EvenAdd.even_add_even",
+      "title": "Even + even is even",
+      "statement": {
+        "ja": "If m and n are even, then m + n is also even.",
+        "tex": "m,\\ n \\text{ even} \\;\\Rightarrow\\; m + n \\text{ even}"
+      },
+      "notes": [
+        "In Mathlib, Even m is \"∃ r, m = r + r\" (r + r, not 2 · r)."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ev.def",
+      "tex": "\\mathrm{Even}(m) \\iff \\exists k,\\ m = k + k"
+    },
+    {
+      "id": "ev.goal",
+      "tex": "m + n = (k + l) + (k + l)"
+    },
+    {
+      "id": "ev.calc",
+      "tex": "(k+k) + (l+l) = (k+l) + (k+l)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ev.obtain.m",
+      "title": "Extract k with m = k + k",
+      "text": "Since $m$ is even, there is a $k$ with $m = k + k$.",
+      "texIds": [
+        "ev.def"
+      ],
+      "diagramRegions": [],
+      "changed": "hm disappears, and we now have k and hk : m = k + k.",
+      "why": "From the definition of even (an ∃), we gave a name to the witness.",
+      "syntax": "obtain ⟨k, hk⟩ := hm.",
+      "hints": [
+        "What is inside Even m?"
+      ]
+    },
+    {
+      "stepId": "ev.obtain.n",
+      "title": "Extract l with n = l + l",
+      "text": "Likewise, there is an $l$ with $n = l + l$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "hn disappears, and we now have l and hl : n = l + l.",
+      "why": "Same as above.",
+      "syntax": "obtain ⟨l, hl⟩ := hn.",
+      "hints": [
+        "What happens if we do the same for n?"
+      ]
+    },
+    {
+      "stepId": "ev.use",
+      "title": "Give k + l as the witness",
+      "text": "We give $k + l$ as the witness that $m + n$ is even. What we must show is $m + n = (k+l) + (k+l)$.",
+      "texIds": [
+        "ev.goal"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal changes from Even (m + n) to m + n = k + l + (k + l).",
+      "why": "We guessed that m + n = 2k + 2l = 2(k + l), and so chose k + l as the witness.",
+      "syntax": "use k + l. This supplies the witness for the ∃ inside Even.",
+      "hints": [
+        "m + n is twice what?"
+      ]
+    },
+    {
+      "stepId": "ev.rw",
+      "title": "Rewrite m and n",
+      "text": "Rewriting with $m = k + k$ and $n = l + l$ gives $(k + k) + (l + l) = (k + l) + (k + l)$.",
+      "texIds": [
+        "ev.calc"
+      ],
+      "diagramRegions": [],
+      "changed": "m and n disappear from the goal, leaving an equation in k and l only.",
+      "why": "We replaced them by equal things.",
+      "syntax": "rw [hk, hl] rewrites with hk and then hl, in that order.",
+      "hints": [
+        "What should we replace m and n in the goal with?"
+      ]
+    },
+    {
+      "stepId": "ev.ring",
+      "title": "Both sides agree after rearranging the sums",
+      "text": "Both sides agree using only the commutative and associative laws of addition.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "They are the same expression once rearranged.",
+      "syntax": "ring.",
+      "hints": [
+        "Try rearranging both sides and comparing them."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "id": "logic-imp",
+  "title": "Propositions and proofs: → and intro",
+  "order": 10,
+  "leanFile": "LeanProofLens/Lessons/Imp.lean",
+  "intro": "To prove \"if P then Q\", you assume P and prove Q. In Lean you write this with intro and exact.",
+  "course": "1. Getting used to Lean with logic and sets",
+  "learn": [
+    "To prove a →, use intro to receive the hypothesis",
+    "exact says \"this is exactly the answer\"",
+    "A hypothesis P → Q behaves like a function that can be applied to a proof of P"
+  ],
+  "prerequisites": [],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "self",
+      "decl": "LeanProofLens.Imp.imp_self'",
+      "title": "If P then P",
+      "statement": {
+        "ja": "If P, then P.",
+        "tex": "P \\to P"
+      },
+      "notes": [
+        "P : Prop means \"P is a proposition (a statement that is either true or false)\"."
+      ]
+    },
+    {
+      "id": "k",
+      "decl": "LeanProofLens.Imp.const_imp",
+      "title": "If P then (if Q then P)",
+      "statement": {
+        "ja": "If P, then (if Q, then P).",
+        "tex": "P \\to (Q \\to P)"
+      },
+      "notes": [
+        "→ is right-associative. P → Q → P means P → (Q → P)."
+      ]
+    },
+    {
+      "id": "mp",
+      "decl": "LeanProofLens.Imp.modus_ponens",
+      "title": "Modus ponens",
+      "statement": {
+        "ja": "If P implies Q, and P holds, then Q.",
+        "tex": "(P \\to Q) \\to P \\to Q"
+      },
+      "notes": [
+        "This is the modus ponens of pen-and-paper logic. In Lean you write it as \"apply the function hpq to hp\"."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "imp.self",
+      "tex": "P \\to P"
+    },
+    {
+      "id": "imp.k",
+      "tex": "P \\to (Q \\to P)"
+    },
+    {
+      "id": "imp.mp",
+      "tex": "(P \\to Q),\\ P \\;\\vdash\\; Q"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "imp.self.intro",
+      "title": "Assume P",
+      "text": "To prove $P \\to P$, it suffices to assume $P$ and prove $P$. So we assume $P$ and call its proof $hp$.",
+      "texIds": [
+        "imp.self"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis hp : P is added, and the goal becomes P.",
+      "why": "A proof of \"if P then Q\" is a procedure that takes a proof of P and produces a proof of Q.",
+      "syntax": "intro hp takes the left-hand side of the → in the goal as a hypothesis and names it hp.",
+      "hints": [
+        "What is on the left-hand side of the → in the goal?",
+        "The name after intro is the name of the hypothesis you receive."
+      ]
+    },
+    {
+      "stepId": "imp.self.exact",
+      "title": "The hypothesis is the conclusion",
+      "text": "The $P$ we want to prove is exactly the hypothesis $hp$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal is closed (the proof is complete).",
+      "why": "We already have a proof of the proposition we need to prove.",
+      "syntax": "exact hp is the move that says \"the proof of the goal is exactly hp\".",
+      "hints": [
+        "Which hypothesis has the same type as the goal?"
+      ]
+    },
+    {
+      "stepId": "imp.k.intro",
+      "title": "Assume P and Q",
+      "text": "Assume $P$ (call it $hp$), and then assume $Q$ (call it $hq$). What we must prove is $P$.",
+      "texIds": [
+        "imp.k"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypotheses hp : P and hq : Q are added, and the goal becomes P.",
+      "why": "There are two →, so we may take both left-hand sides as hypotheses.",
+      "syntax": "intro hp hq is the same as doing intro twice. It receives the left-hand sides of the → in order.",
+      "hints": [
+        "How many → are there in P → (Q → P)?",
+        "What happens if you give intro two names?"
+      ]
+    },
+    {
+      "stepId": "imp.k.exact",
+      "title": "We do not use Q",
+      "text": "$P$ is available as the hypothesis $hp$. We do not need the hypothesis on $Q$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal is closed. hq was not used.",
+      "why": "A proof is still correct even if some hypotheses are unused.",
+      "syntax": "exact hp. Lean does not complain about the unused hypothesis hq (it does not even give a warning).",
+      "hints": [
+        "Which do we want to prove, P or Q?"
+      ]
+    },
+    {
+      "stepId": "imp.mp.intro",
+      "title": "Assume \"P implies Q\" and P",
+      "text": "Assume $P \\to Q$ (call it $hpq$) and assume $P$ (call it $hp$). What we must prove is $Q$.",
+      "texIds": [
+        "imp.mp"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypotheses hpq : P → Q and hp : P are added, and the goal becomes Q.",
+      "why": "We took the left-hand sides of the → as hypotheses, in order.",
+      "syntax": "intro hpq hp. We can treat hpq as \"a function that turns a proof of P into a proof of Q\".",
+      "hints": [
+        "How do you read the type of hpq out loud?"
+      ]
+    },
+    {
+      "stepId": "imp.mp.exact",
+      "title": "Modus ponens: apply hpq to hp",
+      "text": "From $P \\to Q$ and $P$ we get $Q$ (modus ponens).",
+      "texIds": [
+        "imp.mp"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "If P implies Q, and P holds, then Q holds.",
+      "syntax": "exact hpq hp builds a proof of Q by applying the function hpq to the value hp. It is written exactly like a function call.",
+      "hints": [
+        "What do you get if you give a proof of P to a proof of P → Q?"
+      ]
+    }
+  ]
+}

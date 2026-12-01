@@ -1,0 +1,175 @@
+{
+  "id": "closed-sets",
+  "title": "Topology: closed sets and complements",
+  "order": 450,
+  "leanFile": "LeanProofLens/Lessons/ClosedSets.lean",
+  "intro": "A closed set is a set whose complement is open. We show that the complement of an open set is closed, and that the intersection of two closed sets is closed, by taking complements and turning them into statements about open sets.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Move back and forth along the definition of a closed set (its complement is open) with isOpen_compl_iff",
+    "The complement of the complement is the original set (compl_compl)",
+    "Use De Morgan's law (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ to turn a statement about closed sets into one about open sets"
+  ],
+  "prerequisites": [
+    "open-union",
+    "de-morgan"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "compl",
+      "decl": "LeanProofLens.ClosedSets.closed_compl_of_open",
+      "title": "The complement of an open set is closed",
+      "statement": {
+        "ja": "If U is open, then Uᶜ is closed.",
+        "tex": "U \\in \\mathcal{T} \\Rightarrow U^c \\text{ is closed}"
+      },
+      "notes": []
+    },
+    {
+      "id": "inter",
+      "decl": "LeanProofLens.ClosedSets.closed_inter'",
+      "title": "The intersection of two closed sets is closed",
+      "statement": {
+        "ja": "If A and B are closed, then A ∩ B is also closed.",
+        "tex": "A,\\ B \\text{ are closed} \\Rightarrow A \\cap B \\text{ is closed}"
+      },
+      "notes": [
+        "Closed sets are closed under arbitrary intersections and finite unions (the properties of open sets turned inside out by taking complements)."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "cl.def",
+      "tex": "F \\text{ is closed} \\iff F^c \\in \\mathcal{T}"
+    },
+    {
+      "id": "cl.cc",
+      "tex": "(U^c)^c = U"
+    },
+    {
+      "id": "ci.dm",
+      "tex": "(A \\cap B)^c = A^c \\cup B^c"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "cl.def",
+      "title": "Definition of closed: the complement is open",
+      "text": "By definition, $U^c$ is closed when its complement $(U^c)^c$ is open. We rewrite the goal to \"$(U^c)^c$ is open\".",
+      "texIds": [
+        "cl.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal changed from IsClosed Uᶜ to IsOpen Uᶜᶜ.",
+      "why": "This is the definition of a closed set itself. isOpen_compl_iff : IsOpen sᶜ ↔ IsClosed s.",
+      "syntax": "rw [← isOpen_compl_iff]. rw can also rewrite with an ↔. The ← turns the right side (IsClosed s) into the left side (IsOpen sᶜ).",
+      "hints": [
+        "What is the definition of a closed set?"
+      ]
+    },
+    {
+      "stepId": "cl.cc",
+      "title": "The complement of the complement",
+      "text": "Taking the complement twice returns the original set: $(U^c)^c = U$. (Indeed $x \\in (U^c)^c$ means \"$x \\notin U^c$\", that is, \"it is not the case that $x \\notin U$\", which is the same as $x \\in U$.) So what we have to show becomes \"$U$ is open\".",
+      "texIds": [
+        "cl.cc"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal became IsOpen U.",
+      "why": "compl_compl : sᶜᶜ = s.",
+      "syntax": "rw [compl_compl].",
+      "hints": [
+        "What is Uᶜᶜ equal to?"
+      ]
+    },
+    {
+      "stepId": "cl.exact",
+      "title": "Exactly the hypothesis",
+      "text": "$U$ is open by hypothesis. Hence $(U^c)^c$ is open, and $U^c$ is closed.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "It is exactly the hypothesis.",
+      "syntax": "exact hU.",
+      "hints": [
+        "Which hypothesis?"
+      ]
+    },
+    {
+      "stepId": "ci.def",
+      "title": "Definition of closed: the complement is open",
+      "text": "By definition, $A \\cap B$ is closed when $(A \\cap B)^c$ is open.",
+      "texIds": [
+        "cl.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal became IsOpen (A ∩ B)ᶜ.",
+      "why": "The definition of a closed set.",
+      "syntax": "rw [← isOpen_compl_iff].",
+      "hints": [
+        "What is the definition of a closed set?"
+      ]
+    },
+    {
+      "stepId": "ci.dm",
+      "title": "Turn it into a union with De Morgan",
+      "text": "By De Morgan's law, $(A \\cap B)^c = A^c \\cup B^c$. (An element $x$ fails to belong to $A \\cap B$ exactly when it fails to belong to $A$ or fails to belong to $B$.) So what we have to show becomes \"$A^c \\cup B^c$ is open\".",
+      "texIds": [
+        "ci.dm"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal became IsOpen (Aᶜ ∪ Bᶜ).",
+      "why": "Set.compl_inter : (s ∩ t)ᶜ = sᶜ ∪ tᶜ. The statement about an intersection of closed sets has turned into one about a union of open sets.",
+      "syntax": "rw [Set.compl_inter].",
+      "hints": [
+        "How do we write (A ∩ B)ᶜ using De Morgan?"
+      ]
+    },
+    {
+      "stepId": "ci.a",
+      "title": "Aᶜ is open",
+      "text": "Since $A$ is closed, $A^c$ is open by definition.",
+      "texIds": [
+        "cl.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis hA' : IsOpen Aᶜ was added.",
+      "why": "We used the definition of a closed set on the hypothesis side.",
+      "syntax": "have hA' : IsOpen Aᶜ := hA.isOpen_compl. IsClosed.isOpen_compl says \"if a set is closed, its complement is open\".",
+      "hints": [
+        "What can we say about the complement of the closed set A?"
+      ]
+    },
+    {
+      "stepId": "ci.b",
+      "title": "Bᶜ is open too",
+      "text": "Likewise, since $B$ is closed, $B^c$ is open.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis hB' : IsOpen Bᶜ was added.",
+      "why": "Same as above.",
+      "syntax": "have hB' : IsOpen Bᶜ := hB.isOpen_compl.",
+      "hints": [
+        "Do the same for B"
+      ]
+    },
+    {
+      "stepId": "ci.union",
+      "title": "The union of two open sets is open",
+      "text": "The union of the open sets $A^c$ and $B^c$ is open (the lesson \"A union of open sets is open\"). Hence $(A \\cap B)^c = A^c \\cup B^c$ is open, and $A \\cap B$ is closed.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "A union of open sets is open.",
+      "syntax": "exact hA'.union hB'. IsOpen.union says that the union of two open sets is open.",
+      "hints": [
+        "What do we know about the union of two open sets?"
+      ]
+    }
+  ]
+}

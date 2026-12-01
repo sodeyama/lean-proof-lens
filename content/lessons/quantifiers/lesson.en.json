@@ -1,0 +1,165 @@
+{
+  "id": "quantifiers",
+  "title": "∀ and ∃: intro, use, obtain",
+  "order": 50,
+  "leanFile": "LeanProofLens/Lessons/Quant.lean",
+  "intro": "We handle \"for all x\" and \"there exists an x\", both when proving them and when using them.",
+  "course": "1. Getting used to Lean with logic and sets",
+  "learn": [
+    "Proving ∀: take an arbitrary x with intro. Using ∀: plug in a value with h x",
+    "Proving ∃: give a witness with use",
+    "Using ∃: extract the witness with obtain ⟨n, hn⟩"
+  ],
+  "prerequisites": [
+    "logic-and-or"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "all",
+      "decl": "LeanProofLens.Quant.forall_and_left",
+      "title": "Proving and using ∀",
+      "statement": {
+        "ja": "If P x and Q x hold for all x, then P x holds for all x.",
+        "tex": "(\\forall x,\\ P(x) \\land Q(x)) \\to \\forall x,\\ P(x)"
+      },
+      "notes": []
+    },
+    {
+      "id": "ex",
+      "decl": "LeanProofLens.Quant.exists_of_forall",
+      "title": "Proving ∃: use",
+      "statement": {
+        "ja": "If P n holds for all n, then there is an n with P n.",
+        "tex": "(\\forall n,\\ P(n)) \\to \\exists n,\\ P(n)"
+      },
+      "notes": []
+    },
+    {
+      "id": "ob",
+      "decl": "LeanProofLens.Quant.exists_imp_exists",
+      "title": "Using ∃: obtain",
+      "statement": {
+        "ja": "If P n implies Q n for all n, and there is an n with P n, then there is an n with Q n.",
+        "tex": "(\\forall n,\\ P(n) \\to Q(n)) \\to (\\exists n,\\ P(n)) \\to \\exists n,\\ Q(n)"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "q.all",
+      "tex": "\\forall x,\\ P(x) \\land Q(x)"
+    },
+    {
+      "id": "q.ex",
+      "tex": "\\exists n,\\ P(n)"
+    },
+    {
+      "id": "q.ob",
+      "tex": "\\exists n,\\ P(n) \\;\\leadsto\\; n,\\ P(n)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "q.all.intro",
+      "title": "Receive the hypothesis and take an arbitrary x",
+      "text": "Receive the hypothesis $h : \\forall x,\\ P(x)\\land Q(x)$ and take an arbitrary $x$. We must prove $P(x)$.",
+      "texIds": [
+        "q.all"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis h and the element x were added. The goal is P x.",
+      "why": "To prove a ∀, we argue not about a specific value but about an \"arbitrary x\".",
+      "syntax": "intro h x receives the left side of → as h and the ∀ variable as x.",
+      "hints": [
+        "What do we get by unfolding the → and the ∀ in the goal, in order?"
+      ]
+    },
+    {
+      "stepId": "q.all.exact",
+      "title": "Plug x into h and extract the left part",
+      "text": "Plugging $x$ into $h$ gives $P(x)\\land Q(x)$. Its left part is $P(x)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "If it holds for all x, then it holds for this x too.",
+      "syntax": "h x is the result of plugging the value x into the ∀ hypothesis (P x ∧ Q x). .1 takes its left part.",
+      "hints": [
+        "What should we plug into h?"
+      ]
+    },
+    {
+      "stepId": "q.ex.use",
+      "title": "Give 0 as the witness",
+      "text": "To prove $\\exists n,\\ P(n)$, it suffices to give one concrete $n$. Let $n = 0$.",
+      "texIds": [
+        "q.ex"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal changed from ∃ n, P n to P 0.",
+      "why": "To show existence, it suffices to exhibit one thing satisfying the condition.",
+      "syntax": "use 0 puts the witness 0 into the ∃ goal. What remains is that the condition holds for that witness.",
+      "hints": [
+        "Which n can we give so that the proof goes through?"
+      ]
+    },
+    {
+      "stepId": "q.ex.exact",
+      "title": "Plug 0 into h",
+      "text": "Since $h$ says $P(n)$ for all $n$, $P(0)$ holds as well.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "We used the ∀ hypothesis at the concrete value 0.",
+      "syntax": "exact h 0.",
+      "hints": [
+        "What do we plug into h?"
+      ]
+    },
+    {
+      "stepId": "q.ob.obtain",
+      "title": "Extract the witness of the existence",
+      "text": "From the hypothesis $\\exists n,\\ P(n)$, we extract that $n$ and a proof $hn$ of $P(n)$.",
+      "texIds": [
+        "q.ob"
+      ],
+      "diagramRegions": [],
+      "changed": "h disappeared, replaced by n : ℕ and hn : P n.",
+      "why": "If \"P n holds for some n\", we may name that n and continue.",
+      "syntax": "obtain ⟨n, hn⟩ := h extracts the witness and its property from an ∃ hypothesis.",
+      "hints": [
+        "What should we extract from h?"
+      ]
+    },
+    {
+      "stepId": "q.ob.use",
+      "title": "Give the same n as the witness",
+      "text": "We must prove $\\exists n,\\ Q(n)$. We use the extracted $n$ as the witness as it is.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal became Q n.",
+      "why": "For an n with P n, we expect that the hypothesis hpq also gives Q n.",
+      "syntax": "use n.",
+      "hints": [
+        "What do we give as the witness?"
+      ]
+    },
+    {
+      "stepId": "q.ob.exact",
+      "title": "Apply hpq to n and hn",
+      "text": "Applying $P(n) \\to Q(n)$ to $P(n)$ gives $Q(n)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "We used the ∀ hypothesis at n, and then used the → on hn (modus ponens).",
+      "syntax": "exact hpq n hn applies hpq to n, and then to hn.",
+      "hints": [
+        "What do we pass to hpq, in order?"
+      ]
+    }
+  ]
+}

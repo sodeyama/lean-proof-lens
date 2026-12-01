@@ -1,0 +1,101 @@
+{
+  "id": "continuous-comp",
+  "title": "Topology: the composition of continuous maps is continuous",
+  "order": 460,
+  "leanFile": "LeanProofLens/Lessons/ContComp.lean",
+  "intro": "Continuous means \"the preimage of an open set is open\". Since (g ∘ f)⁻¹(U) = f⁻¹(g⁻¹(U)), we take a preimage once under g and once under f.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Unfold the definition of continuity (preimages of open sets are open) with continuous_def",
+    "The preimage under a composition is the preimage of the preimage (the same by definition)",
+    "Apply the continuity hypothesis to an open set (isOpen_preimage)"
+  ],
+  "prerequisites": [
+    "preimage-ops",
+    "injective-comp"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.ContComp.continuous_comp'",
+      "title": "Continuity of a composition",
+      "statement": {
+        "ja": "If f and g are continuous, then g ∘ f is also continuous.",
+        "tex": "f,\\ g \\text{ continuous} \\Rightarrow g \\circ f \\text{ continuous}"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "cc.def",
+      "tex": "h \\text{ continuous} \\iff \\forall U \\in \\mathcal{T}_Z,\\ h^{-1}(U) \\in \\mathcal{T}_X"
+    },
+    {
+      "id": "cc.comp",
+      "tex": "(g \\circ f)^{-1}(U) = f^{-1}(g^{-1}(U))"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "cc.def",
+      "title": "Unfold the definition of continuity",
+      "text": "$g \\circ f$ is continuous means that for every open set $U$ of $Z$, the preimage $(g \\circ f)^{-1}(U)$ is an open set of $X$. We rewrite the goal into this form.",
+      "texIds": [
+        "cc.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal changes from Continuous (g ∘ f) to ∀ s, IsOpen s → IsOpen ((g ∘ f) ⁻¹' s).",
+      "why": "This is the definition of continuity between topological spaces (preimages of open sets are open).",
+      "syntax": "rw [continuous_def]. continuous_def : Continuous f ↔ ∀ s, IsOpen s → IsOpen (f ⁻¹' s).",
+      "hints": [
+        "How do you state continuity in terms of open sets?"
+      ]
+    },
+    {
+      "stepId": "cc.intro",
+      "title": "Take an open set U",
+      "text": "Take an arbitrary open set $U$ of $Z$. We must show that $(g \\circ f)^{-1}(U)$ is open.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "U and the hypothesis hU : IsOpen U are added, and the goal becomes IsOpen ((g ∘ f) ⁻¹' U).",
+      "why": "We unfolded the ∀ and the →.",
+      "syntax": "intro U hU.",
+      "hints": [
+        "What should we take?"
+      ]
+    },
+    {
+      "stepId": "cc.g",
+      "title": "Once with g: g⁻¹(U) is open",
+      "text": "Since $g$ is continuous and $U$ is open, $g^{-1}(U)$ is an open set of $Y$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis hV : IsOpen (g ⁻¹' U) is added.",
+      "why": "We applied the continuity of g to the open set U.",
+      "syntax": "have hV : IsOpen (g ⁻¹' U) := hg.isOpen_preimage U hU. Continuous.isOpen_preimage says \"if continuous, the preimage of an open set is open\".",
+      "hints": [
+        "What do you get by using the continuity of g on U?"
+      ]
+    },
+    {
+      "stepId": "cc.f",
+      "title": "Once more with f: f⁻¹(g⁻¹(U)) is open",
+      "text": "Since $f$ is also continuous and $g^{-1}(U)$ is open, $f^{-1}(g^{-1}(U))$ is an open set of $X$. Now $x \\in (g \\circ f)^{-1}(U)$ means $g(f(x)) \\in U$, which is the same as $f(x) \\in g^{-1}(U)$, that is, $x \\in f^{-1}(g^{-1}(U))$. Hence $(g \\circ f)^{-1}(U) = f^{-1}(g^{-1}(U))$ is open. Since $U$ was arbitrary, $g \\circ f$ is continuous.",
+      "texIds": [
+        "cc.comp"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "The preimage under a composition is the preimage of the preimage (they agree once the definitions are unfolded). We applied the continuity of f to the open set g⁻¹(U).",
+      "syntax": "exact hf.isOpen_preimage (g ⁻¹' U) hV. Since (g ∘ f) ⁻¹' U and f ⁻¹' (g ⁻¹' U) are the same by definition, Lean accepts this as it stands.",
+      "hints": [
+        "How do you write (g ∘ f)⁻¹(U) using the preimages under f and g?"
+      ]
+    }
+  ]
+}

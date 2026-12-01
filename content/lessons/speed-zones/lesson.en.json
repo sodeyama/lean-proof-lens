@@ -1,0 +1,288 @@
+{
+  "id": "speed-zones",
+  "title": "Statistics: speed zones and boundary values",
+  "order": 330,
+  "leanFile": "LeanProofLens/Lessons/SpeedZones.lean",
+  "intro": "We split the driving speeds of artificial data into zones given by half-open intervals and count the frequencies. In Lean we check a small property: a boundary value belongs to only one of the zones.",
+  "course": "3. Functions, topology, and statistics",
+  "learn": [
+    "How boundary values behave in a half-open interval [a, b)",
+    "Showing that adjacent zones do not overlap"
+  ],
+  "prerequisites": [
+    "intro-inter-subset"
+  ],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "lower",
+      "decl": "LeanProofLens.SpeedZones.boundary_not_in_lower",
+      "title": "A boundary value does not belong to the lower zone",
+      "statement": {
+        "ja": "b does not belong to [a, b).",
+        "tex": "b \\notin [a, b)"
+      },
+      "notes": [
+        "The frequencies and proportions in the bar chart are artificial data counted in TypeScript, and have not been verified in Lean. What Lean guarantees is only how the zone boundaries are handled."
+      ]
+    },
+    {
+      "id": "upper",
+      "decl": "LeanProofLens.SpeedZones.boundary_in_upper",
+      "title": "A boundary value belongs to the upper zone",
+      "statement": {
+        "ja": "If b < c, then b belongs to [b, c).",
+        "tex": "b < c \\Rightarrow b \\in [b, c)"
+      }
+    },
+    {
+      "id": "disjoint",
+      "decl": "LeanProofLens.SpeedZones.zones_disjoint",
+      "title": "Adjacent zones do not overlap",
+      "statement": {
+        "ja": "[a, b) and [b, c) are disjoint.",
+        "tex": "[a, b) \\cap [b, c) = \\emptyset"
+      },
+      "notes": [
+        "Because the zones do not overlap, no value is counted twice. This is why the total of the frequencies never exceeds the number of samples (for the total to be equal, we also need that no value lies outside the range)."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "sz.ico",
+      "tex": "x \\in [a, b) \\iff a \\le x \\land x < b"
+    },
+    {
+      "id": "sz.lower",
+      "tex": "b \\in [a, b) \\Rightarrow b < b \\Rightarrow \\bot"
+    },
+    {
+      "id": "sz.upper",
+      "tex": "b \\le b \\land b < c"
+    },
+    {
+      "id": "sz.disj",
+      "tex": "x \\in [a,b),\\; x \\in [b,c) \\Rightarrow x < b \\le x \\Rightarrow \\bot"
+    }
+  ],
+  "diagram": {
+    "kind": "bars",
+    "unit": "km/h",
+    "edges": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25
+    ],
+    "samples": [
+      3.2,
+      4.9,
+      5,
+      6.1,
+      7.4,
+      8.8,
+      9.9,
+      10,
+      10,
+      10.4,
+      11.2,
+      12.5,
+      12.9,
+      13.3,
+      14.1,
+      14.8,
+      15,
+      15.6,
+      16.2,
+      17.9,
+      18.4,
+      19.99,
+      20,
+      21.5,
+      23.1
+    ],
+    "note": "Artificial data. The numbers in the figure are the example a=5, b=10, c=15; the Lean theorems are stated for arbitrary real numbers."
+  },
+  "steps": [
+    {
+      "stepId": "sz.lower.unfold",
+      "title": "Rewrite membership in an interval as inequalities",
+      "text": "$x\\in[a,b)$ means $a\\le x \\land x<b$.",
+      "texIds": [
+        "sz.ico"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "edge:10"
+      ],
+      "changed": "The goal changed from b ∉ Set.Ico a b to ¬(a ≤ b ∧ b < b).",
+      "why": "This is the definition of the half-open interval [a, b) (Set.mem_Ico).",
+      "syntax": "rw [Set.mem_Ico] rewrites the goal using an equation or equivalence lemma. Set.Ico a b is [a, b) (Ico = Interval closed-open).",
+      "hints": [
+        "The right endpoint of [a, b) is not included. What happens if we put b itself in?"
+      ]
+    },
+    {
+      "stepId": "sz.lower.intro",
+      "title": "Assume b belongs to [a, b)",
+      "text": "Assume $a\\le b \\land b<b$ and derive a contradiction.",
+      "texIds": [
+        "sz.lower"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "edge:10"
+      ],
+      "changed": "h : a ≤ b ∧ b < b was added, and the goal is False.",
+      "why": "To prove ¬P, assume P and derive a contradiction.",
+      "syntax": "intro h.",
+      "hints": [
+        "Look at the right side of h."
+      ]
+    },
+    {
+      "stepId": "sz.lower.contra",
+      "title": "b < b never happens",
+      "text": "$b<b$ is impossible, so we have a contradiction.",
+      "texIds": [
+        "sz.lower"
+      ],
+      "diagramRegions": [
+        "edge:10"
+      ],
+      "changed": "The goal was closed.",
+      "why": "< is irreflexive (no number is less than itself).",
+      "syntax": "h.2 is the right side of the \"and\", b < b. lt_irrefl b says that it is false (b < b → False). Applying that to h.2 gives False.",
+      "hints": [
+        "The \"irrefl\" in lt_irrefl means \"irreflexive\"."
+      ]
+    },
+    {
+      "stepId": "sz.upper.unfold",
+      "title": "Rewrite membership in an interval as inequalities",
+      "text": "$b\\in[b,c)$ means $b\\le b \\land b<c$.",
+      "texIds": [
+        "sz.ico",
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "zone2",
+        "edge:10"
+      ],
+      "changed": "The goal became b ≤ b ∧ b < c.",
+      "why": "Rewriting by Set.mem_Ico.",
+      "syntax": "rw [Set.mem_Ico].",
+      "hints": [
+        "The left endpoint is on the closed side, so it is included."
+      ]
+    },
+    {
+      "stepId": "sz.upper.split",
+      "title": "Split the \"and\" into two",
+      "text": "Prove $b\\le b$ and $b<c$ separately.",
+      "texIds": [
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "zone2"
+      ],
+      "changed": "There are now two goals.",
+      "why": "For ∧ we need to prove both parts.",
+      "syntax": "constructor.",
+      "hints": [
+        "One of the two is exactly a hypothesis."
+      ]
+    },
+    {
+      "stepId": "sz.upper.le",
+      "title": "b ≤ b",
+      "text": "$\\le$ is reflexive.",
+      "texIds": [
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "edge:10"
+      ],
+      "changed": "The first goal was closed.",
+      "why": "Every number is at most itself.",
+      "syntax": "le_refl b is evidence for b ≤ b.",
+      "hints": [
+        "Compare lt_irrefl and le_refl."
+      ]
+    },
+    {
+      "stepId": "sz.upper.lt",
+      "title": "b < c is exactly the hypothesis",
+      "text": "$b<c$ is a hypothesis.",
+      "texIds": [
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "zone2"
+      ],
+      "changed": "The last goal was closed.",
+      "why": "The hypothesis hbc is exactly the goal.",
+      "syntax": "exact hbc.",
+      "hints": [
+        "Take a look at the list of hypotheses."
+      ]
+    },
+    {
+      "stepId": "sz.disj.left",
+      "title": "Restate \"disjoint\"",
+      "text": "Two sets being disjoint means that no element of one belongs to the other.",
+      "texIds": [
+        "sz.disj"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "zone2"
+      ],
+      "changed": "The goal took the form ∀ ⦃a_1⦄, a_1 ∈ Set.Ico a b → a_1 ∉ Set.Ico b c.",
+      "why": "Rewriting by Set.disjoint_left.",
+      "syntax": "rw [Set.disjoint_left]. This turns Disjoint into a statement about elements.",
+      "hints": [
+        "If we take an element x of [a, b), we know that x < b."
+      ]
+    },
+    {
+      "stepId": "sz.disj.intro",
+      "title": "Assume x belongs to both",
+      "text": "Assume $x\\in[a,b)$ and $x\\in[b,c)$, and derive a contradiction.",
+      "texIds": [
+        "sz.disj"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "zone2",
+        "edge:10"
+      ],
+      "changed": "x, hx1 : x ∈ Set.Ico a b and hx2 : x ∈ Set.Ico b c were added, and the goal is False.",
+      "why": "∉ means \"belonging leads to a contradiction\", so we assume that it belongs.",
+      "syntax": "intro x hx1 hx2 takes all three at once.",
+      "hints": [
+        "From hx1 we can extract x < b, and from hx2 we can extract b ≤ x."
+      ]
+    },
+    {
+      "stepId": "sz.disj.contra",
+      "title": "x < b and b ≤ x cannot both hold",
+      "text": "$x<b$ and $b\\le x$ contradict each other.",
+      "texIds": [
+        "sz.disj"
+      ],
+      "diagramRegions": [
+        "edge:10"
+      ],
+      "changed": "The goal was closed.",
+      "why": "x < b is the same as \"not b ≤ x\" (not_le).",
+      "syntax": "hx2.1 is b ≤ x, and hx1.2 is x < b. not_le.mpr hx1.2 is ¬(b ≤ x). absurd p np derives anything (here, False) from p and ¬p.",
+      "hints": [
+        "Try looking for the lemma not_le, which relates < and ≤."
+      ]
+    }
+  ]
+}

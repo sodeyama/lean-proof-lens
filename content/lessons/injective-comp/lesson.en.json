@@ -1,0 +1,106 @@
+{
+  "id": "injective-comp",
+  "title": "The composition of injective maps is injective",
+  "order": 310,
+  "leanFile": "LeanProofLens/Lessons/InjComp.lean",
+  "intro": "We unfold the definition of injectivity and, starting from the conclusion, move back to the hypotheses with apply (backward reasoning).",
+  "course": "3. Functions, topology, and statistics",
+  "learn": [
+    "Read Function.Injective f as \"if f a = f b then a = b\"",
+    "Use apply to replace what we want to prove by the premise of a hypothesis (thinking backward)",
+    "The value (g ∘ f) a of g ∘ f is g (f a)"
+  ],
+  "prerequisites": [
+    "quantifiers"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.InjComp.injective_comp'",
+      "title": "Composition of injective maps",
+      "statement": {
+        "ja": "If g and f are injective, then g ∘ f is also injective.",
+        "tex": "g,\\ f \\text{ injective} \\;\\Rightarrow\\; g \\circ f \\text{ injective}"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "inj.def",
+      "tex": "\\mathrm{Injective}(h) \\iff \\forall a\\, b,\\ h(a) = h(b) \\to a = b"
+    },
+    {
+      "id": "inj.f",
+      "tex": "a = b \\;\\Leftarrow\\; f(a) = f(b)"
+    },
+    {
+      "id": "inj.g",
+      "tex": "f(a) = f(b) \\;\\Leftarrow\\; g(f(a)) = g(f(b))"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "inj.intro",
+      "title": "Take a, b and (g ∘ f) a = (g ∘ f) b",
+      "text": "By the definition of injectivity, it suffices to take arbitrary $a, b$, assume $(g\\circ f)(a) = (g\\circ f)(b)$, and show $a = b$.",
+      "texIds": [
+        "inj.def"
+      ],
+      "diagramRegions": [],
+      "changed": "a, b and the hypothesis h : (g ∘ f) a = (g ∘ f) b are added, and the goal becomes a = b.",
+      "why": "Injectivity is built from ∀ and →, so intro can open it.",
+      "syntax": "intro a b h. Unfolding the definition, Function.Injective is ∀ a b, … → a = b, so intro can be used directly.",
+      "hints": [
+        "How do you write the definition of Injective using ∀ and →?"
+      ]
+    },
+    {
+      "stepId": "inj.apply.f",
+      "title": "Go back to the injectivity of f",
+      "text": "Since $f$ is injective, to show $a = b$ it suffices to show $f(a) = f(b)$.",
+      "texIds": [
+        "inj.f"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal changes from a = b to f a = f b.",
+      "why": "We used \"if f a = f b then a = b\" backward.",
+      "syntax": "apply hf matches the conclusion of hf (a = b) with the goal and makes its premise (f a = f b) the new goal.",
+      "hints": [
+        "Which hypothesis has a = b as its conclusion?"
+      ]
+    },
+    {
+      "stepId": "inj.apply.g",
+      "title": "Go back to the injectivity of g",
+      "text": "Since $g$ is injective, to show $f(a) = f(b)$ it suffices to show $g(f(a)) = g(f(b))$.",
+      "texIds": [
+        "inj.g"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal becomes g (f a) = g (f b).",
+      "why": "Likewise, we used the injectivity of g backward.",
+      "syntax": "apply hg.",
+      "hints": [
+        "Which hypothesis has f a = f b as its conclusion?"
+      ]
+    },
+    {
+      "stepId": "inj.exact",
+      "title": "It is exactly the hypothesis",
+      "text": "Since $(g\\circ f)(a)$ means $g(f(a))$, the goal is exactly the hypothesis $h$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "This is just the definition of composition.",
+      "syntax": "exact h. (g ∘ f) a and g (f a) are the same once the definition is unfolded, so Lean accepts it as it stands.",
+      "hints": [
+        "Compare h with the goal."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "id": "induction-sum",
+  "title": "Mathematical induction: 0 + 1 + … + n",
+  "order": 130,
+  "leanFile": "LeanProofLens/Lessons/InductionSum.lean",
+  "intro": "We prove a summation formula by induction, splitting into the case n = 0 and the step from k to k + 1.",
+  "course": "2. Equations, numbers, and induction",
+  "learn": [
+    "induction' n with k ih splits the goal into two goals, n = 0 and n = k + 1",
+    "How to use the induction hypothesis ih",
+    "Pull one term out of a sum (sum_range_succ)"
+  ],
+  "prerequisites": [
+    "rewrite-calc"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.InductionSum.two_mul_sum_range",
+      "title": "The summation formula",
+      "statement": {
+        "ja": "2 · (0 + 1 + … + n) = n (n + 1).",
+        "tex": "2 \\sum_{i=0}^{n} i = n(n+1)"
+      },
+      "notes": [
+        "To avoid division, we prove the form with both sides multiplied by 2.",
+        "∑ i ∈ range (n + 1), i is the sum from 0 to n."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ind.stmt",
+      "tex": "2 \\sum_{i=0}^{n} i = n(n+1)"
+    },
+    {
+      "id": "ind.base",
+      "tex": "2 \\cdot 0 = 0 \\cdot 1"
+    },
+    {
+      "id": "ind.step",
+      "tex": "2 \\sum_{i=0}^{k+1} i = 2 \\sum_{i=0}^{k} i + 2(k+1) = k(k+1) + 2(k+1)"
+    },
+    {
+      "id": "ind.ring",
+      "tex": "k(k+1) + 2(k+1) = (k+1)(k+2)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ind.induction",
+      "title": "Use induction on n",
+      "text": "We prove this by induction on $n$. We show the case $n = 0$, and then, assuming the statement holds for $n = k$, we show the case $n = k + 1$.",
+      "texIds": [
+        "ind.stmt"
+      ],
+      "diagramRegions": [],
+      "changed": "There are now two goals (the case n = 0 and the case n = k + 1), and the latter has the induction hypothesis ih.",
+      "why": "A statement about natural numbers holds for every n if it holds for 0 and passes from k to k + 1.",
+      "syntax": "induction' n with k ih splits into two goals by induction on n, calling the variable in the k + 1 case k and the induction hypothesis ih. After that we handle the goals one by one with ·.",
+      "hints": [
+        "What do we have to show in each of the two cases?"
+      ]
+    },
+    {
+      "stepId": "ind.zero",
+      "title": "The case n = 0",
+      "text": "For $n = 0$, the left-hand side is $2 \\cdot 0 = 0$ and the right-hand side is $0 \\cdot 1 = 0$.",
+      "texIds": [
+        "ind.base"
+      ],
+      "diagramRegions": [],
+      "changed": "The zero case is closed.",
+      "why": "Both sides agree by a concrete computation.",
+      "syntax": "simp finishes simple computations with sums and products. We use it here because this case is pure computation.",
+      "hints": [
+        "How many terms does the sum have when n = 0?"
+      ]
+    },
+    {
+      "stepId": "ind.succ.rw",
+      "title": "Pull out one term of the sum and use the hypothesis",
+      "text": "$\\sum_{i=0}^{k+1} i = \\sum_{i=0}^{k} i + (k+1)$. We distribute the factor 2 and rewrite using the induction hypothesis $2\\sum_{i=0}^{k} i = k(k+1)$.",
+      "texIds": [
+        "ind.step"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal becomes k * (k + 1) + 2 * (k + 1) = (k + 1) * (k + 1 + 1).",
+      "why": "We pulled the last term out of the sum and applied the induction hypothesis to the remaining sum.",
+      "syntax": "rw [sum_range_succ, mul_add, ih]. sum_range_succ says \"the sum up to k + 1 = the sum up to k + the last term\", mul_add is the distributive law, and ih is the induction hypothesis.",
+      "hints": [
+        "How do you write the sum up to k + 1 in terms of the sum up to k?",
+        "Where can ih be used?"
+      ]
+    },
+    {
+      "stepId": "ind.succ.ring",
+      "title": "The rest is a computation with expressions",
+      "text": "$k(k+1) + 2(k+1) = (k+1)(k+2)$ holds because both sides agree once expanded.",
+      "texIds": [
+        "ind.ring"
+      ],
+      "diagramRegions": [],
+      "changed": "All goals are closed.",
+      "why": "Factoring out (k + 1) gives (k + 1)(k + 2).",
+      "syntax": "ring.",
+      "hints": [
+        "Try factoring out (k + 1)."
+      ]
+    }
+  ]
+}

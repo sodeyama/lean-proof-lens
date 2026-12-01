@@ -1,0 +1,183 @@
+{
+  "id": "logic-and-or",
+  "title": "And and or: constructor and rcases",
+  "order": 20,
+  "leanFile": "LeanProofLens/Lessons/AndOr.lean",
+  "intro": "We handle ∧ (and) and ∨ (or), both when proving them and when using them.",
+  "course": "1. Getting used to Lean with logic and sets",
+  "learn": [
+    "Using ∧: split it into two with obtain ⟨hp, hq⟩",
+    "Proving ∧: split the goal into two with constructor",
+    "Using ∨: split into cases with rcases. Proving ∨: choose a side with left / right"
+  ],
+  "prerequisites": [
+    "logic-imp"
+  ],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "and",
+      "decl": "LeanProofLens.AndOr.and_swap'",
+      "title": "Swapping an and",
+      "statement": {
+        "ja": "If P and Q, then Q and P.",
+        "tex": "P \\land Q \\to Q \\land P"
+      },
+      "notes": []
+    },
+    {
+      "id": "or",
+      "decl": "LeanProofLens.AndOr.or_swap'",
+      "title": "Swapping an or",
+      "statement": {
+        "ja": "If P or Q, then Q or P.",
+        "tex": "P \\lor Q \\to Q \\lor P"
+      },
+      "notes": [
+        "When using ∨, we have to prove the claim in both cases (a case split)."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ao.and",
+      "tex": "P \\land Q \\to Q \\land P"
+    },
+    {
+      "id": "ao.split",
+      "tex": "Q \\land P:\\quad \\text{prove } Q \\text{ and } P \\text{ separately}"
+    },
+    {
+      "id": "ao.or",
+      "tex": "P \\lor Q \\to Q \\lor P"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ao.and.intro",
+      "title": "Assume P and Q",
+      "text": "Assume $P \\land Q$ (call it $h$). We must prove $Q \\land P$.",
+      "texIds": [
+        "ao.and"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis h : P ∧ Q was added, and the goal became Q ∧ P.",
+      "why": "We are proving an →, so we take its left side as a hypothesis.",
+      "syntax": "intro h.",
+      "hints": [
+        "What is the first move when proving an →?"
+      ]
+    },
+    {
+      "stepId": "ao.and.obtain",
+      "title": "Split the \"and\" into two parts",
+      "text": "Since $P \\land Q$ holds, both $P$ and $Q$ hold. We call them $hp$ and $hq$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "h disappeared, replaced by the two hypotheses hp : P and hq : Q.",
+      "why": "From \"P and Q\" we can conclude both P and Q.",
+      "syntax": "obtain ⟨hp, hq⟩ := h splits a ∧ hypothesis into its left and right parts and names them. Type ⟨ ⟩ as \\< \\>.",
+      "hints": [
+        "How do we name the left and right parts of h?"
+      ]
+    },
+    {
+      "stepId": "ao.and.constructor",
+      "title": "Split the \"and\" goal into two goals",
+      "text": "To prove $Q \\land P$, it suffices to prove $Q$ and $P$ separately.",
+      "texIds": [
+        "ao.split"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal split into two: Q and P.",
+      "why": "\"Q and P\" means that both Q and P hold.",
+      "syntax": "constructor splits a ∧ goal into a left goal and a right goal. We handle them one at a time with ·.",
+      "hints": [
+        "What is the left side of the ∧ in the goal? And the right side?"
+      ]
+    },
+    {
+      "stepId": "ao.and.left",
+      "title": "The left goal is Q",
+      "text": "The left goal $Q$ is exactly the hypothesis $hq$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The first goal was closed.",
+      "why": "A hypothesis we already have is the answer.",
+      "syntax": "· is a marker meaning \"handle just the next goal\". Close it with exact hq.",
+      "hints": [
+        "Which hypothesis is a proof of Q?"
+      ]
+    },
+    {
+      "stepId": "ao.and.right",
+      "title": "The right goal is P",
+      "text": "The right goal $P$ is exactly the hypothesis $hp$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "All goals were closed.",
+      "why": "Same as above.",
+      "syntax": "exact hp.",
+      "hints": [
+        "What goal is left?"
+      ]
+    },
+    {
+      "stepId": "ao.or.intro",
+      "title": "Assume P or Q",
+      "text": "Assume $P \\lor Q$ (call it $h$). We must prove $Q \\lor P$.",
+      "texIds": [
+        "ao.or"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis h : P ∨ Q was added.",
+      "why": "We take the left side of → as a hypothesis.",
+      "syntax": "intro h.",
+      "hints": [
+        "What is the first move when proving an →?"
+      ]
+    },
+    {
+      "stepId": "ao.or.cases",
+      "title": "Split into cases",
+      "text": "Since $P \\lor Q$, we consider two cases: \"the case $P$\" and \"the case $Q$\".",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal split into two, one with hp : P and the other with hq : Q.",
+      "why": "When we have \"P or Q\", it suffices to reach the conclusion whichever of them holds.",
+      "syntax": "rcases h with hp | hq splits an ∨ hypothesis into cases and names the hypothesis in each case. The | separates the \"or\" alternatives.",
+      "hints": [
+        "When h is P ∨ Q, how many cases can there be?"
+      ]
+    },
+    {
+      "stepId": "ao.or.inl",
+      "title": "The case P: choose the right side",
+      "text": "In the case $P$, it suffices to prove the right side $P$ of $Q \\lor P$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal for this case was closed.",
+      "why": "\"Q or P\" holds whenever P holds.",
+      "syntax": "right chooses the right side of an ∨ goal. Then exact hp.",
+      "hints": [
+        "Of Q ∨ P, which side, left or right, can we prove?"
+      ]
+    },
+    {
+      "stepId": "ao.or.inr",
+      "title": "The case Q: choose the left side",
+      "text": "In the case $Q$, it suffices to prove the left side $Q$ of $Q \\lor P$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "All goals were closed.",
+      "why": "Same as above.",
+      "syntax": "left chooses the left side of an ∨ goal. Then exact hq.",
+      "hints": [
+        "Which hypothesis do we have in this case?"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "intro-inter-subset",
+  "title": "Starting point: A ∩ B ⊆ A",
+  "order": 30,
+  "leanFile": "LeanProofLens/Lessons/Intro.lean",
+  "intro": "A proof of just two steps, to get used to intro, exact, and reading .1 on a hypothesis.",
+  "course": "1. Getting used to Lean with logic and sets",
+  "learn": [
+    "Read ⊆ as \"for any x, if it belongs to the left side, it belongs to the right side\"",
+    "Name a hypothesis with intro",
+    "Extract the left part of an ∧ with .1"
+  ],
+  "prerequisites": [],
+  "minutes": 8,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "example@15",
+      "title": "A ∩ B ⊆ A",
+      "statement": {
+        "ja": "An intersection is contained in each of its sets.",
+        "tex": "A \\cap B \\subseteq A"
+      },
+      "notes": [
+        "example is a declaration for checking a proof without giving it a name. It cannot be cited later, but Lean checks it fully.",
+        "A B : Set α means \"A and B are sets of elements of α\". α is the type of the elements (what kind of things the sets contain)."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "in.stmt",
+      "tex": "A \\cap B \\subseteq A"
+    },
+    {
+      "id": "in.def",
+      "tex": "\\forall x,\\; x \\in A \\cap B \\Rightarrow x \\in A"
+    },
+    {
+      "id": "in.and",
+      "tex": "x \\in A \\cap B \\iff x \\in A \\land x \\in B"
+    }
+  ],
+  "diagram": {
+    "kind": "venn",
+    "sets": [
+      "A",
+      "B"
+    ],
+    "universe": "U",
+    "note": "The figure is an example to build intuition; it is not itself a proof."
+  },
+  "steps": [
+    {
+      "stepId": "in.intro",
+      "title": "Take an arbitrary x and assume x ∈ A ∩ B",
+      "text": "$A\\cap B\\subseteq A$ means $\\forall x,\\; x\\in A\\cap B \\Rightarrow x\\in A$. So we take $x$ and assume $x\\in A\\cap B$.",
+      "texIds": [
+        "in.stmt",
+        "in.def"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
+      "point": "ab",
+      "changed": "x and the hypothesis hx : x ∈ A ∩ B were added to the context, and the goal became x ∈ A.",
+      "why": "The definition of ⊆ is \"whatever belongs to the left side also belongs to the right side\". Since we prove it for an arbitrary x, we take one x and reason about it.",
+      "syntax": "intro x hx takes the quantified variable as x and the hypothesis that follows as hx. It opens, in one go, the ∀ and → hidden inside ⊆.",
+      "hints": [
+        "Try rewriting ⊆ as \"∀ x, x ∈ left → x ∈ right\".",
+        "intro is followed by two names. What does each of them receive?"
+      ]
+    },
+    {
+      "stepId": "in.exact",
+      "title": "Extract the left part of the \"and\"",
+      "text": "$x\\in A\\cap B$ is $x\\in A\\land x\\in B$, so its left part $x\\in A$ is exactly the conclusion.",
+      "texIds": [
+        "in.and"
+      ],
+      "diagramRegions": [
+        "a",
+        "ab"
+      ],
+      "point": "ab",
+      "changed": "The goal was closed, and no goals remain.",
+      "why": "Belonging to the intersection means belonging to both sets. Extracting one of them gives x ∈ A.",
+      "syntax": "hx.1 is the left part of the \"and\" (x ∈ A); .2 would be the right part (x ∈ B). exact closes the goal, taking what we pass it to be evidence for the goal itself.",
+      "hints": [
+        "hx is a pair of two facts. Which one do we need?",
+        "Without giving the answer: compare which of .1 and .2 matches the shape of the goal."
+      ]
+    }
+  ]
+}

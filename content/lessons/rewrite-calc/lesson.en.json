@@ -1,0 +1,118 @@
+{
+  "id": "rewrite-calc",
+  "title": "Rewriting equations: rw, calc, ring",
+  "order": 110,
+  "leanFile": "LeanProofLens/Lessons/Rewrite.lean",
+  "intro": "We rewrite expressions using equations, chain equations together, and check computations with expressions.",
+  "course": "2. Equations, numbers, and induction",
+  "learn": [
+    "rw [h] rewrites the left-hand side of h into its right-hand side",
+    "Write a chain of equations with calc",
+    "Check an equation between expressions in one step with ring"
+  ],
+  "prerequisites": [
+    "logic-imp"
+  ],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "rw",
+      "decl": "LeanProofLens.Rewrite.add_one_of_eq",
+      "title": "Rewrite with rw",
+      "statement": {
+        "ja": "If a = b then a + 1 = b + 1.",
+        "tex": "a = b \\;\\Rightarrow\\; a + 1 = b + 1"
+      },
+      "notes": [
+        "ℝ is the real numbers."
+      ]
+    },
+    {
+      "id": "calc",
+      "decl": "LeanProofLens.Rewrite.eq_trans'",
+      "title": "Chain with calc",
+      "statement": {
+        "ja": "If a = b and b = c, then a = c.",
+        "tex": "a = b,\\ b = c \\;\\Rightarrow\\; a = c"
+      },
+      "notes": []
+    },
+    {
+      "id": "ring",
+      "decl": "LeanProofLens.Rewrite.sq_add",
+      "title": "Check an expansion with ring",
+      "statement": {
+        "ja": "(a + b)² = a² + 2ab + b².",
+        "tex": "(a+b)^2 = a^2 + 2ab + b^2"
+      },
+      "notes": [
+        "ring checks equations in a commutative ring. It is a tool for verifying that an expansion you did by hand is correct."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "rw.rw",
+      "tex": "a + 1 = b + 1 \\;\\longrightarrow\\; b + 1 = b + 1"
+    },
+    {
+      "id": "rw.calc",
+      "tex": "a = b = c"
+    },
+    {
+      "id": "rw.ring",
+      "tex": "(a+b)^2 = a^2 + 2ab + b^2"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "rw.rw",
+      "title": "Rewrite a into b",
+      "text": "Since $a = b$, replacing $a$ by $b$ in the goal gives $b + 1 = b + 1$. Both sides are the same, so it holds.",
+      "texIds": [
+        "rw.rw"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal is closed (after rewriting, both sides became the same, so Lean closed it automatically).",
+      "why": "Replacing something by an equal thing does not change whether a statement is true.",
+      "syntax": "rw [h] rewrites the left-hand side a of h : a = b into the right-hand side b inside the goal. If both sides are the same after rewriting, the goal is closed automatically.",
+      "hints": [
+        "Where does the left-hand side of h appear in the goal?",
+        "What does the goal look like after rewriting?"
+      ]
+    },
+    {
+      "stepId": "rw.calc",
+      "title": "Chain the equations",
+      "text": "$a = b$ (by $h_1$), $b = c$ (by $h_2$), hence $a = c$.",
+      "texIds": [
+        "rw.calc"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "Equality is transitive. This is exactly the way we chain \"= ... =\" on paper.",
+      "syntax": "calc a = b := h1  _ = c := h2. The _ stands for \"the right-hand side of the previous line\". After the := on each line, we write the reason for that step.",
+      "hints": [
+        "What are the reasons for the first and second steps?"
+      ]
+    },
+    {
+      "stepId": "rw.ring",
+      "title": "Check the expansion with ring",
+      "text": "$(a+b)^2 = a^2 + 2ab + b^2$ holds because both sides agree once expanded.",
+      "texIds": [
+        "rw.ring"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "The two sides become equal using only the laws of addition and multiplication (such as the distributive law).",
+      "syntax": "ring automatically checks equations that follow from the axioms of a commutative ring alone. It does not show the intermediate computation, so it helps to expand by hand on paper and compare.",
+      "hints": [
+        "Try expanding (a+b)(a+b) on paper."
+      ]
+    }
+  ]
+}

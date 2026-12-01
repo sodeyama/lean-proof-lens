@@ -1,0 +1,154 @@
+{
+  "id": "preimage-ops",
+  "title": "Maps: preimages preserve ∩ and complements",
+  "order": 420,
+  "leanFile": "LeanProofLens/Lessons/Preimage.lean",
+  "intro": "f⁻¹(U ∩ V) = f⁻¹(U) ∩ f⁻¹(V) and f⁻¹(Uᶜ) = (f⁻¹(U))ᶜ. Once we unfold the definition of the preimage, we see that both sides say the same thing.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Read the preimage f⁻¹(U) as \"the collection of x with f(x) ∈ U\"",
+    "Use show to write out the form we get by unfolding the definition",
+    "If the statements agree by definition, close the goal with Iff.rfl"
+  ],
+  "prerequisites": [
+    "set-distrib"
+  ],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "inter",
+      "decl": "LeanProofLens.Preimage.preimage_inter'",
+      "title": "The preimage of an intersection",
+      "statement": {
+        "ja": "The preimage of an intersection is the intersection of the preimages.",
+        "tex": "f^{-1}(U \\cap V) = f^{-1}(U) \\cap f^{-1}(V)"
+      },
+      "notes": []
+    },
+    {
+      "id": "compl",
+      "decl": "LeanProofLens.Preimage.preimage_compl'",
+      "title": "The preimage of a complement",
+      "statement": {
+        "ja": "The preimage of a complement is the complement of the preimage.",
+        "tex": "f^{-1}(U^c) = (f^{-1}(U))^c"
+      },
+      "notes": [
+        "This generally fails for images f(A) (f(A ∩ B) ⊆ f(A) ∩ f(B) holds, but equality breaks unless f is injective). Preimages are always well behaved."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "pre.def",
+      "tex": "x \\in f^{-1}(U) \\iff f(x) \\in U"
+    },
+    {
+      "id": "pre.l",
+      "tex": "x \\in f^{-1}(U \\cap V) \\iff f(x) \\in U \\cap V"
+    },
+    {
+      "id": "pre.r",
+      "tex": "x \\in f^{-1}(U) \\cap f^{-1}(V) \\iff f(x) \\in U \\land f(x) \\in V"
+    },
+    {
+      "id": "prc.l",
+      "tex": "x \\in f^{-1}(U^c) \\iff f(x) \\notin U"
+    },
+    {
+      "id": "prc.r",
+      "tex": "x \\in (f^{-1}(U))^c \\iff x \\notin f^{-1}(U) \\iff f(x) \\notin U"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "pre.ext",
+      "title": "Reduce to an ↔ for each element",
+      "text": "Since this is an equality of sets, we show that for an arbitrary $x$, \"$x \\in f^{-1}(U \\cap V)$ and $x \\in f^{-1}(U) \\cap f^{-1}(V)$ are equivalent\".",
+      "texIds": [
+        "pre.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The element x was added, and what we have to show became an ↔ of memberships.",
+      "why": "Equality of sets is extensionality.",
+      "syntax": "ext x.",
+      "hints": [
+        "How do we say an equality of sets in terms of elements?"
+      ]
+    },
+    {
+      "stepId": "pre.show",
+      "title": "Unfold the definition and rewrite",
+      "text": "By the definition of the preimage, $x \\in f^{-1}(U \\cap V)$ means $f(x) \\in U \\cap V$. The right side, $x \\in f^{-1}(U) \\cap f^{-1}(V)$, means \"$x \\in f^{-1}(U)$ and $x \\in f^{-1}(V)$\", that is, \"$f(x) \\in U$ and $f(x) \\in V$\". Also, by the definition of the intersection, $f(x) \\in U \\cap V$ is \"$f(x) \\in U$ and $f(x) \\in V$\".",
+      "texIds": [
+        "pre.l",
+        "pre.r"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal now reads f x ∈ U ∩ V ↔ f x ∈ U ∧ f x ∈ V (the content is the same).",
+      "why": "We only unfolded definitions, so the claim has not changed. We just put it in a more readable form.",
+      "syntax": "show <expr>. When the goal, after unfolding definitions, equals <expr>, this replaces the goal by the form <expr>. If they are not the same, Lean rejects it, so it also serves as a check.",
+      "hints": [
+        "What does x ∈ f⁻¹(U) say about f(x)?"
+      ]
+    },
+    {
+      "stepId": "pre.rfl",
+      "title": "Both sides are the same statement",
+      "text": "$f(x) \\in U \\cap V$ and \"$f(x) \\in U$ and $f(x) \\in V$\" are exactly the definition of the intersection, so the equivalence holds trivially. Hence $f^{-1}(U \\cap V) = f^{-1}(U) \\cap f^{-1}(V)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "P ↔ P always holds. Membership in ∩ is, by definition, \"and\".",
+      "syntax": "exact Iff.rfl. Iff.rfl is a proof of ↔ between identical statements (including ones that become identical after unfolding definitions).",
+      "hints": [
+        "What do we see when we compare the two sides?"
+      ]
+    },
+    {
+      "stepId": "prc.ext",
+      "title": "Reduce to an ↔ for each element",
+      "text": "For the complement as well, we show that for an arbitrary $x$, \"$x \\in f^{-1}(U^c)$ and $x \\in (f^{-1}(U))^c$ are equivalent\".",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The element x was added, and what we have to show became an ↔ of memberships.",
+      "why": "Equality of sets is extensionality.",
+      "syntax": "ext x.",
+      "hints": [
+        "What do we have to show?"
+      ]
+    },
+    {
+      "stepId": "prc.show",
+      "title": "Unfold the definition and rewrite",
+      "text": "The left side, $x \\in f^{-1}(U^c)$, means $f(x) \\in U^c$, that is, $f(x) \\notin U$. The right side, $x \\in (f^{-1}(U))^c$, means $x \\notin f^{-1}(U)$, that is, \"it is not the case that $f(x) \\in U$\", which is $f(x) \\notin U$. Both become the same statement.",
+      "texIds": [
+        "prc.l",
+        "prc.r"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal now reads ¬ f x ∈ U ↔ ¬ f x ∈ U.",
+      "why": "Membership in a complement means \"does not belong\" (¬), and membership in a preimage is membership of f(x).",
+      "syntax": "show ¬ f x ∈ U ↔ ¬ f x ∈ U. In Lean, ¬ f x ∈ U is the same as f x ∉ U.",
+      "hints": [
+        "How do we rewrite x ∈ (f⁻¹(U))ᶜ in terms of f(x)?"
+      ]
+    },
+    {
+      "stepId": "prc.rfl",
+      "title": "Both sides are the same statement",
+      "text": "The two sides are literally the same statement, so the equivalence holds. Hence $f^{-1}(U^c) = (f^{-1}(U))^c$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed.",
+      "why": "P ↔ P.",
+      "syntax": "exact Iff.rfl.",
+      "hints": [
+        "Are the two sides the same?"
+      ]
+    }
+  ]
+}

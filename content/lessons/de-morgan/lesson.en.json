@@ -1,0 +1,471 @@
+{
+  "id": "de-morgan",
+  "title": "De Morgan's laws",
+  "order": 40,
+  "leanFile": "LeanProofLens/Lessons/DeMorgan.lean",
+  "intro": "To prove an equality of sets, show that an arbitrary point x belongs to both sides at the same time. Rewrite membership as a logical statement, then read the → and ← directions one step at a time.",
+  "course": "1. Getting used to Lean with logic and sets",
+  "learn": [
+    "Turn an equality of sets into a statement about elements with ext",
+    "Handling \"not\", ∧ and ∨ (constructor, rcases)",
+    "Where to use the law of excluded middle (by_cases)"
+  ],
+  "prerequisites": [
+    "intro-inter-subset"
+  ],
+  "minutes": 20,
+  "parts": [
+    {
+      "id": "union",
+      "decl": "LeanProofLens.DeMorgan.compl_union_eq",
+      "title": "(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ",
+      "statement": {
+        "ja": "The complement of a union equals the intersection of the complements.",
+        "tex": "(A \\cup B)^c = A^c \\cap B^c"
+      },
+      "notes": [
+        "This direction of De Morgan's law does not use the law of excluded middle. Lean's axiom check does not report Classical.choice either (propext and Quot.sound come from the rewriting by ext and simp only, that is, from propositional and functional extensionality).",
+        "Instead of closing the goal in one go with the existing theorem Set.compl_union or with simp, the proof lays out the rewriting of membership and the logical steps one by one."
+      ]
+    },
+    {
+      "id": "inter",
+      "decl": "LeanProofLens.DeMorgan.compl_inter_eq",
+      "title": "The dual law (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ",
+      "statement": {
+        "ja": "The complement of an intersection equals the union of the complements.",
+        "tex": "(A \\cap B)^c = A^c \\cup B^c"
+      },
+      "notes": [
+        "Here the → direction uses the law of excluded middle (either x ∈ A or x ∉ A). The by_cases step is exactly that, and Classical.choice shows up in the axiom check.",
+        "The ← direction can be proved without excluded middle."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "dm.stmt",
+      "tex": "(A \\cup B)^c = A^c \\cap B^c"
+    },
+    {
+      "id": "dm.ext",
+      "tex": "\\forall x,\\; x \\in (A \\cup B)^c \\iff x \\in A^c \\cap B^c"
+    },
+    {
+      "id": "dm.logic",
+      "tex": "\\lnot (x \\in A \\lor x \\in B) \\iff x \\notin A \\land x \\notin B"
+    },
+    {
+      "id": "dm.fwd",
+      "tex": "\\lnot (x \\in A \\lor x \\in B) \\Rightarrow x \\notin A \\land x \\notin B"
+    },
+    {
+      "id": "dm.fwd.and",
+      "tex": "x \\notin A \\quad\\text{and}\\quad x \\notin B"
+    },
+    {
+      "id": "dm.fwd.notA",
+      "tex": "x \\in A \\Rightarrow x \\in A \\lor x \\in B \\Rightarrow \\bot"
+    },
+    {
+      "id": "dm.fwd.notB",
+      "tex": "x \\in B \\Rightarrow x \\in A \\lor x \\in B \\Rightarrow \\bot"
+    },
+    {
+      "id": "dm.bwd",
+      "tex": "x \\notin A \\land x \\notin B \\Rightarrow \\lnot (x \\in A \\lor x \\in B)"
+    },
+    {
+      "id": "dm.cases",
+      "tex": "x \\in A \\lor x \\in B"
+    },
+    {
+      "id": "dm.bwd.inl",
+      "tex": "x \\in A,\\; x \\notin A \\Rightarrow \\bot"
+    },
+    {
+      "id": "dm.bwd.inr",
+      "tex": "x \\in B,\\; x \\notin B \\Rightarrow \\bot"
+    },
+    {
+      "id": "dual.stmt",
+      "tex": "(A \\cap B)^c = A^c \\cup B^c"
+    },
+    {
+      "id": "dual.ext",
+      "tex": "\\forall x,\\; x \\in (A \\cap B)^c \\iff x \\in A^c \\cup B^c"
+    },
+    {
+      "id": "dual.logic",
+      "tex": "\\lnot (x \\in A \\land x \\in B) \\iff x \\notin A \\lor x \\notin B"
+    },
+    {
+      "id": "dual.em",
+      "tex": "x \\in A \\lor x \\notin A \\quad(\\text{law of excluded middle})"
+    },
+    {
+      "id": "dual.inA",
+      "tex": "x \\in A,\\; x \\in B \\Rightarrow x \\in A \\land x \\in B \\Rightarrow \\bot"
+    },
+    {
+      "id": "dual.bwd",
+      "tex": "x \\notin A \\lor x \\notin B \\Rightarrow \\lnot (x \\in A \\land x \\in B)"
+    }
+  ],
+  "diagram": {
+    "kind": "venn",
+    "sets": [
+      "A",
+      "B"
+    ],
+    "universe": "U",
+    "note": "The figure is an example to build intuition; it is not itself a proof."
+  },
+  "steps": [
+    {
+      "stepId": "dm.ext",
+      "title": "Compare membership in both sides at an arbitrary point x",
+      "text": "To prove an equality of sets, it suffices to show, for an arbitrary $x$, that $x \\in (A\\cup B)^c \\iff x \\in A^c \\cap B^c$.",
+      "texIds": [
+        "dm.stmt",
+        "dm.ext"
+      ],
+      "diagramRegions": [
+        "outside"
+      ],
+      "point": "outside",
+      "changed": "The goal changed from an equation of sets to \"x ∈ left side ↔ x ∈ right side\", and a point x was added to the context.",
+      "why": "A set is determined by its elements (extensionality). If every x belongs to both sides at the same time, the two sets are equal.",
+      "syntax": "ext x means \"use extensionality of sets, and name the chosen point x\". The = in the goal becomes x ∈ … ↔ x ∈ ….",
+      "hints": [
+        "Two sets S and T are equal when, for every element, \"belongs to S ⟺ belongs to T\".",
+        "What we prove next is an ↔, so it should split into the two directions → and ←."
+      ]
+    },
+    {
+      "stepId": "dm.unfold",
+      "title": "Rewrite membership as a logical statement",
+      "text": "Read $x\\in S^c$ as $x\\notin S$, $x\\in A\\cup B$ as $x\\in A\\lor x\\in B$, and $x\\in A\\cap B$ as $x\\in A\\land x\\in B$.",
+      "texIds": [
+        "dm.logic"
+      ],
+      "diagramRegions": [
+        "outside"
+      ],
+      "point": "outside",
+      "changed": "The ∈ and the set operations (ᶜ ∪ ∩) disappeared from the goal, leaving a statement built only from ¬ ∨ ∧: ¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B (Lean displays x ∉ A as ¬x ∈ A).",
+      "why": "These are just the definitions of complement, union and intersection (mem_compl_iff, mem_union, mem_inter_iff). Nothing was proved; the goal was only restated.",
+      "syntax": "simp only [lemma, …] rewrites using only the lemmas you list. Unlike a bare simp, you can see which rewrites were used. This step does not close the theorem.",
+      "hints": [
+        "Read the left side, \"does not belong to (A ∪ B)\", as \"it is not the case that x belongs to A or to B\".",
+        "The relation between the negation of \"or\" and \"and\" is the heart of what follows."
+      ]
+    },
+    {
+      "stepId": "dm.split",
+      "title": "Split ↔ into two directions",
+      "text": "To prove an equivalence, we prove $\\Rightarrow$ and $\\Leftarrow$ separately.",
+      "texIds": [
+        "dm.logic"
+      ],
+      "diagramRegions": [],
+      "changed": "There are now two goals. mp is the → direction and mpr is the ← direction.",
+      "why": "P ↔ Q is the pair \"P → Q and Q → P\", so it suffices to prove both.",
+      "syntax": "constructor splits the goal along the components of what we want to build (here, an ↔). The · that follows marks that we work on the resulting goals one at a time.",
+      "hints": [
+        "Of the two goals, check which one corresponds to \"left side ⊆ right side\"."
+      ]
+    },
+    {
+      "stepId": "dm.fwd.intro",
+      "title": "(→) Assume x ∈ (A ∪ B)ᶜ",
+      "text": "First assume $\\lnot(x\\in A\\lor x\\in B)$ (call it $h$), and prove $x\\notin A \\land x\\notin B$.",
+      "texIds": [
+        "dm.fwd"
+      ],
+      "diagramRegions": [
+        "outside"
+      ],
+      "point": "outside",
+      "changed": "The hypothesis h : ¬(x ∈ A ∨ x ∈ B) was added, and the goal became x ∉ A ∧ x ∉ B.",
+      "why": "To prove \"if P then Q\", assume P and prove Q.",
+      "syntax": "intro h takes the left side of the → as a hypothesis and names it h.",
+      "hints": [
+        "h says \"x belongs to neither A nor B\". Consider the two sides of the \"and\" in the goal one at a time."
+      ]
+    },
+    {
+      "stepId": "dm.fwd.and",
+      "title": "Split the \"and\" into two goals",
+      "text": "Prove $x\\notin A$ and $x\\notin B$ separately.",
+      "texIds": [
+        "dm.fwd.and"
+      ],
+      "diagramRegions": [
+        "outside"
+      ],
+      "point": "outside",
+      "changed": "The goal became two goals: x ∉ A (left) and x ∉ B (right).",
+      "why": "To prove P ∧ Q, prove both P and Q.",
+      "syntax": "This constructor splits ∧ into left and right (a moment ago it split ↔; the same tactic acts according to what is being built).",
+      "hints": [
+        "x ∉ A means \"assuming x ∈ A leads to a contradiction\"."
+      ]
+    },
+    {
+      "stepId": "dm.fwd.notA",
+      "title": "x ∉ A: if x ∈ A, this contradicts h",
+      "text": "If we assume $x\\in A$, then $x\\in A\\lor x\\in B$ holds, which contradicts $h$.",
+      "texIds": [
+        "dm.fwd.notA"
+      ],
+      "diagramRegions": [
+        "a",
+        "ab"
+      ],
+      "changed": "We received hA : x ∈ A, and the goal became False. exact closed that goal, so this branch is finished.",
+      "why": "¬P means \"P → contradiction\". From x ∈ A the left side of the \"or\" holds, which contradicts h, the negation of the \"or\".",
+      "syntax": "x ∉ A means x ∈ A → False, so intro hA lets us assume x ∈ A. Or.inl hA builds the left side of the \"or\" from hA. h (Or.inl hA) applies h to it to get False. exact closes the goal with that.",
+      "hints": [
+        "To build x ∈ A ∨ x ∈ B, it is enough to establish either the left or the right side."
+      ]
+    },
+    {
+      "stepId": "dm.fwd.notB",
+      "title": "x ∉ B: the same shape, using the right side",
+      "text": "If we assume $x\\in B$, then $x\\in A\\lor x\\in B$ holds, which contradicts $h$.",
+      "texIds": [
+        "dm.fwd.notB"
+      ],
+      "diagramRegions": [
+        "b",
+        "ab"
+      ],
+      "changed": "We received hB : x ∈ B and closed the False goal. The → direction is now finished.",
+      "why": "Same as the left case; this time we build the right side of the \"or\".",
+      "syntax": "Or.inr hB builds the right side of the \"or\" from hB (inl = left, inr = right).",
+      "hints": [
+        "Compare with the previous step and look for what differs."
+      ]
+    },
+    {
+      "stepId": "dm.bwd.intro",
+      "title": "(←) Assume x ∉ A and x ∉ B, and also x ∈ A ∨ x ∈ B",
+      "text": "Assume $x\\notin A\\land x\\notin B$, and additionally assume $x\\in A\\lor x\\in B$, then derive a contradiction.",
+      "texIds": [
+        "dm.bwd"
+      ],
+      "diagramRegions": [
+        "outside"
+      ],
+      "point": "outside",
+      "changed": "The hypotheses h : x ∉ A ∧ x ∉ B and hAB : x ∈ A ∨ x ∈ B were added, and the goal became False.",
+      "why": "The goal ¬(…) means \"assuming (…) leads to a contradiction\", so we may also take (…) as a hypothesis.",
+      "syntax": "intro h hAB takes both at once. Since ¬P is P → False, the P part can be introduced too.",
+      "hints": [
+        "hAB is an \"or\". To use it, we need a case split."
+      ]
+    },
+    {
+      "stepId": "dm.bwd.cases",
+      "title": "Case split on the \"or\"",
+      "text": "Split into the case $x\\in A$ and the case $x\\in B$.",
+      "texIds": [
+        "dm.cases"
+      ],
+      "diagramRegions": [
+        "a",
+        "b",
+        "ab"
+      ],
+      "changed": "There are now two goals (inl: the case with hA : x ∈ A, and inr: the case with hB : x ∈ B).",
+      "why": "To draw a conclusion from \"P or Q\", prove it in the case of P and in the case of Q.",
+      "syntax": "rcases hAB with hA | hB splits an ∨ hypothesis into two cases and names the hypothesis in each case. The | is the dividing line of the \"or\".",
+      "hints": [
+        "In each case, think about which side of h it contradicts."
+      ]
+    },
+    {
+      "stepId": "dm.bwd.inl",
+      "title": "Case x ∈ A: contradicts the left side of h",
+      "text": "$x\\in A$ and $x\\notin A$ cannot both hold.",
+      "texIds": [
+        "dm.bwd.inl"
+      ],
+      "diagramRegions": [
+        "a",
+        "ab"
+      ],
+      "changed": "The False goal was closed.",
+      "why": "The left side of h, x ∉ A, means \"if x ∈ A then a contradiction\". Feeding it hA : x ∈ A produces the contradiction.",
+      "syntax": "h.1 is the left side of the \"and\" (x ∉ A). h.1 hA applies it to hA to get False.",
+      "hints": [
+        "Check which of h.1 and h.2 is x ∉ A."
+      ]
+    },
+    {
+      "stepId": "dm.bwd.inr",
+      "title": "Case x ∈ B: contradicts the right side of h",
+      "text": "$x\\in B$ and $x\\notin B$ cannot both hold. Both directions are now in place, and the equation is proved.",
+      "texIds": [
+        "dm.bwd.inr"
+      ],
+      "diagramRegions": [
+        "b",
+        "ab"
+      ],
+      "changed": "The last goal was closed. No goals remain.",
+      "why": "Same shape as the previous step, using the right side of h.",
+      "syntax": "h.2 is the right side of the \"and\" (x ∉ B).",
+      "hints": [
+        "Looking at the whole proof, try to say in your own words where the \"or\" turned into an \"and\"."
+      ]
+    },
+    {
+      "stepId": "dual.ext",
+      "title": "(Dual law) Compare at an arbitrary point x",
+      "text": "Likewise, for an arbitrary $x$ we prove $x\\in (A\\cap B)^c \\iff x\\in A^c\\cup B^c$.",
+      "texIds": [
+        "dual.stmt",
+        "dual.ext"
+      ],
+      "diagramRegions": [
+        "outside",
+        "a",
+        "b"
+      ],
+      "changed": "The goal became \"x ∈ (A ∩ B)ᶜ ↔ x ∈ Aᶜ ∪ Bᶜ\".",
+      "why": "Extensionality of sets.",
+      "syntax": "ext x (same as in the previous theorem).",
+      "hints": [
+        "This time it is (A ∩ B)ᶜ. Try predicting first which regions of the diagram light up."
+      ]
+    },
+    {
+      "stepId": "dual.unfold",
+      "title": "Rewrite membership as a logical statement",
+      "text": "It suffices to prove $\\lnot(x\\in A\\land x\\in B) \\iff x\\notin A\\lor x\\notin B$.",
+      "texIds": [
+        "dual.logic"
+      ],
+      "diagramRegions": [
+        "outside",
+        "a",
+        "b"
+      ],
+      "changed": "The goal became ¬(x ∈ A ∧ x ∈ B) ↔ x ∉ A ∨ x ∉ B.",
+      "why": "Rewriting by definitions (the same lemmas as in the previous theorem).",
+      "syntax": "simp only [mem_compl_iff, mem_union, mem_inter_iff].",
+      "hints": [
+        "This time there is a direction that builds an \"or\" from the negation of an \"and\". How can we tell which side to choose?"
+      ]
+    },
+    {
+      "stepId": "dual.split",
+      "title": "Split ↔ into two directions",
+      "text": "Prove $\\Rightarrow$ and $\\Leftarrow$ separately.",
+      "texIds": [
+        "dual.logic"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal became two goals, mp and mpr.",
+      "why": "An equivalence is a pair of implications in both directions.",
+      "syntax": "constructor.",
+      "hints": [
+        "The → direction is the harder one."
+      ]
+    },
+    {
+      "stepId": "dual.fwd.intro",
+      "title": "(→) Assume ¬(x ∈ A ∧ x ∈ B)",
+      "text": "Assume $\\lnot(x\\in A\\land x\\in B)$, and prove $x\\notin A\\lor x\\notin B$.",
+      "texIds": [
+        "dual.logic"
+      ],
+      "diagramRegions": [
+        "outside",
+        "a",
+        "b"
+      ],
+      "changed": "The hypothesis h was added, and the goal became x ∉ A ∨ x ∉ B.",
+      "why": "To prove →, assume the left side.",
+      "syntax": "intro h.",
+      "hints": [
+        "To prove an \"or\", we must choose the left or the right side. But h alone does not tell us which to choose."
+      ]
+    },
+    {
+      "stepId": "dual.fwd.em",
+      "title": "Excluded middle: split on x ∈ A or x ∉ A (classical logic)",
+      "text": "Either $x\\in A$ or $x\\notin A$ holds (law of excluded middle). Consider each case.",
+      "texIds": [
+        "dual.em"
+      ],
+      "diagramRegions": [
+        "a",
+        "ab"
+      ],
+      "changed": "There are now two goals (pos: the case hA : x ∈ A, and neg: the case hA : x ∉ A).",
+      "why": "A case split by the law of excluded middle. This is the only place that uses classical logic, and it is why Classical.choice appears in the axiom check.",
+      "syntax": "by_cases hA : x ∈ A splits the goal into \"the case x ∈ A\" and \"the case where it does not hold\", naming the hypothesis hA in both.",
+      "hints": [
+        "Now we can decide which side of the \"or\" to choose, case by case."
+      ]
+    },
+    {
+      "stepId": "dual.fwd.inA",
+      "title": "Case x ∈ A: choose the right side x ∉ B",
+      "text": "When $x\\in A$, if $x\\in B$ held we would have $x\\in A\\land x\\in B$, contradicting $h$. Hence $x\\notin B$.",
+      "texIds": [
+        "dual.inA"
+      ],
+      "diagramRegions": [
+        "b",
+        "ab"
+      ],
+      "changed": "We chose the right side x ∉ B of the \"or\", derived False from hB : x ∈ B, and closed the goal.",
+      "why": "Once x ∈ A and x ∈ B are both available, the \"and\" holds, which contradicts h, the negation of that \"and\".",
+      "syntax": "right decides to prove the right side of the \"or\". ⟨hA, hB⟩ builds an \"and\" from two pieces of evidence (anonymous constructor).",
+      "hints": [
+        "What is ⟨hA, hB⟩ evidence for?"
+      ]
+    },
+    {
+      "stepId": "dual.fwd.notA",
+      "title": "Case x ∉ A: choose the left side as it is",
+      "text": "If $x\\notin A$, that is itself the left side of $x\\notin A\\lor x\\notin B$.",
+      "texIds": [
+        "dual.em"
+      ],
+      "diagramRegions": [
+        "outside",
+        "b"
+      ],
+      "changed": "We chose the left side of the \"or\" and closed the goal with hA.",
+      "why": "An \"or\" needs only one side to hold.",
+      "syntax": "left decides to prove the left side of the \"or\". exact hA closes that goal.",
+      "hints": [
+        "In this case we did not use h."
+      ]
+    },
+    {
+      "stepId": "dual.bwd",
+      "title": "(←) Both cases lead to a contradiction (no excluded middle needed)",
+      "text": "When $x\\notin A$ or $x\\notin B$, assuming $x\\in A\\land x\\in B$ gives a contradiction in either case.",
+      "texIds": [
+        "dual.bwd"
+      ],
+      "diagramRegions": [
+        "outside",
+        "a",
+        "b"
+      ],
+      "changed": "The case split and the extraction of the hypotheses were done at once, and the goals of both cases were closed. No goals remain.",
+      "why": "Either x ∉ A clashes with x ∈ A, or x ∉ B clashes with x ∈ B. This direction does not use excluded middle.",
+      "syntax": "rintro (hA | hB) ⟨hA', hB'⟩ splits the ∨ hypothesis into cases and the ∧ hypothesis into its left and right parts, taking them all at once. It is intro and rcases combined.",
+      "hints": [
+        "Compare with the sequence of steps in dm.bwd (intro → rcases → exact)."
+      ]
+    }
+  ]
+}

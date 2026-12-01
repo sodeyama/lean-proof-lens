@@ -1,0 +1,102 @@
+{
+  "id": "image-mono",
+  "title": "Maps: images preserve inclusion",
+  "order": 430,
+  "leanFile": "LeanProofLens/Lessons/ImageMono.lean",
+  "intro": "If A ⊆ B then f(A) ⊆ f(B). An element of an image has the form \"f(x) for some x\", which is an ∃. We open the ∃ to extract x and reuse the same x.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Read an element y of the image f(A) as \"f(x) = y for some x ∈ A\"",
+    "Open an ∃ with obtain, and replace y by f(x) with rfl",
+    "With refine ⟨x, ?_, rfl⟩, supply the witness for an ∃ and leave the rest as goals"
+  ],
+  "prerequisites": [
+    "subset-trans",
+    "quantifiers"
+  ],
+  "minutes": 12,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.ImageMono.image_mono'",
+      "title": "Monotonicity of the image",
+      "statement": {
+        "ja": "If A ⊆ B then f(A) ⊆ f(B).",
+        "tex": "A \\subseteq B \\;\\Rightarrow\\; f(A) \\subseteq f(B)"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "img.def",
+      "tex": "y \\in f(A) \\iff \\exists x,\\ x \\in A \\land f(x) = y"
+    },
+    {
+      "id": "img.goal",
+      "tex": "f(x) \\in f(B) \\Leftarrow x \\in B"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "img.intro",
+      "title": "Take an arbitrary y ∈ f(A)",
+      "text": "We must show $f(A) \\subseteq f(B)$. So we take an arbitrary element $y$ of $f(A)$, assume $y \\in f(A)$, and show $y \\in f(B)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The element y and the hypothesis hy : y ∈ f '' A are added, and the goal becomes y ∈ f '' B.",
+      "why": "⊆ means \"every element\", so we take one element.",
+      "syntax": "intro y hy. In Lean, the image f(A) is written f '' A.",
+      "hints": [
+        "How do you write f(A) ⊆ f(B) using ∀ and →?"
+      ]
+    },
+    {
+      "stepId": "img.obtain",
+      "title": "Extract x ∈ A with y = f(x)",
+      "text": "$y \\in f(A)$ means that there is some $x$ with $x \\in A$ and $f(x) = y$. We take one such $x$. Since $y$ equals $f(x)$, from now on we rewrite $y$ as $f(x)$. What we must show becomes $f(x) \\in f(B)$.",
+      "texIds": [
+        "img.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypotheses are now x and hxA : x ∈ A, and y has been replaced by f x. The goal is f x ∈ f '' B.",
+      "why": "To use an ∃ hypothesis, we extract its witness (x). The equation f(x) = y can be used to eliminate y.",
+      "syntax": "obtain ⟨x, hxA, rfl⟩ := hy. The rfl pattern uses the equation f x = y to replace y by f x (y disappears).",
+      "hints": [
+        "How do you write y ∈ f '' A using ∃?"
+      ]
+    },
+    {
+      "stepId": "img.refine",
+      "title": "Give the same x as the witness for ∃",
+      "text": "To show $f(x) \\in f(B)$, it suffices to show \"there is some $x'$ with $x' \\in B$ and $f(x') = f(x)$\". We choose the same $x$ as $x'$. Then $f(x) = f(x)$ is trivial, so all that remains is $x \\in B$.",
+      "texIds": [
+        "img.def",
+        "img.goal"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal is now only x ∈ B.",
+      "why": "To prove an ∃, it suffices to give one concrete witness. f(x) = f(x) is the reflexivity of equality.",
+      "syntax": "refine ⟨x, ?_, rfl⟩. Of the triple ⟨witness, proof of x ∈ B, proof of f x = f x⟩, only the ?_ part is left as a new goal.",
+      "hints": [
+        "What should we choose as the x' that puts f(x) into f(B)?"
+      ]
+    },
+    {
+      "stepId": "img.exact",
+      "title": "From A ⊆ B to x ∈ B",
+      "text": "Since $x \\in A$ and $A \\subseteq B$, we get $x \\in B$. This shows $f(x) \\in f(B)$, that is, $y \\in f(B)$. Since $y$ was an arbitrary element of $f(A)$, we conclude $f(A) \\subseteq f(B)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "We applied the inclusion hypothesis to the extracted x.",
+      "syntax": "exact h hxA. Applying h : A ⊆ B to evidence for x ∈ A gives evidence for x ∈ B.",
+      "hints": [
+        "Which hypothesis can produce x ∈ B?"
+      ]
+    }
+  ]
+}

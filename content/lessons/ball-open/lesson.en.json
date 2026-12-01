@@ -1,0 +1,172 @@
+{
+  "id": "ball-open",
+  "title": "Metric spaces: an open ball is an open set",
+  "order": 470,
+  "leanFile": "LeanProofLens/Lessons/BallOpen.lean",
+  "intro": "Around every point y of the open ball B(x, r) there is a small ball that fits entirely inside it. Take the radius ε = r − d(y, x) and check this with the triangle inequality.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Unfold the definition of an open set in a metric space (a ball fits around each point) with Metric.isOpen_iff",
+    "To prove ∃ ε > 0, give a concrete ε (refine)",
+    "Chain the triangle inequality together with calc"
+  ],
+  "prerequisites": [
+    "subset-trans",
+    "open-union"
+  ],
+  "minutes": 20,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.BallOpen.ball_isOpen'",
+      "title": "An open ball is open",
+      "statement": {
+        "ja": "In a metric space, the open ball B(x, r) is an open set.",
+        "tex": "B(x, r) = \\{ z \\mid d(z, x) < r \\} \\text{ is an open set}"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "bo.def",
+      "tex": "S \\text{ is open} \\iff \\forall y \\in S,\\ \\exists \\varepsilon > 0,\\ B(y, \\varepsilon) \\subseteq S"
+    },
+    {
+      "id": "bo.eps",
+      "tex": "\\varepsilon = r - d(y, x)"
+    },
+    {
+      "id": "bo.tri",
+      "tex": "d(z, x) \\le d(z, y) + d(y, x) < (r - d(y, x)) + d(y, x) = r"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "bo.def",
+      "title": "Unfold the definition of an open set",
+      "text": "In a metric space, a set $S$ is open if for every point $y$ of $S$ there is some $\\varepsilon > 0$ such that the open ball $B(y, \\varepsilon)$ of radius $\\varepsilon$ centered at $y$ is entirely contained in $S$. We prove this for $S = B(x, r)$.",
+      "texIds": [
+        "bo.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal changed from IsOpen (ball x r) to ∀ y ∈ ball x r, ∃ ε > 0, ball y ε ⊆ ball x r.",
+      "why": "This is the definition of an open set in a metric space (the topology determined by the distance).",
+      "syntax": "rw [Metric.isOpen_iff]. Metric.ball x r is the open ball B(x, r).",
+      "hints": [
+        "What is the definition of an open set in a metric space?"
+      ]
+    },
+    {
+      "stepId": "bo.intro",
+      "title": "Take a point y in the ball",
+      "text": "Take an arbitrary point $y$ of $B(x, r)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "y and the hypothesis hy : y ∈ ball x r were added, and the goal became ∃ ε > 0, ball y ε ⊆ ball x r.",
+      "why": "We unfolded ∀ y ∈ S.",
+      "syntax": "intro y hy.",
+      "hints": [
+        "What should we take?"
+      ]
+    },
+    {
+      "stepId": "bo.hy",
+      "title": "y ∈ B(x, r) means d(y, x) < r",
+      "text": "By the definition of the open ball, $y \\in B(x, r)$ means $d(y, x) < r$. We will use this inequality later.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis hyx : dist y x < r was added.",
+      "why": "We only unfolded the definition of the open ball.",
+      "syntax": "have hyx : dist y x < r := hy. By definition y ∈ ball x r means dist y x < r, so hy can be passed as is.",
+      "hints": [
+        "How do we say y ∈ B(x, r) in terms of distance?"
+      ]
+    },
+    {
+      "stepId": "bo.eps",
+      "title": "Choose ε = r − d(y, x)",
+      "text": "Choose as the radius the \"remaining distance\" from $y$ to the edge of the ball, $\\varepsilon = r - d(y, x)$. We must show two things: (1) $\\varepsilon > 0$, and (2) $B(y, \\varepsilon) \\subseteq B(x, r)$.",
+      "texIds": [
+        "bo.eps"
+      ],
+      "diagramRegions": [],
+      "changed": "There are now two goals: r − dist y x > 0 and ball y (r − dist y x) ⊆ ball x r.",
+      "why": "To prove an ∃ it suffices to give a concrete ε. If we take the distance remaining to the edge, a ball of that radius should not stick out (we expect).",
+      "syntax": "refine ⟨r - dist y x, ?_, ?_⟩. Since ∃ ε > 0, P is ∃ ε, ε > 0 ∧ P, the two ?_ in ⟨ε, proof of ε > 0, proof of P⟩ become the goals.",
+      "hints": [
+        "What kind of ε keeps the ball from sticking out?"
+      ]
+    },
+    {
+      "stepId": "bo.pos",
+      "title": "(1) ε > 0",
+      "text": "Since $d(y, x) < r$, we have $r - d(y, x) > 0$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The first goal was closed.",
+      "why": "Moving a term across an inequality.",
+      "syntax": "linarith. From the linear inequalities among the hypotheses (hyx), it derives a goal that is a linear inequality automatically.",
+      "hints": [
+        "Can we conclude r − d(y, x) > 0 from hyx?"
+      ]
+    },
+    {
+      "stepId": "bo.sub",
+      "title": "(2) Take a point z in the small ball",
+      "text": "To prove $B(y, \\varepsilon) \\subseteq B(x, r)$, take an arbitrary point $z$ of $B(y, \\varepsilon)$ and show $z \\in B(x, r)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "z and the hypothesis hz : z ∈ ball y (r − dist y x) were added, and the goal became z ∈ ball x r.",
+      "why": "⊆ means \"every element\".",
+      "syntax": "intro z hz.",
+      "hints": [
+        "How do we prove ⊆?"
+      ]
+    },
+    {
+      "stepId": "bo.hz",
+      "title": "z ∈ B(y, ε) means d(z, y) < ε",
+      "text": "$z \\in B(y, \\varepsilon)$ means $d(z, y) < \\varepsilon = r - d(y, x)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis hzy : dist z y < r − dist y x was added.",
+      "why": "We unfolded the definition of the open ball.",
+      "syntax": "have hzy : dist z y < r - dist y x := hz.",
+      "hints": [
+        "How do we say z ∈ B(y, ε) in terms of distance?"
+      ]
+    },
+    {
+      "stepId": "bo.show",
+      "title": "Restate the goal as d(z, x) < r",
+      "text": "$z \\in B(x, r)$ means $d(z, x) < r$. We prove it in this form.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal now reads dist z x < r.",
+      "why": "We only unfolded the definition of the open ball.",
+      "syntax": "show dist z x < r.",
+      "hints": [
+        "How do we say z ∈ B(x, r) in terms of distance?"
+      ]
+    },
+    {
+      "stepId": "bo.tri",
+      "title": "Chain with the triangle inequality",
+      "text": "By the triangle inequality, $d(z, x) \\le d(z, y) + d(y, x)$. Moreover, since $d(z, y) < r - d(y, x)$, we get $d(z, y) + d(y, x) < (r - d(y, x)) + d(y, x)$. The right-hand side simplifies to $r$. Altogether $d(z, x) < r$, that is, $z \\in B(x, r)$. Since $z$ was arbitrary, $B(y, \\varepsilon) \\subseteq B(x, r)$, and since $y$ was arbitrary, $B(x, r)$ is an open set.",
+      "texIds": [
+        "bo.tri"
+      ],
+      "diagramRegions": [],
+      "changed": "All goals were closed.",
+      "why": "The triangle inequality d(z, x) ≤ d(z, y) + d(y, x), together with hzy and a rearrangement.",
+      "syntax": "Chain ≤, < and = with calc. The right side of := on each line is the proof of that step (dist_triangle, linarith, ring). When ≤ and < are chained, the whole is <.",
+      "hints": [
+        "How can we bound d(z, x) from above by going through y?"
+      ]
+    }
+  ]
+}

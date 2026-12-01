@@ -1,0 +1,93 @@
+{
+  "id": "subset-trans",
+  "title": "Sets: transitivity of inclusion",
+  "order": 400,
+  "leanFile": "LeanProofLens/Lessons/SubsetTrans.lean",
+  "intro": "From A ⊆ B and B ⊆ C we get A ⊆ C. We read \"⊆\" as \"every element ...\", take one element, and carry it along. This is the most basic shape of a proof about sets.",
+  "course": "4. Introduction to sets and topology",
+  "learn": [
+    "Read A ⊆ B as \"if x ∈ A then x ∈ B\" (a ∀ and a →)",
+    "Take one element with intro",
+    "Apply a hypothesis to an element like a function (hAB hx)"
+  ],
+  "prerequisites": [
+    "intro-inter-subset"
+  ],
+  "minutes": 8,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.SubsetTrans.subset_trans'",
+      "title": "Transitivity of inclusion",
+      "statement": {
+        "ja": "If A ⊆ B and B ⊆ C, then A ⊆ C.",
+        "tex": "A \\subseteq B,\\ B \\subseteq C \\;\\Rightarrow\\; A \\subseteq C"
+      },
+      "notes": []
+    }
+  ],
+  "tex": [
+    {
+      "id": "sub.def",
+      "tex": "A \\subseteq C \\iff \\forall x,\\ x \\in A \\to x \\in C"
+    },
+    {
+      "id": "sub.b",
+      "tex": "x \\in A \\;\\Rightarrow\\; x \\in B \\quad (A \\subseteq B)"
+    },
+    {
+      "id": "sub.c",
+      "tex": "x \\in B \\;\\Rightarrow\\; x \\in C \\quad (B \\subseteq C)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "sub.intro",
+      "title": "Take an arbitrary x ∈ A",
+      "text": "We must show $A \\subseteq C$, that is, \"every element of $A$ is an element of $C$\". So we take one element $x$ of $A$ without imposing any condition on it, and assume $x \\in A$. If we can show $x \\in C$ for this $x$, then since $x$ was arbitrary, $A \\subseteq C$ is proved.",
+      "texIds": [
+        "sub.def"
+      ],
+      "diagramRegions": [],
+      "changed": "The element x and the hypothesis hx : x ∈ A are added, and what we must show changes from A ⊆ C to x ∈ C.",
+      "why": "The definition of ⊆ is \"∀ x, x ∈ A → x ∈ C\", so unfolding the ∀ and the → means \"take x and assume x ∈ A\".",
+      "syntax": "intro x hx. Unfolding the definition, A ⊆ C is ∀ x, x ∈ A → x ∈ C, so intro can take x and hx at once.",
+      "hints": [
+        "How do you write A ⊆ C using ∀ and →?"
+      ]
+    },
+    {
+      "stepId": "sub.ab",
+      "title": "Apply A ⊆ B to x to get x ∈ B",
+      "text": "The hypothesis $A \\subseteq B$ says \"every element of $A$ is an element of $B$\". Since $x \\in A$, applying it to $x$ gives $x \\in B$.",
+      "texIds": [
+        "sub.b"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis hxB : x ∈ B is added. What we must show (x ∈ C) does not change.",
+      "why": "A ⊆ B has the form x ∈ A → x ∈ B, so giving it the evidence hx for x ∈ A returns evidence for x ∈ B.",
+      "syntax": "have hxB : x ∈ B := hAB hx. hAB can be used as \"a function that takes evidence for x ∈ A and returns evidence for x ∈ B\" (Lean fills in x).",
+      "hints": [
+        "What can you conclude by combining hAB and hx?"
+      ]
+    },
+    {
+      "stepId": "sub.bc",
+      "title": "Apply B ⊆ C to get x ∈ C",
+      "text": "In the same way, applying the hypothesis $B \\subseteq C$ to the $x \\in B$ we have just obtained gives $x \\in C$. This is exactly what we wanted, so the proof is complete. Since $x$ was an arbitrary element of $A$, we have $A \\subseteq C$.",
+      "texIds": [
+        "sub.c"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal is closed.",
+      "why": "We used B ⊆ C on x ∈ B. Chaining the two inclusions carries the element along A → B → C.",
+      "syntax": "exact hBC hxB. The type of hBC hxB is exactly x ∈ C, so exact closes the goal.",
+      "hints": [
+        "Which hypothesis has x ∈ C as its conclusion?"
+      ]
+    }
+  ]
+}
