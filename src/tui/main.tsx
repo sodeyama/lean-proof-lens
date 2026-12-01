@@ -12,6 +12,7 @@
  *   LPL_TTS            say にすると Gemini があっても macOS の say で読む
  *   LPL_LEAN_SERVER    0 で常駐の Lean を起動しない（自分で書く練習の検査が使えなくなる）
  *   LPL_MATH_IMAGES    1 で数式を必ず tmath の画像に、0 で文字に（既定：対応端末なら画像）
+ *   LPL_LANG           en で英語版の教材（lesson.en.json）を読む。--lang en でも同じ
  */
 import { render } from "ink";
 import { collectLessonMath } from "../core/mathImage.ts";
@@ -32,6 +33,10 @@ import { getSecret, loadOpRefs, takeFromEnv } from "../node/secrets.ts";
 import { detectVoice, ensureListenBinary, LiveListener, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
 import { App } from "./App.tsx";
 import { setMathImager } from "./math.ts";
+
+// --lang en は LPL_LANG=en と同じ（教材を読む前に決める）
+const langArg = process.argv.indexOf("--lang");
+if (langArg >= 0 && process.argv[langArg + 1]) process.env.LPL_LANG = process.argv[langArg + 1];
 
 const loaded = loadLessons();
 const saved = loadGeneratedLessons();
@@ -91,7 +96,7 @@ void leanServer?.start();
 const ptt = new PushToTalk();
 const live = new LiveListener();
 
-const arg = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--secrets");
+const arg = process.argv.slice(2).find((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--secrets" && all[i - 1] !== "--lang");
 const byNumber = Number(arg);
 const initialLesson = arg
   ? Number.isInteger(byNumber) && byNumber >= 1 && byNumber <= lessons.length

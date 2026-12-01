@@ -107,7 +107,7 @@ export const REPLY_SCHEMA = {
   additionalProperties: false,
   required: ["answer", "reading", "reason", "hint", "refs", "tex", "lean", "suggest", "tour", "check"],
   properties: {
-    answer: { type: "string", description: "学習者への短い返答（日本語、1〜3 文。詳しい説明は tour の段に分ける）" },
+    answer: { type: "string", description: "学習者への短い返答（学習者の言語で、1〜3 文。詳しい説明は tour の段に分ける）" },
     tour: TOUR_SCHEMA,
     check: { type: ["string", "null"], description: "最後に学習者へ返す確認の質問を 1 つ（自分の言葉で説明させる問い。答えを含めない）。mode が check のときは null" },
     reading: { type: ["string", "null"], description: "Lean の文法としての読み方。不要なら null" },
@@ -206,7 +206,7 @@ export const TUTOR_SYSTEM_PROMPT = `あなたは、紙の数学は読めるが L
 目標は、学習者が「この Lean の一手は、紙の証明で何をしているか」を自分の言葉で説明できるようになることです。
 
 守ること:
-- 日本語で、短く答える。Lean のコードと数式の原表記は変えない。
+- 学習者が使う言語（日本語か英語。教材が英語版なら英語）で、短く答える。Lean のコードと数式の原表記は変えない。
 - 与えられた「Lean が出した前後の状態」を事実として扱い、それと自分の説明を区別する。状態を作り変えない。
 - 最初から答えを全部言わない。mode が hint なら、答えや完成したコードを出さずにヒントだけを出す。
 - 選択中の一手（stepId）について答える。他の一手に触れるときは refs にその stepId を入れる。

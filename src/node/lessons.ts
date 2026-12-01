@@ -1,6 +1,8 @@
 /**
  * 教材の読み込み（Node 専用）。content/lessons/<id>/lesson.json と content/generated/<id>.proof.json を結合する。
  * content/private/（.gitignore 済み）にある教材も、同じ形（private/lessons・private/generated）で読む。
+ * 言語：LPL_LANG=en（plens --lang en）なら、lesson.en.json があればそちらを読む（無ければ日本語の lesson.json）。
+ * 英語版は日本語版と同じ id・stepId・TeX 断片 ID・Lean の宣言を持つ（test/lessonLang.test.ts で検査）。
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,11 +12,22 @@ import type { Lesson, LessonContent } from "../core/types.ts";
 import { sha256 } from "./lean.ts";
 import { GENERATED_DIR, LEAN_DIR, LESSONS_DIR, PRIVATE_GENERATED_DIR, PRIVATE_LESSONS_DIR } from "./paths.ts";
 
-export function readLessonContents(dir = LESSONS_DIR): LessonContent[] {
+export type LessonLang = "ja" | "en";
+
+/** 教材の言語（LPL_LANG。既定は日本語） */
+export function lessonLang(env: NodeJS.ProcessEnv = process.env): LessonLang {
+  return env.LPL_LANG === "en" ? "en" : "ja";
+}
+
+export function readLessonContents(dir = LESSONS_DIR, lang: LessonLang = lessonLang()): LessonContent[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((d) => existsSync(join(dir, d, "lesson.json")))
-    .map((d) => JSON.parse(readFileSync(join(dir, d, "lesson.json"), "utf8")) as LessonContent)
+    .map((d) => {
+      const en = join(dir, d, "lesson.en.json");
+      const file = lang === "en" && existsSync(en) ? en : join(dir, d, "lesson.json");
+      return JSON.parse(readFileSync(file, "utf8")) as LessonContent;
+    })
     .sort((a, b) => a.order - b.order);
 }
 

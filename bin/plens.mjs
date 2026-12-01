@@ -5,6 +5,7 @@
  *   plens <教材 ID|番号>   その教材の学習画面から
  *   plens --gemini        読み上げを Gemini TTS に（鍵はリポジトリ直下の .env.op の op:// 参照から op read で読む）
  *   plens --secrets <file> 鍵の参照ファイルを指定する
+ *   plens --lang en        英語版の教材を読む（英語版の無い教材は日本語）
  *   plens --help
  * TypeScript のまま tsx で読み込む（同じプロセスで動かすので、端末はそのまま TUI に渡る）。
  */
@@ -22,6 +23,7 @@ if (args.includes("--help") || args.includes("-h")) {
   plens <教材 ID|番号>    その教材の学習画面から（例: plens de-morgan）
   plens --gemini         読み上げを Gemini の声に（${join(root, ".env.op")} の op:// 参照を 1Password から読む）
   plens --secrets <file> 鍵の参照ファイルを指定する
+  plens --lang en        英語版の教材を読む（Read the English lessons. Lessons without one stay Japanese）
   plens --help           この案内
 
 起動後は ? で操作の一覧。環境変数（LPL_TUTOR など）は README を参照。
