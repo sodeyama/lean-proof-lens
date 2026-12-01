@@ -12,6 +12,13 @@ export interface Seg {
   strike?: boolean;
   /** 途中で折り返さない・切り詰めない（数式の画像のプレースホルダ） */
   atomic?: boolean;
+  /** クリックしたときの動作（例 "step:5"、"deep:2"、"lib:lesson:de-morgan"）。行の中の最初のものを使う */
+  action?: string;
+}
+
+/** 行に付いたクリックの動作 */
+export function lineAction(line: Line | undefined): string | undefined {
+  return line?.find((s) => s.action)?.action;
 }
 
 export type Line = Seg[];
