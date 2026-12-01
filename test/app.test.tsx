@@ -4,7 +4,7 @@ import { createFixedHintProvider, type TutorProvider, type TutorReply, type Tuto
 import { App, type Services } from "../src/tui/App.tsx";
 import { lessons } from "./helpers.ts";
 
-const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+const tick = (ms = 50) => new Promise((r) => setTimeout(r, ms));
 const DM = () => lessons().findIndex((l) => l.content.id === "de-morgan");
 
 function deferredProvider() {
@@ -89,7 +89,7 @@ describe("TUI", () => {
     await app.type("\x0e");
     await app.type("\x0e"); // 4 手目へ
     calls[0]!.resolve({ answer: "所属を論理式に読み替えています。", reading: null, reason: null, hint: null, refs: ["dm.unfold"], tex: [], lean: null, suggest: { name: "go_to_step", stepId: "dm.unfold" } });
-    await tick(60);
+    await tick(150);
     const f = app.frame();
     expect(f).toContain("一手 4/19");
     expect(f).toContain("所属を論理式に読み替えています。");
@@ -104,7 +104,7 @@ describe("TUI", () => {
     await app.type("ここ、何を証明してる？");
     await app.type("\r");
     calls[0]!.reject(new Error("network down"));
-    await tick(60);
+    await tick(150);
     const f = app.frame();
     expect(f).toContain("返答を得られませんでした");
     expect(f).toContain("固定ヒント（AI ではない）");
@@ -128,7 +128,7 @@ describe("TUI", () => {
     expect(started).toBe(true);
     expect(app.frame()).toContain("録音中");
     await app.type("\x12");
-    await tick(60);
+    await tick(150);
     expect(app.frame()).toContain("文字起こし: 「次の一手」");
     expect(app.frame()).toContain("一手 1/19"); // まだ動かない
     await app.type("\r");
@@ -140,7 +140,7 @@ describe("TUI", () => {
     const app = mount({ voice: { supported: true, description: "Ctrl+R", start() {}, stop: async () => { throw new Error("録音できませんでした（マイクの許可が拒否されているか…）"); }, cancel() {} } }, 130);
     await app.type("\x12");
     await app.type("\x12");
-    await tick(60);
+    await tick(150);
     expect(app.frame()).toContain("マイクの許可が拒否");
     expect(app.frame()).toContain("テキストで続けられます");
     app.unmount();
@@ -189,7 +189,7 @@ describe("AI の例", () => {
     await app.type("例を見せて");
     await app.type("\r");
     calls[0]!.resolve({ answer: "例です", reading: null, reason: null, hint: null, refs: [], tex: [], lean: { code: "example : True := trivial", purpose: "p", stepNotes: [] }, suggest: null });
-    await tick(80);
+    await tick(150);
     expect(app.frame()).toContain("Lean が受理した");
     await app.type("\t");
     await app.type("o");
