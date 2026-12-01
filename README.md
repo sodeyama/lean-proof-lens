@@ -200,6 +200,7 @@ npm run start:gemini         # = tsx src/tui/main.tsx --secrets .env.op（起動
 | | `open-inter` | 開集合 2 つの共通部分。`hs.inter ht` と公理 `isOpen_inter`、3 つなら 2 回 | `Topology.lean` |
 | | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値と、隣のゾーンが交わらないこと | `SpeedZones.lean` |
 
+
 公理の検査の結果、`compl_union_eq` は `propext, Quot.sound` だけで `Classical.choice` を使わず、`compl_inter_eq` は `by_cases` のため `Classical.choice` を使う。画面の Lean 欄の下に、定理ごとの公理を出している。
 
 ### 教材の追加方法

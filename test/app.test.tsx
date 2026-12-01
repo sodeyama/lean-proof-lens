@@ -251,7 +251,7 @@ describe("AI の例", () => {
     expect(app.frame()).toContain("Lean が受理した");
     await app.type("\t");
     expect(app.frame()).toContain("チャットから作った教材");
-    for (let i = 0; i < 8; i++) await app.type("\x1b[B");
+    for (let i = 0; i < 30; i++) await app.type("\x1b[B"); // チャットから作った教材は一番下
     await app.type("\r");
     expect(app.frame()).toContain("AI の例：テスト");
     expect(app.frame()).toContain("Lean が受理（AI 作）");
