@@ -3,8 +3,9 @@
   "title": "統計：速度ゾーンと境界値",
   "order": 330,
   "leanFile": "LeanProofLens/Lessons/SpeedZones.lean",
+  "field": "統計学",
   "intro": "人工データの走行速度を半開区間のゾーンに分けて度数を数える。Lean では「境界値は一方のゾーンにしか入らない」という小さな性質を確かめる。",
-  "course": "3. 関数・位相・統計",
+  "course": "記述統計",
   "learn": [
     "半開区間 [a, b) の境界値の扱い",
     "隣り合うゾーンが交わらないことを示す"

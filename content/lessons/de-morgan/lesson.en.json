@@ -3,8 +3,9 @@
   "title": "De Morgan's laws",
   "order": 40,
   "leanFile": "LeanProofLens/Lessons/DeMorgan.lean",
+  "field": "Sets and topology",
   "intro": "To prove an equality of sets, show that an arbitrary point x belongs to both sides at the same time. Rewrite membership as a logical statement, then read the → and ← directions one step at a time.",
-  "course": "1. Getting used to Lean with logic and sets",
+  "course": "Getting used to Lean with logic and sets",
   "learn": [
     "Turn an equality of sets into a statement about elements with ext",
     "Handling \"not\", ∧ and ∨ (constructor, rcases)",

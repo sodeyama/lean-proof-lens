@@ -3,8 +3,9 @@
   "title": "And and or: constructor and rcases",
   "order": 20,
   "leanFile": "LeanProofLens/Lessons/AndOr.lean",
+  "field": "Sets and topology",
   "intro": "We handle ∧ (and) and ∨ (or), both when proving them and when using them.",
-  "course": "1. Getting used to Lean with logic and sets",
+  "course": "Getting used to Lean with logic and sets",
   "learn": [
     "Using ∧: split it into two with obtain ⟨hp, hq⟩",
     "Proving ∧: split the goal into two with constructor",

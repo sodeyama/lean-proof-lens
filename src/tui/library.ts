@@ -24,20 +24,30 @@ export function courseOf(l: Lesson): string {
   return l.generated ? GENERATED_COURSE : l.content.course ?? "その他";
 }
 
-/** コースの順（教材の order の最小で並べ、チャットから作った教材は最後） */
+/** 学問の分野（集合と位相・統計学・線形代数…）。チャットから作った教材は、その名の分野 */
+export function fieldOf(l: Lesson): string {
+  return l.generated ? GENERATED_COURSE : l.content.field ?? "その他";
+}
+
+/** 分野の順 → 分野の中のコースの順 → 教材の順（どれも教材の order の最小で並べ、チャットから作った教材は最後） */
 export function libraryOrder(lessons: Lesson[]): number[] {
   const idx = lessons.map((_, i) => i);
+  const ord = (l: Lesson) => (l.generated ? 1e9 : l.content.order);
+  const fieldMin = new Map<string, number>();
   const courseMin = new Map<string, number>();
   for (const l of lessons) {
-    const c = courseOf(l);
-    courseMin.set(c, Math.min(courseMin.get(c) ?? Infinity, l.generated ? 1e9 : l.content.order));
+    fieldMin.set(fieldOf(l), Math.min(fieldMin.get(fieldOf(l)) ?? Infinity, ord(l)));
+    const ck = `${fieldOf(l)}\u0000${courseOf(l)}`;
+    courseMin.set(ck, Math.min(courseMin.get(ck) ?? Infinity, ord(l)));
   }
   return idx.sort((a, b) => {
     const la = lessons[a]!;
     const lb = lessons[b]!;
-    const ca = courseMin.get(courseOf(la))!;
-    const cb = courseMin.get(courseOf(lb))!;
-    return ca - cb || (la.generated ? 1e9 + a : la.content.order) - (lb.generated ? 1e9 + b : lb.content.order);
+    return (
+      fieldMin.get(fieldOf(la))! - fieldMin.get(fieldOf(lb))! ||
+      courseMin.get(`${fieldOf(la)}\u0000${courseOf(la)}`)! - courseMin.get(`${fieldOf(lb)}\u0000${courseOf(lb)}`)! ||
+      (la.generated ? 1e9 + a : la.content.order) - (lb.generated ? 1e9 + b : lb.content.order)
+    );
   });
 }
 
@@ -50,6 +60,7 @@ function bar(ratio: number, width = 10): Seg[] {
 }
 
 export type LibraryRow =
+  | { kind: "field"; text: string }
   | { kind: "course"; text: string }
   | { kind: "chapter"; text: string }
   | { kind: "section"; text: string }
@@ -73,13 +84,20 @@ export function libraryItems(lessons: Lesson[], curricula: Curriculum[]): { rows
     }
   }
   let course = "";
+  let field = "";
   for (const i of libraryOrder(lessons)) {
     const l = lessons[i]!;
     const c = courseOf(l);
     // カリキュラムのコースの教材と、予定の節から作った教材は、カリキュラムの木のほうに出す
     if (l.content.planId || curricula.some((x) => c.includes(x.title))) continue;
+    const f = fieldOf(l);
+    if (f !== field) {
+      rows.push({ kind: "field", text: f });
+      field = f;
+      course = "";
+    }
     if (c !== course) {
-      rows.push({ kind: "course", text: c });
+      if (c !== f) rows.push({ kind: "course", text: c }); // 分野と同じ名のコース（チャットから作った教材）は見出しを重ねない
       course = c;
     }
     rows.push({ kind: "lesson", key: `lesson:${l.content.id}`, lessonIndex: i, depth: 0 });
@@ -116,9 +134,12 @@ export function libraryLines(
   const left: Line[] = [];
   let selRow = 0;
   for (const r of rows) {
-    if (r.kind === "course") {
+    if (r.kind === "field") {
+      // 分野（学問のカテゴリ）の見出し：色の札と罫線
       if (left.length) left.push([]);
-      left.push([{ text: r.text, bold: true, color: C.accent }]);
+      left.push(clipLine([{ text: ` ${r.text} `, bold: true, color: "black", bg: "#8fc1ff" }, { text: " " }, { text: "─".repeat(Math.max(0, leftW - r.text.length * 2 - 4)), dim: true }], leftW));
+    } else if (r.kind === "course") {
+      left.push([{ text: ` ${r.text}`, bold: true, color: C.accent }]);
     } else if (r.kind === "chapter") left.push([{ text: ` ${r.text}`, bold: true }]);
     else if (r.kind === "section") left.push([{ text: `   ${r.text}`, dim: true }]);
     else {

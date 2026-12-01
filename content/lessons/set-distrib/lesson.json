@@ -3,8 +3,9 @@
   "title": "集合：分配法則",
   "order": 410,
   "leanFile": "LeanProofLens/Lessons/Distrib.lean",
+  "field": "集合と位相",
   "intro": "A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)。集合の等号を「元の所属の ↔」に直し、「かつ」と「または」を一つずつほどく。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "集合の等号を ext で元の話にする",
     "「または」の仮定は場合分け（rintro のパターン）",

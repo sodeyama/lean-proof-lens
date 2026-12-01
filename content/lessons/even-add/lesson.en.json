@@ -3,8 +3,9 @@
   "title": "Even + even is even",
   "order": 120,
   "leanFile": "LeanProofLens/Lessons/EvenAdd.lean",
+  "field": "Numbers and equations",
   "intro": "We read \"even\" as an ∃, extract the witnesses from the hypotheses, and build a witness for the conclusion.",
-  "course": "2. Equations, numbers, and induction",
+  "course": "Equations, numbers, and induction",
   "learn": [
     "Read Even m as \"there is a k with m = k + k\"",
     "Use obtain for an ∃ in a hypothesis and use for an ∃ in the conclusion",

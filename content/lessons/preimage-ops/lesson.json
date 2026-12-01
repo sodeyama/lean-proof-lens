@@ -3,8 +3,9 @@
   "title": "写像：逆像は ∩ と補集合を保つ",
   "order": 420,
   "leanFile": "LeanProofLens/Lessons/Preimage.lean",
+  "field": "集合と位相",
   "intro": "f⁻¹(U ∩ V) = f⁻¹(U) ∩ f⁻¹(V) と f⁻¹(Uᶜ) = (f⁻¹(U))ᶜ。逆像の定義を開くと、両辺は同じことを言っているだけ、と見抜く。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "逆像 f⁻¹(U) を「f(x) ∈ U となる x の集まり」と読む",
     "show で、定義を開いた形をはっきり書く",

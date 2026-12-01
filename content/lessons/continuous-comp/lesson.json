@@ -3,8 +3,9 @@
   "title": "位相：連続写像の合成は連続",
   "order": 460,
   "leanFile": "LeanProofLens/Lessons/ContComp.lean",
+  "field": "集合と位相",
   "intro": "連続とは「開集合の逆像が開」。(g ∘ f)⁻¹(U) = f⁻¹(g⁻¹(U)) なので、g で一回、f で一回逆像を取る。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "連続の定義（開集合の逆像が開）を continuous_def で開く",
     "合成の逆像は逆像の逆像（定義から同じ）",

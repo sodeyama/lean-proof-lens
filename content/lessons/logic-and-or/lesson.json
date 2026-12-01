@@ -3,8 +3,9 @@
   "title": "かつ・または：constructor と rcases",
   "order": 20,
   "leanFile": "LeanProofLens/Lessons/AndOr.lean",
+  "field": "集合と位相",
   "intro": "∧（かつ）と ∨（または）を、示すとき・使うときの両方で扱う。",
-  "course": "1. 論理と集合で Lean に慣れる",
+  "course": "論理と集合で Lean に慣れる",
   "learn": [
     "∧ を使う：obtain ⟨hp, hq⟩ で二つに分ける",
     "∧ を示す：constructor で二つのゴールに割る",

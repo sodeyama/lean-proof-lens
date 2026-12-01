@@ -3,8 +3,9 @@
   "title": "∀ と ∃：intro・use・obtain",
   "order": 50,
   "leanFile": "LeanProofLens/Lessons/Quant.lean",
+  "field": "集合と位相",
   "intro": "「すべての x について」と「ある x が存在する」を、示すとき・使うときの両方で扱う。",
-  "course": "1. 論理と集合で Lean に慣れる",
+  "course": "論理と集合で Lean に慣れる",
   "learn": [
     "∀ を示す：intro で任意の x を取る／∀ を使う：h x で値を当てる",
     "∃ を示す：use で証拠を出す",

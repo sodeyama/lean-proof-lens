@@ -206,7 +206,9 @@ export interface LessonContent {
   order: number;
   leanFile: string;
   intro: string;
-  /** 教材ページでのコース（例 "1. 論理と集合で Lean に慣れる"） */
+  /** 教材ページでの分野（学問のカテゴリ。例 "集合と位相"・"統計学"・"線形代数"） */
+  field?: string;
+  /** 教材ページでの、分野の中のコース（例 "論理と集合で Lean に慣れる"） */
   course?: string;
   /** この教材で学ぶこと（教材ページに出す） */
   learn?: string[];

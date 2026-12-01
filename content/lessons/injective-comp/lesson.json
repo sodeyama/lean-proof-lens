@@ -1,10 +1,11 @@
 {
   "id": "injective-comp",
   "title": "単射の合成は単射",
-  "order": 310,
+  "order": 435,
   "leanFile": "LeanProofLens/Lessons/InjComp.lean",
+  "field": "集合と位相",
   "intro": "単射の定義を開き、結論の側から apply で仮定に戻していく（後ろ向きの推論）。",
-  "course": "3. 関数・位相・統計",
+  "course": "集合と位相の入門",
   "learn": [
     "Function.Injective f を「f a = f b なら a = b」と読む",
     "apply で、示したいことを仮定の前提に置き換える（後ろ向きに考える）",

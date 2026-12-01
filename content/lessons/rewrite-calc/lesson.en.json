@@ -3,8 +3,9 @@
   "title": "Rewriting equations: rw, calc, ring",
   "order": 110,
   "leanFile": "LeanProofLens/Lessons/Rewrite.lean",
+  "field": "Numbers and equations",
   "intro": "We rewrite expressions using equations, chain equations together, and check computations with expressions.",
-  "course": "2. Equations, numbers, and induction",
+  "course": "Equations, numbers, and induction",
   "learn": [
     "rw [h] rewrites the left-hand side of h into its right-hand side",
     "Write a chain of equations with calc",

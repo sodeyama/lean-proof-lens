@@ -399,7 +399,7 @@ describe("解説の道のり（真ん中のペインが段ごとに切り替わ�
 });
 
 describe("教材ページと確認の質問", () => {
-  it("教材ページから始まり、コースごとに並ぶ。Enter で開くと読んだ手を記録する", async () => {
+  it("教材ページから始まり、分野とコースごとに並ぶ。Enter で開くと読んだ手を記録する", async () => {
     const visits: string[] = [];
     const progress = {
       all: () => ({ "de-morgan": { visited: ["dm.ext"], checks: 1, lastStepId: "dm.split" } }),
@@ -410,8 +410,9 @@ describe("教材ページと確認の質問", () => {
     const f0 = () => r.lastFrame() ?? "";
     await settled(f0);
     const f = f0();
-    expect(f).toContain("1. 論理と集合で Lean に慣れる");
-    expect(f).toContain("3. 関数・位相・統計");
+    // 分野（学問のカテゴリ）→ コース → 教材の順に並ぶ
+    expect(f).toMatch(/ 集合と位相 [^\n]*\n\s+論理と集合で Lean に慣れる/);
+
     expect(f).toContain("学ぶこと");
     expect(f).toContain("1/19 手を読んだ・確認の質問に 1 回答えた");
     r.stdin.write("\r");

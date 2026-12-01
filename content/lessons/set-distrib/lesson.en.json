@@ -3,8 +3,9 @@
   "title": "Sets: the distributive law",
   "order": 410,
   "leanFile": "LeanProofLens/Lessons/Distrib.lean",
+  "field": "Sets and topology",
   "intro": "A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C). Turn the equality of sets into an ↔ about membership of an element, and unpack the \"and\" and the \"or\" one at a time.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Turn an equality of sets into a statement about elements with ext",
     "A hypothesis with \"or\" means a case split (rintro patterns)",

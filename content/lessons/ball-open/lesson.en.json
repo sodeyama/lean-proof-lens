@@ -3,8 +3,9 @@
   "title": "Metric spaces: an open ball is an open set",
   "order": 470,
   "leanFile": "LeanProofLens/Lessons/BallOpen.lean",
+  "field": "Sets and topology",
   "intro": "Around every point y of the open ball B(x, r) there is a small ball that fits entirely inside it. Take the radius ε = r − d(y, x) and check this with the triangle inequality.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Unfold the definition of an open set in a metric space (a ball fits around each point) with Metric.isOpen_iff",
     "To prove ∃ ε > 0, give a concrete ε (refine)",

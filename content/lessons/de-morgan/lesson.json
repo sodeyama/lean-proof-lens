@@ -3,8 +3,9 @@
   "title": "ド・モルガンの法則",
   "order": 40,
   "leanFile": "LeanProofLens/Lessons/DeMorgan.lean",
+  "field": "集合と位相",
   "intro": "集合の等号は「任意の点 x が両辺に同時に属するか」で示す。所属を論理式に言い換え、→ と ← の両方向を一手ずつ読む。",
-  "course": "1. 論理と集合で Lean に慣れる",
+  "course": "論理と集合で Lean に慣れる",
   "learn": [
     "集合の等号を ext で要素の話にする",
     "「〜でない」と ∧ ∨ の扱い（constructor・rcases）",

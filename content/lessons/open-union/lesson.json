@@ -3,8 +3,9 @@
   "title": "位相：開集合の和は開集合",
   "order": 440,
   "leanFile": "LeanProofLens/Lessons/OpenUnion.lean",
+  "field": "集合と位相",
   "intro": "位相の公理「開集合をいくつ集めても、その和は開」を、二つの和 U ∪ V に使う。U ∪ V を集まり {U, V} の和と見直すのが要点。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "位相の公理（和集合）を Lean の isOpen_sUnion として使う",
     "U ∪ V = ⋃{U, V} と書き直す（rw ←）",

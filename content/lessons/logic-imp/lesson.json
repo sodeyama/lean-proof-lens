@@ -3,8 +3,9 @@
   "title": "命題と証明：→ と intro",
   "order": 10,
   "leanFile": "LeanProofLens/Lessons/Imp.lean",
+  "field": "集合と位相",
   "intro": "「P ならば Q」を示すとは、P を仮定して Q を示すこと。Lean ではそれを intro と exact で書く。",
-  "course": "1. 論理と集合で Lean に慣れる",
+  "course": "論理と集合で Lean に慣れる",
   "learn": [
     "→ を示すときは intro で仮定を受け取る",
     "exact で「それがそのまま答え」と言う",

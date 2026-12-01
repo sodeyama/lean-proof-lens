@@ -3,8 +3,9 @@
   "title": "Sets: transitivity of inclusion",
   "order": 400,
   "leanFile": "LeanProofLens/Lessons/SubsetTrans.lean",
+  "field": "Sets and topology",
   "intro": "From A ⊆ B and B ⊆ C we get A ⊆ C. We read \"⊆\" as \"every element ...\", take one element, and carry it along. This is the most basic shape of a proof about sets.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Read A ⊆ B as \"if x ∈ A then x ∈ B\" (a ∀ and a →)",
     "Take one element with intro",

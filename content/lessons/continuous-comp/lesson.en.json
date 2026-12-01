@@ -3,8 +3,9 @@
   "title": "Topology: the composition of continuous maps is continuous",
   "order": 460,
   "leanFile": "LeanProofLens/Lessons/ContComp.lean",
+  "field": "Sets and topology",
   "intro": "Continuous means \"the preimage of an open set is open\". Since (g ∘ f)⁻¹(U) = f⁻¹(g⁻¹(U)), we take a preimage once under g and once under f.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Unfold the definition of continuity (preimages of open sets are open) with continuous_def",
     "The preimage under a composition is the preimage of the preimage (the same by definition)",

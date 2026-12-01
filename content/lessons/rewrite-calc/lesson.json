@@ -3,8 +3,9 @@
   "title": "等式の書き換え：rw・calc・ring",
   "order": 110,
   "leanFile": "LeanProofLens/Lessons/Rewrite.lean",
+  "field": "数と式",
   "intro": "等式を使って式を書き換える。等式をつないで示す。文字式の計算を確かめる。",
-  "course": "2. 等式・数・帰納法",
+  "course": "等式・数・帰納法",
   "learn": [
     "rw [h] で、h の左辺を右辺に書き換える",
     "calc で等式の鎖を書く",

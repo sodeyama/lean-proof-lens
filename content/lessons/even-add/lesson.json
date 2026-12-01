@@ -3,8 +3,9 @@
   "title": "偶数＋偶数は偶数",
   "order": 120,
   "leanFile": "LeanProofLens/Lessons/EvenAdd.lean",
+  "field": "数と式",
   "intro": "「偶数」を ∃ として読み、仮定から証拠を取り出し、結論の証拠を作る。",
-  "course": "2. 等式・数・帰納法",
+  "course": "等式・数・帰納法",
   "learn": [
     "Even m を「m = k + k となる k がある」と読む",
     "仮定の ∃ は obtain、結論の ∃ は use",

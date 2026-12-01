@@ -3,8 +3,9 @@
   "title": "集合：包含の推移律",
   "order": 400,
   "leanFile": "LeanProofLens/Lessons/SubsetTrans.lean",
+  "field": "集合と位相",
   "intro": "A ⊆ B と B ⊆ C から A ⊆ C。「⊆」を「どの元も…」と読み、元を一つ取って運ぶ、集合の証明のいちばん基本の形。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "A ⊆ B を「x ∈ A なら x ∈ B」（∀ と →）として読む",
     "intro で元を一つ取る",

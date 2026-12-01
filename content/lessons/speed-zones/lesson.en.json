@@ -3,8 +3,9 @@
   "title": "Statistics: speed zones and boundary values",
   "order": 330,
   "leanFile": "LeanProofLens/Lessons/SpeedZones.lean",
+  "field": "Statistics",
   "intro": "We split the driving speeds of artificial data into zones given by half-open intervals and count the frequencies. In Lean we check a small property: a boundary value belongs to only one of the zones.",
-  "course": "3. Functions, topology, and statistics",
+  "course": "Descriptive statistics",
   "learn": [
     "How boundary values behave in a half-open interval [a, b)",
     "Showing that adjacent zones do not overlap"

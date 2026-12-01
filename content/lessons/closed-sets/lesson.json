@@ -3,8 +3,9 @@
   "title": "位相：閉集合と補集合",
   "order": 450,
   "leanFile": "LeanProofLens/Lessons/ClosedSets.lean",
+  "field": "集合と位相",
   "intro": "閉集合は「補集合が開」な集合。開集合の補集合は閉、閉集合二つの共通部分は閉を、補集合を取って開集合の話に直して示す。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "閉集合の定義（補集合が開）を isOpen_compl_iff で行き来する",
     "補集合の補集合はもとの集合（compl_compl）",

@@ -3,8 +3,9 @@
   "title": "入口：A ∩ B ⊆ A",
   "order": 30,
   "leanFile": "LeanProofLens/Lessons/Intro.lean",
+  "field": "集合と位相",
   "intro": "二手だけの証明で、intro・exact・仮定の .1 の読み方に慣れる。",
-  "course": "1. 論理と集合で Lean に慣れる",
+  "course": "論理と集合で Lean に慣れる",
   "learn": [
     "⊆ を「任意の x について、左に属するなら右に属する」と読む",
     "intro で仮定に名前を付ける",

@@ -3,8 +3,9 @@
   "title": "Starting point: A ∩ B ⊆ A",
   "order": 30,
   "leanFile": "LeanProofLens/Lessons/Intro.lean",
+  "field": "Sets and topology",
   "intro": "A proof of just two steps, to get used to intro, exact, and reading .1 on a hypothesis.",
-  "course": "1. Getting used to Lean with logic and sets",
+  "course": "Getting used to Lean with logic and sets",
   "learn": [
     "Read ⊆ as \"for any x, if it belongs to the left side, it belongs to the right side\"",
     "Name a hypothesis with intro",

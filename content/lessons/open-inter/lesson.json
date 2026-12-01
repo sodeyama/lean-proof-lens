@@ -1,10 +1,11 @@
 {
   "id": "open-inter",
   "title": "位相：開集合 2 つの共通部分",
-  "order": 320,
+  "order": 438,
   "leanFile": "LeanProofLens/Lessons/Topology.lean",
+  "field": "集合と位相",
   "intro": "「二つの開集合の共通部分は開」は、位相空間の公理そのもの。ライブラリの結果を使う一手と、公理を直接使う一手を見比べる。",
-  "course": "3. 関数・位相・統計",
+  "course": "集合と位相の入門",
   "learn": [
     "開集合の公理を Lean の定理として使う",
     "既存の定理（hs.inter ht）と公理からの証明の違い"

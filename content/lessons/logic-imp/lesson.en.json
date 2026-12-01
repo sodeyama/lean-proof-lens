@@ -3,8 +3,9 @@
   "title": "Propositions and proofs: → and intro",
   "order": 10,
   "leanFile": "LeanProofLens/Lessons/Imp.lean",
+  "field": "Sets and topology",
   "intro": "To prove \"if P then Q\", you assume P and prove Q. In Lean you write this with intro and exact.",
-  "course": "1. Getting used to Lean with logic and sets",
+  "course": "Getting used to Lean with logic and sets",
   "learn": [
     "To prove a →, use intro to receive the hypothesis",
     "exact says \"this is exactly the answer\"",

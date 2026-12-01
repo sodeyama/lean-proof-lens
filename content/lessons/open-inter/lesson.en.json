@@ -1,10 +1,11 @@
 {
   "id": "open-inter",
   "title": "Topology: the intersection of two open sets",
-  "order": 320,
+  "order": 438,
   "leanFile": "LeanProofLens/Lessons/Topology.lean",
+  "field": "Sets and topology",
   "intro": "\"The intersection of two open sets is open\" is itself one of the axioms of a topological space. We compare one move that uses a library result with one that uses the axiom directly.",
-  "course": "3. Functions, topology, and statistics",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Use the axioms for open sets as Lean theorems",
     "The difference between an existing theorem (hs.inter ht) and a proof from the axiom"

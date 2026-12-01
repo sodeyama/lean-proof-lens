@@ -1,10 +1,11 @@
 {
   "id": "injective-comp",
   "title": "The composition of injective maps is injective",
-  "order": 310,
+  "order": 435,
   "leanFile": "LeanProofLens/Lessons/InjComp.lean",
+  "field": "Sets and topology",
   "intro": "We unfold the definition of injectivity and, starting from the conclusion, move back to the hypotheses with apply (backward reasoning).",
-  "course": "3. Functions, topology, and statistics",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Read Function.Injective f as \"if f a = f b then a = b\"",
     "Use apply to replace what we want to prove by the premise of a hypothesis (thinking backward)",

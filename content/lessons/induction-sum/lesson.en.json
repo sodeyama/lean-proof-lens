@@ -3,8 +3,9 @@
   "title": "Mathematical induction: 0 + 1 + … + n",
   "order": 130,
   "leanFile": "LeanProofLens/Lessons/InductionSum.lean",
+  "field": "Numbers and equations",
   "intro": "We prove a summation formula by induction, splitting into the case n = 0 and the step from k to k + 1.",
-  "course": "2. Equations, numbers, and induction",
+  "course": "Equations, numbers, and induction",
   "learn": [
     "induction' n with k ih splits the goal into two goals, n = 0 and n = k + 1",
     "How to use the induction hypothesis ih",

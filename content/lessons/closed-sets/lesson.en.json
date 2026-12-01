@@ -3,8 +3,9 @@
   "title": "Topology: closed sets and complements",
   "order": 450,
   "leanFile": "LeanProofLens/Lessons/ClosedSets.lean",
+  "field": "Sets and topology",
   "intro": "A closed set is a set whose complement is open. We show that the complement of an open set is closed, and that the intersection of two closed sets is closed, by taking complements and turning them into statements about open sets.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Move back and forth along the definition of a closed set (its complement is open) with isOpen_compl_iff",
     "The complement of the complement is the original set (compl_compl)",

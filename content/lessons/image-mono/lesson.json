@@ -3,8 +3,9 @@
   "title": "写像：像は包含を保つ",
   "order": 430,
   "leanFile": "LeanProofLens/Lessons/ImageMono.lean",
+  "field": "集合と位相",
   "intro": "A ⊆ B なら f(A) ⊆ f(B)。像の元は「ある x で f(x)」という ∃ の形。∃ を開いて x を取り出し、同じ x を使い回す。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "像 f(A) の元 y を「ある x ∈ A で f(x) = y」と読む",
     "obtain で ∃ を開き、rfl で y を f(x) に置き換える",

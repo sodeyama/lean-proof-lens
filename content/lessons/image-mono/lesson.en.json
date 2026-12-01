@@ -3,8 +3,9 @@
   "title": "Maps: images preserve inclusion",
   "order": 430,
   "leanFile": "LeanProofLens/Lessons/ImageMono.lean",
+  "field": "Sets and topology",
   "intro": "If A ⊆ B then f(A) ⊆ f(B). An element of an image has the form \"f(x) for some x\", which is an ∃. We open the ∃ to extract x and reuse the same x.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Read an element y of the image f(A) as \"f(x) = y for some x ∈ A\"",
     "Open an ∃ with obtain, and replace y by f(x) with rfl",

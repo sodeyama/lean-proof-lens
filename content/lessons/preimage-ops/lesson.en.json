@@ -3,8 +3,9 @@
   "title": "Maps: preimages preserve ∩ and complements",
   "order": 420,
   "leanFile": "LeanProofLens/Lessons/Preimage.lean",
+  "field": "Sets and topology",
   "intro": "f⁻¹(U ∩ V) = f⁻¹(U) ∩ f⁻¹(V) and f⁻¹(Uᶜ) = (f⁻¹(U))ᶜ. Once we unfold the definition of the preimage, we see that both sides say the same thing.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Read the preimage f⁻¹(U) as \"the collection of x with f(x) ∈ U\"",
     "Use show to write out the form we get by unfolding the definition",

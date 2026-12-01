@@ -3,8 +3,9 @@
   "title": "Statistics: Fisher's discriminant analysis (the maximum of the criterion)",
   "order": 340,
   "leanFile": "LeanProofLens/Lessons/Fisher.lean",
+  "field": "Statistics",
   "intro": "To separate two classes by projecting onto one direction w, Fisher's criterion J(w) = (wᵀ(μ₁ − μ₀))² / (wᵀ S_W w) is maximized by w = S_W⁻¹(μ₁ − μ₀). With the inner product ⟨u, v⟩ = uᵀ S_W v, this is exactly the Cauchy–Schwarz inequality.",
-  "course": "3. Functions, topology, and statistics",
+  "course": "Multivariate analysis",
   "learn": [
     "Rewrite the criterion J(w) with the inner product given by the within-class scatter S_W",
     "Check that the denominator is positive before clearing the fraction",

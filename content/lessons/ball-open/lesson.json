@@ -3,8 +3,9 @@
   "title": "距離空間：開球は開集合",
   "order": 470,
   "leanFile": "LeanProofLens/Lessons/BallOpen.lean",
+  "field": "集合と位相",
   "intro": "開球 B(x, r) のどの点 y のまわりにも、まるごと入る小さな球がある。半径 ε = r − d(y, x) を取り、三角不等式で確かめる。",
-  "course": "4. 集合と位相の入門",
+  "course": "集合と位相の入門",
   "learn": [
     "距離空間の開集合の定義（各点のまわりに球が入る）を Metric.isOpen_iff で開く",
     "∃ ε > 0 を示すには ε を具体的に出す（refine）",

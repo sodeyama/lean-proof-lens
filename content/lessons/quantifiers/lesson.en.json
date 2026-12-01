@@ -3,8 +3,9 @@
   "title": "∀ and ∃: intro, use, obtain",
   "order": 50,
   "leanFile": "LeanProofLens/Lessons/Quant.lean",
+  "field": "Sets and topology",
   "intro": "We handle \"for all x\" and \"there exists an x\", both when proving them and when using them.",
-  "course": "1. Getting used to Lean with logic and sets",
+  "course": "Getting used to Lean with logic and sets",
   "learn": [
     "Proving ∀: take an arbitrary x with intro. Using ∀: plug in a value with h x",
     "Proving ∃: give a witness with use",

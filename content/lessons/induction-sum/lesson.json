@@ -3,8 +3,9 @@
   "title": "数学的帰納法：0 + 1 + … + n",
   "order": 130,
   "leanFile": "LeanProofLens/Lessons/InductionSum.lean",
+  "field": "数と式",
   "intro": "和の公式を帰納法で示す。n = 0 の場合と、k から k + 1 への場合に分ける。",
-  "course": "2. 等式・数・帰納法",
+  "course": "等式・数・帰納法",
   "learn": [
     "induction' n with k ih で、n = 0 と n = k + 1 の二つのゴールに分ける",
     "帰納法の仮定 ih の使い方",

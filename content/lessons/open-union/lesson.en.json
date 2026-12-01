@@ -3,8 +3,9 @@
   "title": "Topology: a union of open sets is open",
   "order": 440,
   "leanFile": "LeanProofLens/Lessons/OpenUnion.lean",
+  "field": "Sets and topology",
   "intro": "We apply the topology axiom \"however many open sets we collect, their union is open\" to the union U ∪ V of two sets. The key is to view U ∪ V as the union of the collection {U, V}.",
-  "course": "4. Introduction to sets and topology",
+  "course": "Introduction to sets and topology",
   "learn": [
     "Use the topology axiom (unions) as Lean's isOpen_sUnion",
     "Rewrite U ∪ V = ⋃{U, V} (rw ←)",

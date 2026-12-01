@@ -3,8 +3,9 @@
   "title": "Statistics: the Metropolis–Hastings algorithm (detailed balance)",
   "order": 350,
   "leanFile": "LeanProofLens/Lessons/Metropolis.lean",
+  "field": "Statistics",
   "intro": "The Metropolis–Hastings algorithm draws samples from a posterior π in Bayesian statistics. Accepting a proposal y with probability α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y))) makes the flow x→y equal to the flow y→x (detailed balance). The key is that both flows equal the smaller of the two weights.",
-  "course": "3. Functions, topology, and statistics",
+  "course": "Bayesian statistics",
   "learn": [
     "Write the acceptance probability α with min, and distribute a product into the min",
     "a · min(1, b/a) = min(a, b): the flow is the smaller of the two weights",
