@@ -91,7 +91,7 @@ describe("TUI", () => {
     await app.type("\x0e");
     await app.type("\x0e"); // 4 手目へ
     calls[0]!.resolve({ answer: "所属を論理式に読み替えています。", reading: null, reason: null, hint: null, refs: ["dm.unfold"], tex: [], lean: null, suggest: { name: "go_to_step", stepId: "dm.unfold" } });
-    await tick(150);
+    await waitFor(app.frame, "所属を論理式に読み替えています。");
     const f = app.frame();
     expect(f).toContain("一手 4/19");
     expect(f).toContain("所属を論理式に読み替えています。");
@@ -403,11 +403,12 @@ describe("教材ページと確認の質問", () => {
     await app.type("なぜ ext？");
     await app.type("\r");
     calls[0]!.resolve({ answer: "要約", reading: null, reason: null, hint: null, refs: [], tex: [], lean: null, suggest: null, check: "ext x の後、何を示せばよい？" });
-    await tick(100);
+    await waitFor(app.frame, "確認の質問");
     expect(app.frame()).toContain("確認の質問");
     expect(app.frame()).toContain("ext x の後、何を示せばよい？");
     await app.type("x が左に属することと右に属することが同値");
     await app.type("\r");
+    for (let i = 0; i < 40 && calls.length < 2; i++) await tick(50);
     expect(calls[1]!.req.mode).toBe("check");
     expect(calls[1]!.req.checkAnswer).toEqual({ question: "ext x の後、何を示せばよい？", answer: "x が左に属することと右に属することが同値" });
     app.unmount();
