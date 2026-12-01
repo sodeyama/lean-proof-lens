@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>lean-proof-lens UX 改善案（モック）</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161a21; --line: #2a303b; --fg: #d8dee9; --dim: #7b8494;
+    --accent: #5fb3d9; --hl: #e6c15a; --hlbg: #3a3220; --ok: #6cc28a; --bad: #e27a7a; --math: #e3a9f5; --ai: #8fd19e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0b0e; color: var(--fg); font-family: "SF Mono", Menlo, "Hiragino Sans", monospace; font-size: 13px; line-height: 1.55; }
+  header.page { padding: 20px 28px 4px; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  h2 { font-size: 15px; margin: 34px 28px 6px; color: var(--accent); }
+  p.lead { margin: 4px 28px 10px; color: var(--dim); max-width: 1100px; }
+  .term { margin: 8px 28px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow: hidden; width: 1280px; }
+  .titlebar { display: flex; align-items: center; gap: 14px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .titlebar .t { font-weight: bold; }
+  .dots { display: flex; gap: 3px; align-items: center; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #333a46; }
+  .dot.done { background: var(--ok); } .dot.cur { background: var(--hl); box-shadow: 0 0 0 2px #e6c15a55; }
+  .badge { font-size: 11px; padding: 0 6px; border-radius: 3px; }
+  .b-ok { background: #1f3b2a; color: var(--ok); } .b-ai { background: #1f3326; color: var(--ai); } .b-warn { background: #3b2a1f; color: #e6a35a; }
+  .dim { color: var(--dim); } .hl { color: var(--hl); } .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .row { display: flex; }
+  .stage { flex: 0 0 66%; padding: 14px 18px; border-right: 1px solid var(--line); min-height: 560px; }
+  .talk { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 560px; }
+  .scene-title { color: var(--hl); font-weight: bold; margin-bottom: 6px; }
+  .paper { background: #12151b; border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 6px 0 10px; }
+  .math { font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; font-style: italic; color: var(--math); font-size: 20px; }
+  .math.big { font-size: 26px; }
+  .lean { background: #0c0e12; border: 1px solid var(--line); border-radius: 6px; padding: 6px 0; margin: 6px 0; }
+  .ln { display: flex; gap: 10px; padding: 0 12px; white-space: pre; }
+  .ln .no { color: #4b5463; width: 26px; text-align: right; }
+  .ln.on { background: var(--hlbg); } .ln.on .no { color: var(--hl); }
+  .mark { background: var(--hl); color: #111; padding: 0 2px; border-radius: 2px; }
+  .arrow { color: var(--hl); padding-left: 44px; }
+  .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .goal { background: #0c0e12; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+  .goal .h { color: var(--accent); font-size: 12px; }
+  .chg { background: #1d3326; color: #b8f0c8; border-radius: 2px; padding: 0 2px; }
+  .gone { background: #3b1f1f; color: #f0b8b8; text-decoration: line-through; border-radius: 2px; padding: 0 2px; }
+  .note { border-left: 3px solid var(--hl); padding: 4px 10px; margin: 8px 0; }
+  .bubble { border-radius: 8px; padding: 8px 10px; max-width: 96%; }
+  .me { align-self: flex-end; background: #1c2a36; }
+  .tutor { background: #18201b; border: 1px solid #24352a; }
+  .who { font-size: 11px; color: var(--dim); margin-bottom: 2px; }
+  .check { border: 1px dashed var(--hl); border-radius: 8px; padding: 8px 10px; }
+  .check .q { color: var(--hl); font-weight: bold; }
+  .inputbar { margin-top: auto; border: 1px solid var(--accent); border-radius: 8px; padding: 8px 10px; }
+  .mic { color: var(--bad); font-weight: bold; }
+  .live { color: var(--hl); }
+  .keys { padding: 4px 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; background: var(--panel); }
+  .subtitle { margin: 0 18px 12px; padding: 10px 14px; border-radius: 8px; background: #12151b; border: 1px solid var(--line); }
+  /* ライブラリ */
+  .lib { display: grid; grid-template-columns: 300px 1fr; min-height: 520px; }
+  .lib .side { border-right: 1px solid var(--line); padding: 12px; }
+  .course { margin-bottom: 14px; }
+  .course .name { font-weight: bold; color: var(--accent); }
+  .ch { display: flex; gap: 8px; align-items: center; padding: 2px 4px; border-radius: 4px; }
+  .ch.sel { background: #1c2430; }
+  .bar { height: 6px; background: #262c36; border-radius: 3px; overflow: hidden; width: 80px; }
+  .bar i { display: block; height: 100%; background: var(--ok); }
+  .lib .main { padding: 14px 18px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; background: #12151b; }
+  .card h3 { margin: 0 0 4px; font-size: 14px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 2px 10px; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 18px 16px; }
+  .flow .card { margin: 0; }
+  .num { color: var(--hl); font-weight: bold; }
+  .decide { margin: 14px 28px 40px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; max-width: 1240px; }
+  table.cur { border-collapse: collapse; margin: 6px 0; }
+  table.cur td, table.cur th { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; vertical-align: top; }
+  table.cur th { color: var(--dim); font-weight: normal; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>lean-proof-lens UX 改善案（モック・端末の画面のイメージ）</h1>
+  <div class="dim">数学と Lean を学ぶ人向け。基本は「声とチャットで質問する → チューターがステージ（数式・Lean）で説明する → 確認の質問で自分の言葉にする」。数式は実物では tmath の組版画像。</div>
+</header>
+
+<!-- ===================================================== 学習画面 A -->
+<h2>① 学習画面　案 A：ステージ（左 2/3）＋ 会話（右 1/3）</h2>
+<p class="lead">ステージには「いま話している一手」だけを大きく出す。上から「紙の証明（組版した数式）」→「Lean の該当行（指した部分を強調）」→「前後の状態の差分（何が増えた・消えたかに色）」。チューターの答えに合わせてステージが段ごとに切り替わる。会話は右に吹き出しで、最後に確認の質問が来る。</p>
+<div class="term">
+  <div class="titlebar">
+    <span class="t">ド・モルガンの法則</span><span class="badge b-ok">Lean 検証済み</span>
+    <span class="dots" title="手の進み具合"><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span><span class="dot cur"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+    <span class="dim">一手 5 / 11　「かつ」を二つのゴールに分ける</span>
+    <span style="margin-left:auto" class="dim">🔊 Gemini（Charon）　🎙 Ctrl+R</span>
+  </div>
+  <div class="row">
+    <div class="stage">
+      <div class="scene-title">解説 2/3　Lean の書き方 ── constructor</div>
+      <div class="paper"><span class="dim">紙の証明　</span><span class="math big">x ∉ A かつ x ∉ B</span><span class="dim">　を示すには、二つを別々に示せばよい</span></div>
+      <div class="lean">
+        <div class="ln"><span class="no">27</span><span class="dim">  · intro h</span></div>
+        <div class="ln on"><span class="no">29</span><span>    <span class="mark">constructor</span></span></div>
+        <div class="ln"><span class="no">31</span><span class="dim">    · intro hA</span></div>
+      </div>
+      <div class="note">┃ <b>constructor</b> は「∧ を二つのゴールに割る」一手。紙の「左を示し、次に右を示す」にあたる。<br>┃ <span class="math">P ∧ Q</span> のゴールが、<span class="math">P</span> と <span class="math">Q</span> の二つになる。</div>
+      <div class="goals">
+        <div class="goal"><div class="h">前の状態（Lean の出力）</div>h : ¬(x ∈ A ∨ x ∈ B)<br><span class="hl">⊢</span> <span class="gone">¬x ∈ A ∧ ¬x ∈ B</span></div>
+        <div class="goal"><div class="h">後の状態（Lean の出力）　ゴール 2 つ</div>h : ¬(x ∈ A ∨ x ∈ B)<br><span class="hl">⊢</span> <span class="chg">¬x ∈ A</span><br><span class="dim">───</span><br><span class="hl">⊢</span> <span class="chg">¬x ∈ B</span></div>
+      </div>
+      <div class="dim" style="margin-top:10px">← → 段　│　Esc 解説を閉じる　│　ステージは会話に合わせて変わる（自分で動かしてもよい）</div>
+    </div>
+    <div class="talk">
+      <div class="bubble me"><div class="who">あなた（声）</div>なんでここでゴールが二つに増えるの？</div>
+      <div class="bubble tutor"><div class="who">AI（claude）　ステージで 3 段で説明中</div>「かつ」は両方示さないといけないので、Lean は一つのゴールを左右に割ります。左のステージで、割る前と後を見比べてください。</div>
+      <div class="check"><div class="q">確認の質問</div>二つに割れた後、最初のゴール <span class="math">¬x ∈ A</span> は、仮定 h のどの部分を使えば示せそう？　自分の言葉で答えてみて。<div class="dim" style="margin-top:4px">（声でも文字でも。答えると採点ではなく、ずれを指摘する）</div></div>
+      <div class="inputbar"><span class="mic">● 聞いています</span> <span class="live">h の左側の「x ∈ A または…」</span><div class="dim" style="font-size:11px">押したまま話して離す／打って Enter</div></div>
+    </div>
+  </div>
+  <div class="keys">Ctrl+R 話す　←→ 段・一手　Tab 教材ページ　Ctrl+W 自分で書く　? ヘルプ</div>
+</div>
+
+<!-- ===================================================== 学習画面 B -->
+<h2>② 学習画面　案 B：ステージ全幅 ＋ 字幕型の会話（下）</h2>
+<p class="lead">声で会話する前提に寄せた案。ステージを全幅で大きく使い、チューターの話していることは下に字幕として 2〜3 行だけ出す。会話の履歴は Tab で開く。画面の動きは案 A と同じ。</p>
+<div class="term">
+  <div class="titlebar">
+    <span class="t">ド・モルガンの法則</span><span class="badge b-ok">Lean 検証済み</span>
+    <span class="dots"><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span><span class="dot done"></span><span class="dot cur"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>
+    <span class="dim">一手 5 / 11</span><span style="margin-left:auto" class="dim">🔊 Gemini　🎙 Ctrl+R</span>
+  </div>
+  <div class="row"><div class="stage" style="flex:1;border-right:0;min-height:380px">
+    <div class="row" style="gap:18px">
+      <div style="flex:1">
+        <div class="scene-title">紙の証明</div>
+        <div class="paper"><span class="math big">(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ</span><br><span class="dim">→ 任意の x で</span> <span class="math">x ∉ A ∪ B ⟹ x ∉ A かつ x ∉ B</span></div>
+        <div class="goals" style="grid-template-columns:1fr">
+          <div class="goal"><div class="h">前 → 後（Lean の出力）</div><span class="hl">⊢</span> <span class="gone">¬x ∈ A ∧ ¬x ∈ B</span>　⟶　<span class="hl">⊢</span> <span class="chg">¬x ∈ A</span>　<span class="hl">⊢</span> <span class="chg">¬x ∈ B</span></div>
+        </div>
+      </div>
+      <div style="flex:1">
+        <div class="scene-title">Lean</div>
+        <div class="lean">
+          <div class="ln"><span class="no">26</span><span class="dim">  · -- (dm.fwd.intro)</span></div>
+          <div class="ln"><span class="no">27</span><span class="dim">    intro h</span></div>
+          <div class="ln on"><span class="no">29</span><span>    <span class="mark">constructor</span></span></div>
+          <div class="ln"><span class="no">31</span><span class="dim">    · intro hA</span></div>
+          <div class="ln"><span class="no">32</span><span class="dim">      exact h (Or.inl hA)</span></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <div class="subtitle"><span class="dim">🔊 チューター：</span>「かつ」は両方示さないといけないので、Lean は一つのゴールを左右に割ります。……では、最初のゴールは h のどこを使えば示せそうですか？<br><span class="mic">● </span><span class="live">あなた：h の左側の……</span></div>
+  <div class="keys">Ctrl+R 話す　←→ 段・一手　Tab 会話の履歴　L 教材ページ　Ctrl+W 自分で書く</div>
+</div>
+
+<!-- ===================================================== 教材ページ -->
+<h2>③ 教材ページ（ライブラリ）</h2>
+<p class="lead">起動するとまずここ。コースごとに章が並び、進み具合（読んだ手・確認の質問に答えた数）と「次はこれ」を出す。教材は人が書いたもの（Lean 検証済み）と、チャットから作ったもの（Lean は検証済み・説明は AI）を分けて表示。</p>
+<div class="term">
+  <div class="titlebar"><span class="t">教材</span><span class="dim">次はこれ：「∀ と ∃ を Lean で扱う」（ド・モルガンの続き）</span><span style="margin-left:auto" class="dim">🎙 「〇〇の教材を作って」と話すと作れる</span></div>
+  <div class="lib">
+    <div class="side">
+      <div class="course"><div class="name">1. 論理と集合で Lean に慣れる</div>
+        <div class="ch"><span class="ok">✓</span>命題と証明：→ と intro<span style="margin-left:auto" class="bar"><i style="width:100%"></i></span></div>
+        <div class="ch"><span class="ok">✓</span>かつ・または：constructor / cases<span style="margin-left:auto" class="bar"><i style="width:100%"></i></span></div>
+        <div class="ch"><span class="ok">✓</span>A ∩ B ⊆ A<span style="margin-left:auto" class="bar"><i style="width:100%"></i></span></div>
+        <div class="ch sel"><span class="hl">▶</span>ド・モルガン<span style="margin-left:auto" class="bar"><i style="width:45%"></i></span></div>
+        <div class="ch"><span class="dim">○</span>∀ と ∃：use / obtain<span style="margin-left:auto" class="bar"><i style="width:0"></i></span></div>
+      </div>
+      <div class="course"><div class="name">2. 等式・数・帰納法</div>
+        <div class="ch"><span class="dim">○</span>等式の書き換え：rw / calc</div>
+        <div class="ch"><span class="dim">○</span>偶数＋偶数は偶数</div>
+        <div class="ch"><span class="dim">○</span>帰納法：1+…+n = n(n+1)/2</div>
+      </div>
+      <div class="course"><div class="name">3. 関数・位相・統計</div>
+        <div class="ch"><span class="dim">○</span>単射の合成は単射</div>
+        <div class="ch"><span class="dim">○</span>開集合の共通部分</div>
+        <div class="ch"><span class="dim">○</span>速度ゾーン（半開区間）</div>
+      </div>
+      <div class="course"><div class="name">チャットから作った教材</div>
+        <div class="ch"><span class="dim">○</span>可算和集合（2026-12-01）<span class="badge b-ai">AI 作</span></div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="card"><h3>ド・モルガンの法則　<span class="badge b-ok">Lean 検証済み</span></h3>
+        <div class="math big" style="margin:4px 0 8px">(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ</div>
+        <div class="kv"><span class="dim">学ぶこと</span><span>集合の等号 → ext、「〜でない」の扱い、constructor・cases、排中律を使う場所</span>
+          <span class="dim">前提</span><span>A ∩ B ⊆ A、かつ・または</span>
+          <span class="dim">分量</span><span>11 手＋対の法則 5 手　約 20 分　確認の質問 6 問</span>
+          <span class="dim">あなたの記録</span><span>5 手まで・確認の質問 2/6・「constructor の後のゴール」でつまずき</span></div>
+      </div>
+      <div class="card"><h3>この教材の流れ</h3>
+        1. 紙で読む（ステージで一手ずつ）　2. 確認の質問　3. 自分で書く（Lean が判定）　4. まとめ（自分の言葉で 3 行）
+      </div>
+      <div class="dim">Enter 続きから　│　W 自分で書く　│　「この教材の続きで、〇〇の問題を作って」と話す</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===================================================== 教材の 1 ページ -->
+<h2>③-2 教材の中身（1 ページの作り。数学アプリの「動く教材」に合わせる）</h2>
+<p class="lead">教材は「読む → 手を動かす → 自分の言葉にする」の順。節ごとに「具体例 → 一般の形（組版した数式）→ Lean の一手 → 行間・なぜ」。段落ごとに ▶ で Gemini の声が読む（数式は読み上げ用の言い方に直す）。例題の答えは畳んであり、開く前に自分で考える。</p>
+<div class="term">
+  <div class="titlebar"><span class="t">∀ と ∃ を Lean で扱う</span><span class="badge b-ok">Lean 検証済み</span><span class="dim">節 2 / 4　「ある」を示す：use</span><span style="margin-left:auto" class="dim">▶ 続けて読む　⏸　質問する</span></div>
+  <div class="row"><div class="stage" style="flex:1;border-right:0;min-height:420px">
+    <div class="paper"><span class="dim">▶ 具体例　</span>「偶数の自然数がある」を示すには、一つ見せればよい。たとえば 4 = 2 · 2。</div>
+    <div class="paper"><span class="dim">▶ 一般の形　</span><span class="math big">∃ n, P(n)</span><span class="dim">　を示す ＝ 具体的な n を一つ与え、その n で P(n) を示す</span></div>
+    <div class="lean">
+      <div class="ln"><span class="no"> 1</span><span>example : ∃ n : ℕ, Even n := by</span></div>
+      <div class="ln on"><span class="no"> 2</span><span>  <span class="mark">use 4</span></span></div>
+      <div class="ln"><span class="no"> 3</span><span>  exact ⟨2, by norm_num⟩</span></div>
+    </div>
+    <div class="goals"><div class="goal"><div class="h">前</div><span class="hl">⊢</span> <span class="gone">∃ n, Even n</span></div><div class="goal"><div class="h">後</div><span class="hl">⊢</span> <span class="chg">Even 4</span></div></div>
+    <div class="note">▶ <b>行間・なぜ</b>　use は「証拠を出す」一手。∃ が消えて、出した 4 についてのゴールだけが残る。</div>
+    <div class="card">▸ <b>例題</b>　∃ n : ℕ, n + n = 10 を示せ。<span class="dim">（Enter で自分で書く／答えを開く）</span></div>
+    <div class="card"><b>まとめ：自分の言葉で説明できるか</b><br>・use の後、ゴールはどう変わる？　・∀ を示すときと何が違う？<span class="dim">（声で答えるとチューターが聞く）</span></div>
+  </div></div>
+  <div class="keys">▶ 読む　Space 続けて読む　Enter 次の節　W 自分で書く　Ctrl+R 質問する</div>
+</div>
+
+<!-- ===================================================== 復習 -->
+<h2>⑥ 学習ログと復習（数学アプリの仕組みを流用）</h2>
+<p class="lead">確認の質問への答え・自分で書いた証明の判定・つまずいた手を自動で学習ログに残す（手元のファイル。公開リポジトリには入れない）。1・3・7・14・30 日の間隔で「前につまずいた手」を出し直す。起動時に「今日の 10 分」を出す。</p>
+<div class="term">
+  <div class="titlebar"><span class="t">今日の 10 分</span><span class="dim">連続 4 日</span></div>
+  <div style="padding:12px 18px">
+    <div class="card"><b>復習 1</b>　ド・モルガン 手 5「constructor」　<span class="dim">理由：3 日前につまずいた</span><br>⊢ ¬x ∈ A ∧ ¬x ∈ B　のゴールに、次の一手は？　<span class="dim">（話すか、自分で書く）</span></div>
+    <div class="card"><b>新しく</b>　∀ と ∃：節 2「use」から　<span class="dim">約 8 分</span></div>
+    <div class="dim">答えたら：自信（25/50/75/90%）→ 判定 → 次に出す日を決める</div>
+  </div>
+</div>
+
+<!-- ===================================================== 声のチューターの決まり -->
+<h2>⑦ 声のチューターの決まり（数学アプリの声のチューターに合わせる）</h2>
+<div class="decide" style="margin-top:6px">
+・話す前にステージに出す（数式・Lean・状態）。記号や LaTeX は読み上げず、「画面の式のとおり」と言う。<br>
+・説明は段に分け、話している段とステージの段をそろえる。止めたいときは話しかければ止まる。<br>
+・答えのあと、確認の質問を 1 つだけ（数学アプリは聞き返さない決まりだが、ここでは「自分の言葉で説明できるか」が目的なので入れる。いらなければ外せる）。<br>
+・質問は声でも文字でも同じ。会話は既定で保存しない（学習ログに残すのは、自分の答え・判定・つまずいた手だけ）。
+</div>
+
+<!-- ===================================================== 教材生成 -->
+<h2>④ チャットから教材を作る</h2>
+<p class="lead">「可算個の開集合の和集合も開集合だよね？それの教材を作って」のように頼むと、チューターが教材の案を作り、手元の Lean で検証してから教材ページに足す。Lean が受理しなければ教材にしない（直して再試行、だめなら理由を説明）。</p>
+<div class="flow">
+  <div class="card"><div class="num">1. 頼む（声・文字）</div>「任意個の開集合の和集合が開集合になる教材を作って。証明はヒントだけで」</div>
+  <div class="card"><div class="num">2. 案を見せる</div>題名・学ぶこと・定理の主張（組版した数式）・手の数。<br><span class="dim">「これで作る？」→ はい／直して</span></div>
+  <div class="card"><div class="num">3. Lean で検証</div>AI が書いた Lean を常駐の Lean で検査（sorry・独自の公理は不可）。通らなければ自動で直して最大 3 回。<span class="badge b-ok">受理</span></div>
+  <div class="card"><div class="num">4. 教材ページに追加</div>「チャットから作った教材」に並ぶ。ゴールと仮定は Lean の出力、説明・数式は <span class="badge b-ai">AI の説明・未検証</span> と表示。保存して次回も使える。</div>
+</div>
+
+<!-- ===================================================== 教材の候補 -->
+<h2>⑤ 足す教材の候補（どれも Lean で検証してから入れる）</h2>
+<div class="decide" style="margin-top:6px">
+<table class="cur">
+<tr><th>コース</th><th>教材</th><th>学ぶ Lean</th><th>学ぶ数学</th></tr>
+<tr><td>1 論理と集合</td><td>命題と証明：P → P、P → (Q → P)</td><td>intro, exact, 関数としての証明</td><td>含意・仮定を使う</td></tr>
+<tr><td></td><td>かつ・または</td><td>constructor, cases/rcases, Or.inl</td><td>∧ ∨ の導入と除去</td></tr>
+<tr><td></td><td>A ∩ B ⊆ A ／ ド・モルガン（既存）</td><td>ext, simp only, by_cases</td><td>集合の等号、排中律</td></tr>
+<tr><td></td><td>∀ と ∃</td><td>use, obtain, ∀ の適用</td><td>量化子の入れ替え</td></tr>
+<tr><td>2 等式・数</td><td>等式の書き換え</td><td>rw, calc, ring</td><td>(a+b)² の展開</td></tr>
+<tr><td></td><td>偶数＋偶数は偶数</td><td>Even, obtain ⟨k, hk⟩, use, ring</td><td>存在の証拠を作る</td></tr>
+<tr><td></td><td>帰納法の和の公式</td><td>induction, Finset.sum_range_succ</td><td>数学的帰納法</td></tr>
+<tr><td>3 関数・位相・統計</td><td>単射の合成は単射</td><td>Function.Injective, intro, apply</td><td>写像</td></tr>
+<tr><td></td><td>開集合の共通部分／速度ゾーン（既存）</td><td>IsOpen.inter, Set.Ico</td><td>位相、半開区間</td></tr>
+</table>
+</div>
+
+</body>
+</html>
