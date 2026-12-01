@@ -28,6 +28,8 @@ export interface ChatEntry {
   isAI?: boolean;
   reply?: TutorReply;
   generated?: GeneratedStatus;
+  /** 声のチューター（Gemini Live）が画面に出した Markdown（show_on_screen。届いた順） */
+  screen?: string[];
 }
 
 export interface Position {
@@ -78,7 +80,11 @@ export type Action =
   | { type: "tour_move"; delta: number }
   | { type: "tour_close" }
   | { type: "notice"; text: string | null }
-  | { type: "check_clear" };
+  | { type: "check_clear" }
+  /** 声のチューター：発言の文字を足す（key ごとに一つの発言。無ければ作る） */
+  | { type: "live_text"; key: string; role: "user" | "tutor"; text: string; lessonId: string; stepId: string }
+  /** 声のチューター：画面に出す Markdown を足す */
+  | { type: "live_screen"; key: string; markdown: string; lessonId: string; stepId: string };
 
 export function initialState(lessonIndex = 0): ViewState {
   return {
@@ -217,6 +223,18 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
     }
     case "system":
       return push(state, { role: "system", text: action.text, lessonId: null, stepId: null });
+    case "live_text":
+    case "live_screen": {
+      const role = action.type === "live_text" ? action.role : "tutor";
+      const i = state.chat.findIndex((e) => e.requestId === action.key && e.role === role);
+      const base = i >= 0 ? state.chat[i]! : null;
+      const next: Omit<ChatEntry, "id"> = {
+        ...(base ?? { role, requestId: action.key, text: "", lessonId: action.lessonId, stepId: action.stepId, source: "Gemini Live", isAI: true }),
+        ...(action.type === "live_text" ? { text: (base?.text ?? "") + action.text } : { screen: [...(base?.screen ?? []), action.markdown] }),
+      };
+      if (base) return { ...state, chat: state.chat.map((e, j) => (j === i ? { ...next, id: base.id } : e)) };
+      return push(state, next);
+    }
     case "clarify":
       return { ...state, clarification: action.clarification };
     case "tour_open": {

@@ -6,6 +6,7 @@ import { diagramRegionIds } from "../core/lesson.ts";
 import { vennGrid, zoneCounts } from "../core/diagram.ts";
 import { tourReply, type ChatEntry, type ViewState } from "../core/state.ts";
 import type { TourStep } from "../core/tour.ts";
+import { screenBlocks } from "../core/liveTutor.ts";
 import { splitInlineMath, texToUnicode } from "../core/tex.ts";
 import type { TutorProviderInfo } from "../core/tutor.ts";
 import type { Goal, JoinedStep, Lesson, VennRegion } from "../core/types.ts";
@@ -352,6 +353,8 @@ export interface TutorView {
   voiceText: string;
   speakOn: boolean;
   recording: "idle" | "recording" | "transcribing";
+  /** 声のチューター（Gemini Live）とつながっているときの状態 */
+  live?: { status: "connecting" | "listening" | "thinking" | "speaking"; level?: number };
 }
 
 function sourceSeg(e: ChatEntry): Seg {
@@ -373,7 +376,15 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
   const IND = "  ";
   const W = Math.max(20, width - 1); // 右端にも 1 桁の余白
   lines.push([e.role === "user" ? { text: "▍", color: "white" } : { text: "▍", color: e.isAI ? C.ai : C.fixed }, sourceSeg(e), { text: ` ${about}${otherLesson}`, dim: true }]);
-  lines.push(...wrapSegs([{ text: IND }, ...prose(e.text, W - 2)], W, IND));
+  if (e.screen?.length) {
+    // 声のチューターが画面に出したもの（声の文字は同じ内容なので重ねない）
+    for (const b of e.screen.flatMap(screenBlocks)) {
+      if (b.kind === "heading") lines.push(...wrapSegs([{ text: IND }, { text: b.text, bold: true, color: C.accent }], W, IND));
+      else if (b.kind === "text") lines.push(...wrapSegs([{ text: IND }, ...prose(b.text, W - 2)], W, IND));
+      else if (b.kind === "math") lines.push(...displayMath(b.tex, state, W));
+      else for (const c of b.text.split("\n")) lines.push(...wrapSegs([{ text: `${IND}  ` }, { text: c, color: "#8fc1ff" }], W, `${IND}    `));
+    }
+  } else lines.push(...wrapSegs([{ text: IND }, ...prose(e.text, W - 2)], W, IND));
   const r = e.reply;
   if (r) {
     const section = (label: string, text: string) => {
@@ -430,7 +441,12 @@ export function tutorLines(lesson: Lesson, state: ViewState, view: TutorView, wi
     body.push(...chatEntryLines(e, lesson, state, width));
     body.push([]);
   }
-  if (state.pending) body.push(plain("… 考えています", { color: C.hl, bold: true }));
+  if (state.pending) body.push(plain("… 考えています（Esc で取り消す）", { color: C.hl, bold: true }));
+  if (view.live) {
+    const word = { connecting: "つないでいます…", listening: "聞いています（話しかけてください）", thinking: "考えています", speaking: "話しています（話しかけるか Esc で止める）" }[view.live.status];
+    const lv = view.live.level === undefined ? "" : ` ${"▮".repeat(Math.max(0, Math.min(8, Math.round((view.live.level + 60) / 6))))}`;
+    body.push([{ text: "● 会話中 ", color: "red", bold: true }, { text: word, color: C.hl }, { text: lv, color: "red" }, { text: "　Ctrl+R で終える", dim: true }]);
+  }
   if (view.recording === "recording") body.push(plain("● 聞いています（Ctrl+R を押したまま話して離す／1 回押しなら黙ると止まる）", { color: "red", bold: true }));
   if (view.recording === "transcribing") body.push(plain("… 文字にしています", { color: C.hl }));
   if (state.clarification) {
@@ -445,7 +461,7 @@ export function tutorLines(lesson: Lesson, state: ViewState, view: TutorView, wi
 export function helpLines(width: number): Line[] {
   const rows: [string, string][] = [
     ["話す・打つ", "何でも質問する。「次の一手」「一つ戻って」「図を強調して」は操作として、ほかは質問として扱う"],
-    ["Ctrl+R", "話す（押したまま話して離す／1 回押しなら黙ると止まる）"],
+    ["Ctrl+R", "Gemini の鍵があれば、声のチューターとの会話を始める・終える（話しかけるか Esc で答えを止める）。無ければ、押したまま話して離す"],
     ["i / a", "英字で打ち始める（入力モード）。/ はコマンドを打ち始める。Esc で操作のキーへ戻る。日本語はそのまま打てる"],
     ["j / k（↑ ↓）", "レンズで行を選ぶ（開いた中の行も。入力欄が空のとき）。教材ページでは教材を選ぶ"],
     ["gg / G", "最初・最後の行へ（レンズ・教材ページ・Lean の行）"],
@@ -454,7 +470,7 @@ export function helpLines(width: number): Line[] {
     ["Backspace", "全部閉じて全容へ（入力欄が空のとき）"],
     ["Ctrl+N / Ctrl+P", "次・前の一手（手を開いていれば、新しい手を開く）"],
     ["Enter", "送る（入力欄が空で解説中なら次の段）"],
-    ["Esc", "入力を消す → 解説を閉じる → 開いたものを内側から閉じる → 確認の質問をとばす → 書くのをやめる"],
+    ["Esc", "会話の答えを止める・待っている質問を取り消す → 入力を消す → 解説を閉じる → 開いたものを内側から閉じる → 確認の質問をとばす → 書くのをやめる"],
     ["Ctrl+E", "この一手を説明して（ステージで段ごとに）"],
     ["Ctrl+W", "自分で書く（いまの定理を Lean で。\\in → ∈ のように記号を入れる）"],
     ["Ctrl+T", "書いたものをチューターに見てもらう"],

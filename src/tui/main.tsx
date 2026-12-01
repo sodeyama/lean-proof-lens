@@ -31,6 +31,7 @@ import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
 import { createGeminiSpeaker } from "../node/geminiTts.ts";
 import { getSecret, loadOpRefs, takeFromEnv } from "../node/secrets.ts";
+import { ensureDuplexBinary, openLiveSession } from "../node/geminiLive.ts";
 import { detectVoice, ensureListenBinary, LiveListener, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
 import { App } from "./App.tsx";
 import { setFigureRenderer, setMathImager } from "./math.ts";
@@ -87,6 +88,17 @@ takeFromEnv(["GEMINI_API_KEY"]);
 const secretsArg = process.argv.indexOf("--secrets");
 if (secretsArg >= 0) notes.push(...loadOpRefs(process.argv[secretsArg + 1] ?? ".env.op", ["GEMINI_API_KEY"]));
 
+// 声のチューター：GEMINI_API_KEY があり、音の出入り口（lpl-duplex。エコーキャンセル付き）を使えれば、Ctrl+R で Gemini Live と会話する
+const liveReady = getSecret("GEMINI_API_KEY") && process.env.LPL_LIVE !== "0" ? await ensureDuplexBinary() : { ok: false };
+if (liveReady.message) notes.push(liveReady.message);
+const liveService = liveReady.ok
+  ? {
+      label: "Gemini Live",
+      open: (h: import("../core/liveTutor.ts").LiveHandlers, system: () => string) =>
+        openLiveSession({ apiKey: () => getSecret("GEMINI_API_KEY"), system, model: process.env.LPL_LIVE_MODEL, voice: process.env.LPL_LIVE_VOICE }, h),
+    }
+  : undefined;
+
 // 読み上げ：GEMINI_API_KEY があれば Gemini TTS（数学アプリと同じモデル・声）、なければ macOS の say
 const speakListeners = new Set<(msg: string) => void>();
 const gemini =
@@ -111,6 +123,7 @@ const initialLesson = arg
 const provider = providers.find((p) => p.id === initialProviderId)!;
 const startup = [
   "ようこそ。声（Ctrl+R）か文字で、何でも質問してください。答えは左のステージ（数式・Lean・状態の変化）で見せます。",
+  ...(liveService ? ["声の会話: Gemini Live。Ctrl+R で始めて終える。話しかけるか Esc で答えを止められる。会話中は声と画面の内容（教材・手・Lean の状態）を Google に送る。"] : []),
   math.reason,
   gemini
     ? `読み上げ: ${gemini.label}。Ctrl+O で ON / OFF。ON の間は${gemini.destination}。`
@@ -172,6 +185,7 @@ const instance = render(
       },
       progress,
       inspect,
+      ...(liveService ? { live: liveService } : {}),
       chatLog: (e) => chatLog.write(e),
       makeLesson: leanServer
         ? (topic, provider, currentLesson, onProgress, plan) =>

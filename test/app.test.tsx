@@ -120,6 +120,56 @@ describe("TUI", () => {
     app.unmount();
   });
 
+  it("声のチューター：Ctrl+R で会話を始め、声の文字と画面に出した式がチューター欄に出る。Esc で答えを止め、打った質問は Live に送る", async () => {
+    let h: import("../src/core/liveTutor.ts").LiveHandlers | null = null;
+    const calls: string[] = [];
+    const session = { sendText: (t: string) => calls.push(`text:${t}`), stop: () => calls.push("stop"), close: () => calls.push("close"), speaking: false };
+    const app = mount({ live: { label: "Gemini Live", open: (handlers) => ((h = handlers), session) } });
+    await app.type("\x12"); // Ctrl+R
+    expect(h).not.toBeNull();
+    h!.onStatus("listening");
+    await app.type("");
+    expect(app.frame()).toContain("● 会話中");
+    h!.onUser("差分商", false);
+    h!.onUser("って何？", true);
+    h!.onTutor("割線の傾きです。");
+    await h!.runTool("show_on_screen", { markdown: "## 差分商\n平均の傾き" });
+    const r = (await h!.runTool("read_current", {})) as { lesson: { id: string } };
+    expect(r.lesson.id).toBe("de-morgan");
+    h!.onStatus("speaking");
+    await app.type("");
+    const f = app.frame();
+    expect(f).toContain("差分商って何？");
+    expect(f).toContain("平均の傾き");
+    expect(f).toContain("Gemini Live");
+    await app.type("\x1b"); // Esc：答えを止める
+    expect(calls).toContain("stop");
+    await app.type("なぜ？");
+    await app.type("\r");
+    expect(calls.some((c) => c.startsWith("text:なぜ"))).toBe(true);
+    await h!.runTool("go_to", { target: "next" });
+    await app.type("");
+    expect(app.frame()).toContain("一手 2/11");
+    await app.type("\x12"); // もう一度で終える
+    expect(calls).toContain("close");
+    app.unmount();
+  });
+
+  it("答えを待っている AI への質問は Esc で取り消せる", async () => {
+    const { p, calls } = deferredProvider();
+    const app = mount({ providers: [p] });
+    await app.type("ここ、何を証明してる？");
+    await app.type("\r");
+    expect(app.frame()).toContain("考えています");
+    await app.type("\x1b");
+    expect(app.frame()).toContain("質問を取り消しました。");
+    expect(app.frame()).not.toContain("考えています");
+    calls[0]!.resolve({ answer: "遅れて届いた答え", reading: "", reason: "", hint: "", tex: [], refs: [], suggest: null, tour: null, lean: null, check: null } as never);
+    await app.type("");
+    expect(app.frame()).not.toContain("遅れて届いた答え");
+    app.unmount();
+  });
+
   it("開いた中の補題でさらに開くと入れ子になる。Esc / ← で内側から閉じ、Backspace で全部閉じる", async () => {
     const app = mount();
     await app.type("\x1b[B"); // 2 手目を選ぶ（いまの手も移る）

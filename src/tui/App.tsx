@@ -14,11 +14,12 @@ import { parseMouse, type MouseEvent } from "../core/mouse.ts";
 import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
 import { libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
 import type { Curriculum } from "../core/curriculum.ts";
-import { activate, closeInnermost, leanNameOfDefinition, lensItems, overviewRow, overviewStep, sameCursor, visibleRows, type Cursor, type LensContext, type LensMove, type NameInfo, type OpenLevel } from "../core/lens.ts";
+import { activate, closeInnermost, focusLabel, leanNameOfDefinition, lensItems, overviewRow, overviewStep, sameCursor, visibleRows, type Cursor, type LensContext, type LensMove, type NameInfo, type OpenLevel } from "../core/lens.ts";
 import { lensLines } from "./lensPane.ts";
 import { DEFINITIONS } from "../core/definitions.ts";
 import { tourReply } from "../core/state.ts";
 import { formulaRows, pageFirstStep, pageFormula, pageOf } from "../core/lesson.ts";
+import { liveSystemText, runLiveTool, type LiveEnv, type LiveHandlers, type LiveSession, type LiveStatus } from "../core/liveTutor.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
 /** ホイール 1 目盛りで動かす行の数（教材ページ・候補の無いレンズの焦点） */
@@ -56,6 +57,8 @@ export interface Services {
     onProgress: (p: { stage: "drafting" | "checking" | "repairing" | "saving"; attempt: number }) => void,
     plan?: { planId: string; course: string },
   ) => Promise<{ ok: true; lesson: Lesson; attempts: number } | { ok: false; reason: string; attempts: number }>;
+  /** 声のチューター（Gemini Live）。あれば Ctrl+R でリアルタイムの会話を始める・終える */
+  live?: { label: string; open(h: LiveHandlers, system: () => string): LiveSession };
   /** Lean に名前を問い合わせる（#check と #print。レンズで定義・補題に寄ったとき） */
   inspect?: (name: string) => Promise<NameInfo>;
   /** 会話を手元のファイルに残す */
@@ -137,6 +140,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   /** レンズから別の教材へ移ったときの、戻り先（Esc で戻る） */
   const [lensReturn, setLensReturn] = useState<{ lessonIndex: number; stepIndex: number; chain: OpenLevel[]; cursor: Cursor; title: string }[]>([]);
   const [infos, setInfos] = useState<Record<string, NameInfo | undefined>>({});
+  const infosRef = useRef(infos);
+  infosRef.current = infos;
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
   /** vim の挿入モード：i・a・/ で入る。入力欄が空でなければ、それも入力中とみなす。Esc・送信で通常モードへ */
@@ -186,6 +191,145 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const system = useCallback((text: string) => dispatch({ type: "system", text }), []);
 
   // ---- チューターに聞く -------------------------------------------------
+  // ---- 声のチューター（Gemini Live） --------------------------------------
+  // 終わるときは会話を閉じる（マイクとスピーカーの補助コマンドも止まる）
+  useEffect(() => () => liveRef.current?.close(), []);
+  const liveRef = useRef<LiveSession | null>(null);
+  const [live, setLive] = useState<{ status: Exclude<LiveStatus, "closed">; level?: number } | null>(null);
+  /** いまの発言の key（学習者の声・チューターの答え）。一つの発言を一つの行にまとめる */
+  const liveKeys = useRef<{ user: string | null; tutor: string | null; n: number }>({ user: null, tutor: null, n: 0 });
+  /** レンズで開いている所（道具の read_current が読む） */
+  const liveFocus = useRef("");
+  useEffect(() => {
+    const top = chain.at(-1);
+    const l = lessonsRef.current[state.lessonIndex];
+    liveFocus.current = top && l ? focusLabel(top.focus, l, state.stepIndex) : "全容";
+  }, [chain, cursor, state.lessonIndex, state.stepIndex]);
+  const liveEnv = (): LiveEnv => ({ lessons: lessonsRef.current, lessonIndex: stateRef.current.lessonIndex, stepIndex: stateRef.current.stepIndex, focus: liveFocus.current, infos: infosRef.current });
+  const liveWhere = () => {
+    const l = lessonsRef.current[stateRef.current.lessonIndex]!;
+    return { lessonId: l.content.id, stepId: l.steps[stateRef.current.stepIndex]?.stepId ?? "" };
+  };
+  const liveKey = (role: "user" | "tutor") => {
+    const k = liveKeys.current;
+    if (!k[role]) k[role] = `live-${role}-${++k.n}-${Date.now()}`;
+    return k[role]!;
+  };
+
+  /** 道具 go_to：次・前の手、全容、手の id、教材の id */
+  const liveGoTo = (target: string): unknown => {
+    const t = target.trim();
+    const ls = lessonsRef.current;
+    const l = ls[stateRef.current.lessonIndex]!;
+    if (t === "next" || t === "previous") {
+      dispatch({ type: "command", command: { name: t === "next" ? "next_step" : "previous_step" } });
+      return { ok: true };
+    }
+    if (t === "overview") {
+      setChain([]);
+      return { ok: true };
+    }
+    const st = l.steps.find((x) => x.stepId === t);
+    if (st) {
+      dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
+      return { ok: true };
+    }
+    const i = ls.findIndex((x) => x.content.id === t);
+    if (i >= 0) {
+      setView("learn");
+      dispatch({ type: "open_lesson", lessonIndex: i });
+      return { ok: true, lesson: ls[i]!.content.title };
+    }
+    return { error: `「${t}」へは動けません。next・previous・overview・手の id・教材の id のどれかを渡してください` };
+  };
+
+  const toggleLive = () => {
+    if (!services.live) return;
+    if (liveRef.current) {
+      liveRef.current.close();
+      liveRef.current = null;
+      setLive(null);
+      return;
+    }
+    services.stopSpeaking?.();
+    liveKeys.current = { user: null, tutor: null, n: liveKeys.current.n };
+    setLive({ status: "connecting" });
+    try {
+      liveRef.current = services.live.open(
+        {
+          onUser: (text, final) => {
+            // 学習者が話し始めたら、チューターの次の答えは新しい行に
+            liveKeys.current.tutor = null;
+            if (text) dispatch({ type: "live_text", key: liveKey("user"), role: "user", text, ...liveWhere() });
+            if (final) liveKeys.current.user = null;
+          },
+          onTutor: (text) => {
+            liveKeys.current.user = null;
+            dispatch({ type: "live_text", key: liveKey("tutor"), role: "tutor", text, ...liveWhere() });
+          },
+          onTurnEnd: () => {
+            liveKeys.current.tutor = null;
+          },
+          runTool: async (name, args) => {
+            if (name === "show_on_screen") {
+              liveKeys.current.user = null;
+              dispatch({ type: "live_screen", key: liveKey("tutor"), markdown: String(args.markdown ?? ""), ...liveWhere() });
+              return { ok: true };
+            }
+            if (name === "go_to") return liveGoTo(String(args.target ?? ""));
+            // 定義集に無い Lean の名前は、常駐の Lean に #check・#print を問い合わせる
+            if (name === "read_definition" && services.inspect) {
+              const q = String(args.name ?? "").trim();
+              if (q && /[A-Za-z]/.test(q) && !infosRef.current[q]) {
+                try {
+                  const info = await services.inspect(q);
+                  infosRef.current = { ...infosRef.current, [q]: info };
+                } catch {
+                  // 引けなくても定義集で答える
+                }
+              }
+            }
+            return runLiveTool(name, args, liveEnv());
+          },
+          onStatus: (st, detail) => {
+            if (st === "closed") {
+              liveRef.current = null;
+              setLive(null);
+              if (detail) system(`声の会話：${detail}`);
+              return;
+            }
+            setLive((v) => ({ ...(v ?? {}), status: st }));
+          },
+          onLevel: (db) => setLive((v) => (v ? { ...v, level: db } : v)),
+        },
+        () => liveSystemText(liveEnv()),
+      );
+    } catch (e) {
+      liveRef.current = null;
+      setLive(null);
+      system(`声の会話を始められませんでした：${(e as Error).message}`);
+    }
+  };
+
+  /** 会話中に打った質問は、Live に送る（声で答える） */
+  const sendLiveText = (text: string) => {
+    liveKeys.current = { ...liveKeys.current, user: null, tutor: null };
+    dispatch({ type: "live_text", key: liveKey("user"), role: "user", text, ...liveWhere() });
+    liveKeys.current.user = null;
+    liveRef.current?.sendText(text);
+  };
+
+  /** 答えを待っている AI への質問（Esc で取り消す） */
+  const asking = useRef<{ requestId: string; abort: () => void } | null>(null);
+  const cancelAsk = (): boolean => {
+    const a = asking.current;
+    if (!a || stateRef.current.pending?.requestId !== a.requestId) return false;
+    asking.current = null;
+    a.abort();
+    dispatch({ type: "tutor_error", requestId: a.requestId, message: "質問を取り消しました。" });
+    return true;
+  };
+
   const ask = useCallback(
     (question: string, mode?: TutorMode, attempt?: TutorAttempt) => {
       const s = stateRef.current;
@@ -212,10 +356,14 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       });
       dispatch({ type: "tutor_request", requestId, lessonId: l.content.id, stepId: st.stepId, question });
       const p = provider;
-      p.ask(req)
+      const ac = new AbortController();
+      asking.current = { requestId, abort: () => ac.abort() };
+      p.ask(req, ac.signal)
         .then((reply) => {
+          if (ac.signal.aborted) return;
+          asking.current = null;
           dispatch({ type: "tutor_reply", requestId, lessonId: l.content.id, stepId: st.stepId, reply, source: p.id, isAI: p.isAI });
-          if (speakOn && services.speak && !reply.tour) services.speak(speechText([reply.answer, reply.hint].filter(Boolean).join("。")));
+          if (speakOn && services.speak && !reply.tour && !liveRef.current) services.speak(speechText([reply.answer, reply.hint].filter(Boolean).join("。")));
           if (reply.lean && services.verifyGenerated) {
             dispatch({ type: "generated_status", requestId, status: { state: "checking" } });
             services
@@ -236,6 +384,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           }
         })
         .catch((e: Error) => {
+          if (ac.signal.aborted) return;
+          asking.current = null;
           dispatch({ type: "tutor_error", requestId, message: `${p.label} から返答を得られませんでした: ${e.message.slice(0, 300)}　教材・固定ヒント・画面の操作はそのまま使えます（/tutor fixed で切替）。` });
           if (p.isAI) {
             // 障害時は固定ヒントで続ける（AI の返答とは表示を分ける）
@@ -365,7 +515,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           dispatch({ type: "command", command: parsed.command });
           return;
         case "question":
-          ask(parsed.text);
+          if (liveRef.current) sendLiveText(parsed.text);
+          else ask(parsed.text);
           return;
         case "reject":
           system(parsed.reason);
@@ -500,7 +651,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     setTab("lean");
     const e = tourReply(stateRef.current);
     const st = e?.reply?.tour?.steps[state.tour.index];
-    if (!st || !speakOn || !services.speak) return;
+    if (!st || !speakOn || !services.speak || liveRef.current) return;
     const last = state.tour.index >= (e?.reply?.tour?.steps.length ?? 0) - 1;
     const next = e?.reply?.tour?.steps[state.tour.index + 1];
     if (next) services.prefetchSpeech?.(speechText(`${next.title}。${next.explain}`));
@@ -514,7 +665,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const lessonForSpeech = lessons[state.lessonIndex];
   const stepForSpeech = lessonForSpeech?.steps[state.stepIndex];
   useEffect(() => {
-    if (!speakOn || !services.speak || !stepForSpeech) return;
+    if (!speakOn || !services.speak || !stepForSpeech || liveRef.current) return;
     services.speak(speechText(`${pageOf(lessonsRef.current[stateRef.current.lessonIndex]!, stepForSpeech.index).inPage + 1}。${stepForSpeech.content.title}。${stepForSpeech.content.text}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speakOn, stepForSpeech?.stepId, state.lessonIndex]);
@@ -910,7 +1061,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       return;
     }
     // どこでも効くキー
-    if (key.ctrl && ch === "r") return toggleRecording();
+    if (key.ctrl && ch === "r") return services.live ? toggleLive() : toggleRecording();
     if (key.ctrl && ch === "o") return toggleSpeak();
     if (key.ctrl && ch === "t") return reviewPractice();
 
@@ -1003,7 +1154,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     }
     // Esc：入力を消す（入力モードをやめる） → 解説を閉じる → 確認の質問をとばす → 書くのをやめる → ヘルプを閉じる
     if (key.escape) {
+      if (liveRef.current && live && (live.status === "speaking" || live.status === "thinking")) return liveRef.current.stop();
       if (input || typing) return (setInput(""), setTyping(false));
+      if (cancelAsk()) return;
       if (state.tour) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
       if (lensActive() && lensClose()) return;
       if (lensActive() && lensGoBack()) return;
@@ -1024,11 +1177,13 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   // ---- 配置 ---------------------------------------------------------------
   const { columns, rows } = dims;
+  const rKey = services.live ? (live ? "Ctrl+R 会話を終える · Esc 答えを止める" : "Ctrl+R 声で会話") : "Ctrl+R 話す";
   const tutorView = {
     provider,
     voiceText: `${services.voice?.description ?? "未設定"}${services.speakLabel ? `・読み上げ: ${services.speakLabel}` : ""}`,
     speakOn,
     recording,
+    ...(live ? { live } : {}),
   };
 
   // 上の帯：教材名・検証・手の進み具合
@@ -1123,14 +1278,14 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       {focus === "edit"
         ? "Enter 改行 · 矢印 移動 · Ctrl+I 字下げ · Ctrl+T 見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 質問欄へ"
         : typing || input
-          ? "入力中：Enter 送る · Esc 消して操作のキーへ戻る · Ctrl+U 消す · Ctrl+R 話す"
+          ? `入力中：Enter 送る · Esc 消して操作のキーへ戻る · Ctrl+U 消す · ${rKey}`
           : view === "library"
-          ? "j/k 選ぶ · gg/G 最初/最後 · l/Enter 開く · Ctrl+F/B ページ送り · i 打つ · / コマンド · Tab 学習画面 · Ctrl+R 話す · Ctrl+C 終了"
+          ? `j/k 選ぶ · gg/G 最初/最後 · l/Enter 開く · Ctrl+F/B ページ送り · i 打つ · / コマンド · Tab 学習画面 · ${rKey} · Ctrl+C 終了`
           : state.tour
             ? "解説中：l / Enter 次の段 · h 前の段 · Esc 閉じる · 質問は日本語ならそのまま、英字は i のあと／話す"
             : practice
-              ? `h/l 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材`
-              : `${lensReturn.length > 0 && chain.length === 0 ? `Esc 「${lensReturn.at(-1)!.title}」へ戻る · ` : ""}j/k 選ぶ · l/Enter 開閉 · h/Esc 内側から閉じる · gg/G 最初/最後 · BS 全容 · i 打つ · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明 · Ctrl+W 書く · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+              ? `h/l 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · ${rKey} · Ctrl+O 読み上げ · Tab 教材`
+              : `${lensReturn.length > 0 && chain.length === 0 ? `Esc 「${lensReturn.at(-1)!.title}」へ戻る · ` : ""}j/k 選ぶ · l/Enter 開閉 · h/Esc 内側から閉じる · gg/G 最初/最後 · BS 全容 · i 打つ · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明 · Ctrl+W 書く · ${rKey} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
     </Text>
   );
 
