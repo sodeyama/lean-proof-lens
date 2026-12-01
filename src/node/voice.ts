@@ -61,6 +61,10 @@ export interface LiveUpdate {
   text: string;
   /** 入力の大きさ（dB） */
   level?: number;
+  /** 録音が始まった（補助コマンドが ready を出した） */
+  ready?: boolean;
+  /** 聞いている途中で補助コマンドが止まった（理由） */
+  ended?: string;
 }
 
 /**
@@ -72,6 +76,9 @@ export class LiveListener {
   private finals = "";
   private partial = "";
   private error = "";
+  private ready = false;
+  private maxLevel = -120;
+  private stopping = false;
   private done: Promise<void> | null = null;
 
   get recording(): boolean {
@@ -83,6 +90,9 @@ export class LiveListener {
     this.finals = "";
     this.partial = "";
     this.error = "";
+    this.ready = false;
+    this.maxLevel = -120;
+    this.stopping = false;
     const args = ["--locale", process.env.LPL_VOICE_LOCALE ?? "ja-JP", ...hints.flatMap((h) => ["--hint", h])];
     const proc = spawn(LISTEN_BIN, args, { stdio: ["pipe", "pipe", "pipe"] });
     this.proc = proc;
@@ -103,14 +113,22 @@ export class LiveListener {
         this.partial = "";
         onUpdate({ text: text() });
       } else if (m.type === "level" && typeof m.db === "number") {
+        this.maxLevel = Math.max(this.maxLevel, m.db);
         onUpdate({ text: text(), level: m.db });
+      } else if (m.type === "ready") {
+        this.ready = true;
+        onUpdate({ text: text(), ready: true });
       } else if (m.type === "error") {
         this.error = m.message ?? "音声認識に失敗しました";
       }
     });
-    proc.stderr?.on("data", (d) => (this.error ||= String(d).slice(0, 300)));
+    proc.stderr?.on("data", (d) => (this.error ||= String(d).trim().slice(0, 300)));
     this.done = new Promise((resolve) => {
-      proc.on("close", () => resolve());
+      proc.on("close", (code, signal) => {
+        // 止める前に終わった：理由をすぐ知らせる
+        if (!this.stopping) onUpdate({ text: text(), ended: this.error || `音声認識の補助コマンドが終了しました（${code ?? signal}）` });
+        resolve();
+      });
       proc.on("error", (e) => {
         this.error ||= String(e);
         resolve();
@@ -123,16 +141,27 @@ export class LiveListener {
     const proc = this.proc;
     if (!proc) throw new Error("録音していません");
     this.proc = null;
+    this.stopping = true;
     proc.stdin?.end("\n");
     const timer = setTimeout(() => proc.kill("SIGKILL"), 5000);
     await this.done;
     clearTimeout(timer);
     const text = normalizeTranscript(this.finals + this.partial);
-    if (!text) throw new Error(this.error ? `音声認識に失敗しました: ${this.error}` : "声を聞き取れませんでした");
+    if (!text) throw new Error(this.diagnose());
     return text;
   }
 
+  /** 聞き取れなかった理由の見当（画面に出す） */
+  private diagnose(): string {
+    if (this.error) return `音声認識に失敗しました: ${this.error}`;
+    if (!this.ready) return "マイクの準備が終わる前に止まりました（Ctrl+R の後、「聞いています」が出てから話してください）";
+    const lv = Math.round(this.maxLevel);
+    if (this.maxLevel < -50) return `声を聞き取れませんでした。マイクにほとんど音が届いていません（最大 ${lv} dB）。入力デバイスとマイクの許可（システム設定 › プライバシーとセキュリティ › マイク で、このターミナル）を確かめてください`;
+    return `声を聞き取れませんでした（音は届いています。最大 ${lv} dB）。もう少しはっきり、マイクの近くで話してみてください`;
+  }
+
   cancel(): void {
+    this.stopping = true;
     this.proc?.kill("SIGKILL");
     this.proc = null;
   }
