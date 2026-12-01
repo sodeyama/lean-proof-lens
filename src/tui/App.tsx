@@ -16,6 +16,8 @@ import { libraryItems, libraryLines, type LessonProgressView } from "./library.t
 import type { Curriculum } from "../core/curriculum.ts";
 import { stageLines } from "./stage.ts";
 import { deepItems, deepLines } from "./deepPane.ts";
+import { definitionPageLines } from "./definitionPage.ts";
+import { DEFINITIONS } from "../core/definitions.ts";
 import { tourReply } from "../core/state.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
@@ -124,6 +126,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [progressTick, setProgressTick] = useState(0);
   const [making, setMaking] = useState<string | null>(null);
   const [deep, setDeep] = useState<number | null>(null);
+  const [defPage, setDefPage] = useState<string | null>(null);
   const [lookups, setLookups] = useState<Record<string, string | undefined>>({});
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
@@ -417,6 +420,20 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deep, state.stepIndex, state.lessonIndex]);
 
+  // 定義のページで、Lean の名前の主張を問い合わせる
+  useEffect(() => {
+    if (!defPage || !services.lookup) return;
+    const d = DEFINITIONS.find((x) => x.key === defPage);
+    for (const n of (d?.lean ?? []).filter((x) => /^[A-Z][A-Za-z.]+$/.test(x)).slice(0, 2)) {
+      if (lookups[n] !== undefined) continue;
+      services
+        .lookup(n)
+        .then((r) => setLookups((m) => ({ ...m, [n]: r })))
+        .catch((e: Error) => setLookups((m) => ({ ...m, [n]: `（問い合わせに失敗：${e.message.slice(0, 80)}）` })));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defPage]);
+
   // 会話を手元のファイルに残す（新しく増えた発言だけ）
   const loggedChat = useRef(0);
   useEffect(() => {
@@ -475,6 +492,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const openFromLibrary = (i: number) => {
     const l = lessonsRef.current[i];
     if (!l) return;
+    setDefPage(null);
     dispatch({ type: "open_lesson", lessonIndex: i });
     const last = services.progress?.all()[l.content.id]?.lastStepId;
     if (last) dispatch({ type: "command", command: { name: "go_to_step", stepId: last } });
@@ -649,6 +667,11 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   // ---- マウス：クリックした行の動作（行に付けた action）を実行する。ホイールで前後へ
   function activateLibrary(k: string) {
+    if (k.startsWith("def:")) {
+      setDefPage(k.slice(4));
+      setView("learn");
+      return;
+    }
     if (k.startsWith("plan:")) {
       const plan = curricula.flatMap((c) => c.chapters.flatMap((ch) => ch.sections.flatMap((sec) => sec.planned.map((p) => ({ p, c }))))).find((x) => `plan:${x.p.id}` === k);
       if (plan) makeFromChat(plan.p.topic, { planId: plan.p.id, course: plan.c.title });
@@ -689,6 +712,10 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const a = lineAction(stage(wStage, stageH).slice(0, stageH)[row]);
     if (!a) return;
     const [kind, arg] = [a.slice(0, a.indexOf(":")), a.slice(a.indexOf(":") + 1)];
+    if (kind === "open") {
+      setDefPage(null);
+      return dispatch({ type: "open_lesson", lessonIndex: Number(arg) });
+    }
     if (kind === "step") {
       const st = lesson.steps[Number(arg)];
       if (st) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
@@ -772,16 +799,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       const pos = Math.max(0, keys.indexOf(libKey));
       if (key.upArrow) return setLibKey(keys[Math.max(0, pos - 1)]!);
       if (key.downArrow) return setLibKey(keys[Math.min(keys.length - 1, pos + 1)]!);
-      if (empty && key.return) {
-        if (libKey.startsWith("plan:")) {
-          const plan = curricula.flatMap((c) => c.chapters.flatMap((ch) => ch.sections.flatMap((sec) => sec.planned.map((p) => ({ p, c })))))
-            .find((x) => `plan:${x.p.id}` === libKey);
-          if (plan) return makeFromChat(plan.p.topic, { planId: plan.p.id, course: plan.c.title });
-          return;
-        }
-        const i = lessonsRef.current.findIndex((l) => `lesson:${l.content.id}` === libKey.replace(/^c:/, ""));
-        if (i >= 0) return openFromLibrary(i);
-      }
+      if (empty && key.return) return activateLibrary(libKey);
     } else if (empty) {
       // 学習画面：入力が空なら ←→ で解説の段か一手、↑↓ で Lean の行
       if (state.tour) {
@@ -798,6 +816,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     // Esc：入力を消す → 解説を閉じる → 確認の質問をとばす → 書くのをやめる → ヘルプを閉じる
     if (key.escape) {
       if (input) return setInput("");
+      if (defPage) return setDefPage(null);
       if (state.tour) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
       if (state.check) return (dispatch({ type: "check_clear" }), dispatch({ type: "notice", text: "確認の質問をとばしました。" }));
       if (practice) return (setPractice(null), dispatch({ type: "notice", text: "書くのをやめました（Ctrl+W で書いた内容に戻れます）。" }));
@@ -854,7 +873,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   // ステージ：解説の段 ＞ 自分で書く ＞ 一手の場面
   const practiceLesson = practice ? lessons.find((l) => l.content.id === practice.template.lessonId) : undefined;
   const stage = (w: number, h: number): Line[] =>
-    deep !== null
+    defPage !== null
+      ? definitionPageLines(defPage, lessons, lookups, w)
+      : deep !== null
       ? deepLines(lessons, deepItems(lessons, lesson, state.stepIndex), deep, lookups, state, w)
       : showHelp
       ? helpLines(w)

@@ -246,7 +246,8 @@ describe("AI の例", () => {
     expect(app.frame()).toContain("Lean が受理した");
     await app.type("\t");
     expect(app.frame()).toContain("チャットから作った教材");
-    for (let i = 0; i < 30; i++) await app.type("\x1b[B"); // チャットから作った教材は一番下
+    // 右の紹介欄に AI の例が出るまで下へ（チャットから作った教材は、定義の一覧の手前）
+    for (let i = 0; i < 80 && !/AI の例：テスト\s+ Lean/.test(app.frame()); i++) await app.type("\x1b[B");
     await app.type("\r");
     expect(app.frame()).toContain("AI の例：テスト");
     expect(app.frame()).toContain("Lean が受理（AI 作）");
@@ -482,6 +483,35 @@ describe("マウス", () => {
     r.stdin.write(`\x1b[<0;6;${y}M`);
     await tick();
     expect(r.lastFrame()).toContain("一手 1/6");
+    r.unmount();
+  });
+});
+
+describe("定義のページ", () => {
+  it("教材ページの「定義（用語集）」から開くと、紙の定義・説明・例・反例・使っている教材が出る", async () => {
+    const r = render(<App lessons={lessons()} initialLesson={DM()} size={{ columns: 170, rows: 70 }} services={{ providers: [fixed()] }} startInLibrary />);
+    await tick();
+    expect(r.lastFrame()).toContain("定義（用語集）");
+    // 右の紹介欄に「定義：開集合」が出るまで下へ。そこで、その行をクリックして開く
+    for (let i = 0; i < 120 && !(r.lastFrame() ?? "").includes("定義：開集合"); i++) {
+      r.stdin.write("\x1b[B");
+      await tick(20);
+    }
+    const lines = (r.lastFrame() ?? "").split("\n");
+    const y = lines.findIndex((l) => /📖 開集合/.test(l)) + 1;
+    expect(y).toBeGreaterThan(0);
+    r.stdin.write(`\x1b[<0;6;${y}M`); // 選んである行をもう一度クリック → 開く
+    await tick();
+    const f = r.lastFrame() ?? "";
+    expect(f).toContain("定義：開集合");
+    expect(f).toContain("紙の定義");
+    expect(f).toContain("噛み砕くと");
+    expect(f).toContain("反例");
+    expect(f).toContain("この定義を使っている教材");
+    expect(f).toContain("→ 位相：開集合 2 つの共通部分");
+    r.stdin.write("\x1b"); // Esc で閉じる
+    await tick();
+    expect(r.lastFrame()).not.toContain("定義：開集合");
     r.unmount();
   });
 });

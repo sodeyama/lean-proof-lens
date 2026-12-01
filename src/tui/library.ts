@@ -3,11 +3,12 @@
  * Enter で開く。Tab で学習画面との間を行き来する。
  */
 import { curriculumRows, type Curriculum, type PlannedLesson } from "../core/curriculum.ts";
+import { DEFINITIONS } from "../core/definitions.ts";
 import type { Lesson } from "../core/types.ts";
 import { clipLine, plain, sideBySide, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { texToUnicode } from "../core/tex.ts";
 import { inlineMathSeg } from "./math.ts";
-import { C } from "./panes.ts";
+import { C, inline } from "./panes.ts";
 
 export interface LessonProgressView {
   visited: string[];
@@ -51,7 +52,8 @@ export type LibraryRow =
   | { kind: "chapter"; text: string }
   | { kind: "section"; text: string }
   | { kind: "lesson"; key: string; lessonIndex: number; depth: number }
-  | { kind: "plan"; key: string; plan: PlannedLesson; section: string };
+  | { kind: "plan"; key: string; plan: PlannedLesson; section: string }
+  | { kind: "def"; key: string; defKey: string; title: string };
 
 /** 教材ページの行（コースごとの教材、そのあとにカリキュラムの章・節の木）と、選べる行の key の並び */
 export function libraryItems(lessons: Lesson[], curricula: Curriculum[]): { rows: LibraryRow[]; keys: string[] } {
@@ -80,7 +82,10 @@ export function libraryItems(lessons: Lesson[], curricula: Curriculum[]): { rows
     }
     rows.push({ kind: "lesson", key: `lesson:${l.content.id}`, lessonIndex: i, depth: 0 });
   }
-  const keys = rows.flatMap((r) => (r.kind === "lesson" || r.kind === "plan" ? [r.key] : []));
+  // 定義（用語集）：定義を一つの読み物として開ける
+  rows.push({ kind: "course", text: "定義（用語集）" });
+  for (const d of DEFINITIONS) rows.push({ kind: "def", key: `def:${d.key}`, defKey: d.key, title: d.title });
+  const keys = rows.flatMap((r) => (r.kind === "lesson" || r.kind === "plan" || r.kind === "def" ? [r.key] : []));
   return { rows, keys };
 }
 
@@ -110,7 +115,11 @@ export function libraryLines(
     else {
       const sel = r.key === selectedKey;
       if (sel) selRow = left.length;
-      const indent = r.kind === "plan" || r.depth ? "     " : "  ";
+      const indent = r.kind === "plan" || (r.kind === "lesson" && r.depth) ? "     " : "  ";
+      if (r.kind === "def") {
+        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: "  📖 ", dim: true }, { text: r.title, inverse: sel, bold: sel }], leftW));
+        continue;
+      }
       if (r.kind === "plan") {
         left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: `${indent}＋ ` , dim: true }, { text: r.plan.title, inverse: sel, dim: !sel }, { text: "（予定）", dim: true }], leftW));
         continue;
@@ -139,8 +148,15 @@ export function libraryLines(
 
   // 右：選んだ教材か予定の紹介
   const right: Line[] = [];
-  const sel = rows.find((r) => (r.kind === "lesson" || r.kind === "plan") && r.key === selectedKey);
-  if (sel?.kind === "plan") {
+  const sel = rows.find((r) => (r.kind === "lesson" || r.kind === "plan" || r.kind === "def") && r.key === selectedKey);
+  if (sel?.kind === "def") {
+    const d = DEFINITIONS.find((x) => x.key === sel.defKey)!;
+    right.push([{ text: `定義：${d.title}`, bold: true }]);
+    right.push([]);
+    right.push(...wrapSegs([...inline(d.paper, rightW)], rightW, ""));
+    right.push([]);
+    right.push(plain("Enter で定義のページを開く（噛み砕いた説明・例・反例・Lean・この定義を使う教材）", { color: C.hl }));
+  } else if (sel?.kind === "plan") {
     right.push([{ text: sel.plan.title, bold: true }, { text: "  " }, { text: " まだ無い ", color: "black", bg: "yellow" }]);
     right.push(plain(sel.section, { dim: true }));
     right.push([]);
@@ -151,7 +167,8 @@ export function libraryLines(
     right.push(...lessonCard(lessons, sel.lessonIndex, progress, rightW));
   }
 
-  const head: Line[] = [[{ text: "教材", bold: true, color: C.accent }, { text: `  ${lessons.length} 本・予定 ${keys.length - lessonKeys.length} 節`, dim: true }], [{ text: "─".repeat(width), dim: true }]];
+  const planCount = rows.filter((r) => r.kind === "plan").length;
+  const head: Line[] = [[{ text: "教材", bold: true, color: C.accent }, { text: `  ${lessons.length} 本・予定 ${planCount} 節・定義 ${DEFINITIONS.length}`, dim: true }], [{ text: "─".repeat(width), dim: true }]];
   // 選んだ行が見えるように、左の列を必要ならずらす
   const room = height - head.length;
   const top = Math.max(0, Math.min(selRow - Math.floor(room / 2), left.length - room));
