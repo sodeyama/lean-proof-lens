@@ -9,6 +9,8 @@ import { splitInlineMath, texToUnicode } from "../core/tex.ts";
 import type { TutorProviderInfo } from "../core/tutor.ts";
 import type { Goal, JoinedStep, Lesson, VennRegion } from "../core/types.ts";
 import { plain, wrap, wrapSegs, type Line, type Seg } from "./lines.tsx";
+import { displayMathLines, inlineMathSeg } from "./math.ts";
+import stringWidth from "string-width";
 
 export const C = {
   accent: "cyan",
@@ -20,8 +22,18 @@ export const C = {
   dim: "gray",
 } as const;
 
-function inline(text: string, base: Omit<Seg, "text"> = {}): Seg[] {
-  return splitInlineMath(text).map((p) => (p.kind === "math" ? { text: p.text, color: C.math, ...base } : { text: p.text, ...base }));
+/** 文中の $…$ を数式にする。画像が使えれば tmath の画像、だめなら Unicode の文字 */
+function inline(text: string, width: number, base: Omit<Seg, "text"> = {}): Seg[] {
+  return splitInlineMath(text).map((p) => {
+    if (p.kind !== "math") return { text: p.text, ...base };
+    return (p.tex !== undefined ? inlineMathSeg(p.tex, base, width - 4) : undefined) ?? { text: p.text, color: C.math, ...base };
+  });
+}
+
+/** 別行立ての数式の行。画像が使えて原表記を見ていなければ画像、だめなら Unicode の文字 */
+function displayMath(tex: string, state: ViewState, width: number, suffix: Seg[] = []): Line[] {
+  const img = state.showTexSource ? undefined : displayMathLines(tex, width, [{ text: "  " }], suffix);
+  return img ?? wrapSegs([{ text: "  " }, { text: texLine(tex, state.showTexSource), color: C.math, bold: true }, ...suffix], width, "    ");
 }
 
 function heading(text: string, width: number): Line {
@@ -57,7 +69,8 @@ export function headerLines(lesson: Lesson, step: JoinedStep, state: ViewState, 
       { text: "定理: ", dim: true },
       { text: step.part.statement.ja },
       { text: "   " },
-      { text: texLine(step.part.statement.tex, state.showTexSource), color: C.math, bold: true },
+      (state.showTexSource ? undefined : inlineMathSeg(step.part.statement.tex, {}, Math.max(10, width - stringWidth(step.part.statement.ja) - 10))) ??
+        { text: texLine(step.part.statement.tex, state.showTexSource), color: C.math, bold: true },
     ],
   ];
   for (const w of lesson.warnings) lines.push(...wrapSegs([{ text: `⚠ ${w}`, color: C.warn }], width));
@@ -93,14 +106,12 @@ export function textbookLines(lesson: Lesson, state: ViewState, width: number, h
   // 現在の手
   const detail: Line[] = [[]];
   detail.push(heading(`${step.index + 1}. ${step.content.title}`, width));
-  for (const t of step.tex) {
-    detail.push(...wrapSegs([{ text: "  " }, { text: texLine(t.tex, state.showTexSource), color: C.math, bold: true }, { text: `  ‹${t.id}›`, dim: true }], width, "    "));
-  }
-  if (step.content.text) detail.push(...wrapSegs(inline(step.content.text), width));
+  for (const t of step.tex) detail.push(...displayMath(t.tex, state, width, [{ text: `  ‹${t.id}›`, dim: true }]));
+  if (step.content.text) detail.push(...wrapSegs(inline(step.content.text, width), width));
   const label = lesson.generated ? "（AI の説明・未検証）" : "";
   const field = (name: string, text: string) => {
     if (!text) return;
-    detail.push(...wrapSegs([{ text: `${name} `, bold: true, color: C.accent }, ...inline(text)], width, "  "));
+    detail.push(...wrapSegs([{ text: `${name} `, bold: true, color: C.accent }, ...inline(text, width)], width, "  "));
   };
   field("何が変わったか", step.content.changed);
   field(`なぜ正当か${label}`, step.content.why);
@@ -267,13 +278,13 @@ export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, w
     lines.push(...wrapSegs([{ text: e.text, dim: true }], width, " "));
     return lines;
   }
-  lines.push(...wrapSegs(inline(e.text), width, " "));
+  lines.push(...wrapSegs(inline(e.text, width), width, " "));
   const r = e.reply;
   if (r) {
-    if (r.reading) lines.push(...wrapSegs([{ text: "読み方 ", bold: true, color: C.accent }, ...inline(r.reading)], width, "  "));
-    if (r.reason) lines.push(...wrapSegs([{ text: "理由 ", bold: true, color: C.accent }, ...inline(r.reason)], width, "  "));
-    if (r.hint) lines.push(...wrapSegs([{ text: "ヒント ", bold: true, color: C.accent }, ...inline(r.hint)], width, "  "));
-    for (const t of r.tex) lines.push(...wrapSegs([{ text: "  " }, { text: texLine(t, state.showTexSource), color: C.math, bold: true }], width, "    "));
+    if (r.reading) lines.push(...wrapSegs([{ text: "読み方 ", bold: true, color: C.accent }, ...inline(r.reading, width)], width, "  "));
+    if (r.reason) lines.push(...wrapSegs([{ text: "理由 ", bold: true, color: C.accent }, ...inline(r.reason, width)], width, "  "));
+    if (r.hint) lines.push(...wrapSegs([{ text: "ヒント ", bold: true, color: C.accent }, ...inline(r.hint, width)], width, "  "));
+    for (const t of r.tex) lines.push(...displayMath(t, state, width));
     if (r.refs.length) lines.push(plain(`  出典の手: ${r.refs.join(", ")}`, { dim: true }));
     if (r.suggest?.name === "go_to_step") lines.push(plain(`  提案: ${r.suggest.stepId} へ移動（閲覧モードで g）`, { color: C.accent }));
     if (r.lean) {

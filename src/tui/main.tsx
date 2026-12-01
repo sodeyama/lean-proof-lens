@@ -6,15 +6,19 @@
  *   LPL_CODEX_MODEL    codex exec に渡す -m
  *   LPL_MIC            録音デバイス（ffmpeg avfoundation の指定。既定 ":default"）
  *   LPL_WHISPER_MODEL  文字起こしのモデル（既定 small）
+ *   LPL_MATH_IMAGES    1 で数式を必ず tmath の画像に、0 で文字に（既定：対応端末なら画像）
  */
 import { render } from "ink";
+import { collectLessonMath } from "../core/mathImage.ts";
 import { createFixedHintProvider, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
 import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { loadLessons } from "../node/lessons.ts";
+import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
 import { detectVoice, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
 import { App } from "./App.tsx";
+import { setMathImager } from "./math.ts";
 
 const { lessons, errors } = loadLessons();
 if (lessons.length === 0) {
@@ -42,6 +46,11 @@ const wanted = process.env.LPL_TUTOR;
 const initialProviderId = providers.find((p) => p.id === wanted)?.id ?? providers[0]!.id;
 if (wanted && wanted !== initialProviderId) notes.push(`LPL_TUTOR=${wanted} は使えないため ${initialProviderId} にしました。`);
 
+// 数式の画像（terminal-math）。全教材の数式を先にまとめて組版し、端末に送っておく
+const math = detectMathImages();
+setMathImager(math.imager);
+math.imager?.prepare(lessons.flatMap((l) => collectLessonMath(l.content)));
+
 const voiceSupport = detectVoice();
 const ptt = new PushToTalk();
 
@@ -56,6 +65,7 @@ const initialLesson = arg
 const provider = providers.find((p) => p.id === initialProviderId)!;
 const startup = [
   "ようこそ。左が教科書の証明と図、中央が Lean とその前後の状態、ここがチューターです。何でも質問できます（例：ここ、何を証明してる？／なぜここで「または」が「かつ」になる？／答えは言わずヒントだけ）。",
+  math.reason,
   `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話と音声は保存しません。`,
   ...notes,
   ...errors,

@@ -9,6 +9,8 @@ export interface Seg {
   bold?: boolean;
   dim?: boolean;
   inverse?: boolean;
+  /** 途中で折り返さない・切り詰めない（数式の画像のプレースホルダ） */
+  atomic?: boolean;
 }
 
 export type Line = Seg[];
@@ -57,6 +59,13 @@ export function wrapSegs(segs: Seg[], width: number, indent = ""): Line[] {
   let w = 0;
   const flush = () => { lines.push(cur); cur = indent ? [{ text: indent }] : []; w = stringWidth(indent); };
   for (const seg of segs) {
+    if (seg.atomic) {
+      const sw = stringWidth(seg.text);
+      if (w + sw > width && w > stringWidth(indent)) flush();
+      cur.push(seg);
+      w += sw;
+      continue;
+    }
     const parts = seg.text.split("\n");
     parts.forEach((part, pi) => {
       if (pi > 0) flush();
@@ -90,6 +99,9 @@ export function clipLine(line: Line, width: number): Line {
     if (w + sw <= width) {
       out.push(s);
       w += sw;
+    } else if (s.atomic) {
+      if (w < width) out.push({ text: "…" });
+      break;
     } else {
       const t = truncate(s.text, width - w);
       if (t) out.push({ ...s, text: t });
