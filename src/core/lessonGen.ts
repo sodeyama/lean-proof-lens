@@ -29,6 +29,10 @@ export interface GenFactor {
   /** 式全体の TeX の中の、この部品の部分（無ければ空） */
   tex: string;
   means: string;
+  /** なぜこの形か・なぜこの変形か（一行） */
+  why: string;
+  /** 途中の式変形（一行に一歩） */
+  lines: string[];
   evidence: Evidence;
   /** Lean で証明した部品なら、その theorem の名前（無ければ空） */
   theorem: string;
@@ -41,6 +45,8 @@ export interface GenFactor {
 export interface GenFormula {
   title: string;
   statement: { ja: string; tex: string };
+  /** なぜこの式か（段落） */
+  why: string[];
   factors: GenFactor[];
   route: GenFactor[];
 }
@@ -65,16 +71,18 @@ export interface LessonGen {
 const FACTOR_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["id", "expr", "tex", "means", "evidence", "theorem", "names", "explain", "values"],
+  required: ["id", "expr", "tex", "means", "why", "lines", "evidence", "theorem", "names", "explain", "values"],
   properties: {
     id: { type: "string", description: "部品の id（英小文字・数字・ドット）" },
     expr: { type: "string", description: "一覧に出す短い式。道筋なら「= 2x + h」のような一行" },
     tex: { type: "string", description: "式全体の TeX の、この部品の部分（文字どおり一致）。無ければ空文字" },
     means: { type: "string", description: "何を表すか（一行）" },
+    why: { type: "string", description: "なぜこの形か（部品）・なぜこの変形をするのか（道筋の行）を一行で" },
+    lines: { type: "array", items: { type: "string" }, description: "途中の式変形を一行に一歩ずつ（TeX ではなく文字で。道筋の行には必ず書く）" },
     evidence: { type: "string", enum: ["proved", "sampled", "definition", "explained"], description: "確かさの印" },
     theorem: { type: "string", description: "proved なら、それを示す Lean の theorem の名前。ほかは空文字" },
     names: { type: "array", items: { type: "string" }, description: "definition なら Mathlib の名前" },
-    explain: { type: "string", description: "開いたときの説明（数式は $…$）" },
+    explain: { type: "string", description: "行間を省かない説明（段落は改行で区切る。数式は $…$）。使う規則とその条件、なぜこの変形か、計算を飛ばさずに" },
     values: {
       type: "object",
       additionalProperties: false,
@@ -98,11 +106,12 @@ export const LESSON_GEN_SCHEMA = {
     formula: {
       type: ["object", "null"],
       additionalProperties: false,
-      required: ["title", "statement", "factors", "route"],
+      required: ["title", "statement", "why", "factors", "route"],
       description: "kind が formula のときの式のページ。theorem なら null",
       properties: {
         title: { type: "string" },
         statement: { type: "object", additionalProperties: false, required: ["ja", "tex"], properties: { ja: { type: "string" }, tex: { type: "string" } } },
+        why: { type: "array", items: { type: "string" }, description: "なぜこの式か（段落を 3〜5 個）：何を測りたいか、なぜこの形か、素朴な別の形だと何がまずいか、小さな数値の例" },
         factors: { type: "array", items: FACTOR_SCHEMA },
         route: { type: "array", items: FACTOR_SCHEMA, description: "道筋（式変形を一行ずつ）。変形で意味が見えない式なら空" },
       },
@@ -240,6 +249,8 @@ function parseGenFactor(x: Record<string, unknown>, i: number, prefix: string): 
     expr: str(x.expr, 120) || id,
     tex: str(x.tex, 400),
     means: str(x.means, 300),
+    why: str(x.why, 300),
+    lines: Array.isArray(x.lines) ? x.lines.map((l) => str(l, 160)).filter(Boolean).slice(0, 12) : [],
     evidence: EVIDENCE.includes(x.evidence as Evidence) ? (x.evidence as Evidence) : "explained",
     theorem: str(x.theorem, 80),
     names: Array.isArray(x.names) ? x.names.map((n) => str(n, 80)).filter(Boolean).slice(0, 6) : [],
@@ -251,7 +262,8 @@ function parseGenFactor(x: Record<string, unknown>, i: number, prefix: string): 
 function parseGenFormula(f: Record<string, unknown>): GenFormula {
   const st = (f.statement ?? {}) as Record<string, unknown>;
   const list = (v: unknown, prefix: string) => (Array.isArray(v) ? (v as Record<string, unknown>[]).filter((x) => x && typeof x === "object").slice(0, 12).map((x, i) => parseGenFactor(x, i, prefix)) : []);
-  return { title: str(f.title, 60), statement: { ja: str(st.ja, 300), tex: str(st.tex, 600) }, factors: list(f.factors, "f."), route: list(f.route, "r.") };
+  const why = Array.isArray(f.why) ? f.why.map((p) => str(p, 1200)).filter(Boolean).slice(0, 6) : [];
+  return { title: str(f.title, 60), statement: { ja: str(st.ja, 300), tex: str(st.tex, 600) }, why, factors: list(f.factors, "f."), route: list(f.route, "r.") };
 }
 
 /** 式のページの部品を教材の形に。theorem の名前は Lean の宣言に、数表は図にする */
@@ -266,8 +278,10 @@ function formulaFromGen(g: GenFormula, decls: string[], figures: FigureContent[]
       expr: x.expr,
       ...(x.tex && g.statement.tex.includes(x.tex) ? { tex: x.tex } : {}),
       means: x.means,
+      ...(x.why ? { why: x.why } : {}),
       evidence: x.evidence,
       ...(x.explain ? { explain: x.explain } : {}),
+      ...(x.lines.length ? { lines: x.lines } : {}),
       ...(decl ? { decls: [decl] } : {}),
       ...(x.names.length ? { names: x.names } : {}),
       ...(fig ? { figureIds: [fig] } : {}),
@@ -277,6 +291,7 @@ function formulaFromGen(g: GenFormula, decls: string[], figures: FigureContent[]
     id: "gen",
     title: g.title,
     statement: g.statement,
+    ...(g.why.length ? { why: g.why } : {}),
     decls,
     factors: g.factors.map(conv),
     ...(g.route.length ? { route: g.route.map(conv) } : {}),

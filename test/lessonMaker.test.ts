@@ -110,12 +110,12 @@ describe("チャットから教材を作る", () => {
 
   it("式のページの案：部品と道筋になり、theorem の名前は Lean の宣言に、数表は図になる。印に中身が無ければ作り直させる", async () => {
     const factor = (id: string, evidence: string, theorem = "", values = { var: "", at: [] as number[], rows: [] as { label: string; expr: string }[] }) =>
-      ({ id, expr: id, tex: id === "p" ? "P" : "", means: `${id} の意味`, evidence, theorem, names: [], explain: "", values });
+      ({ id, expr: id, tex: id === "p" ? "P" : "", means: `${id} の意味`, why: `${id} のなぜ`, lines: [], evidence, theorem, names: [], explain: `${id} の説明`, values });
     const formulaDraft = (theorem: string) => ({
       ...draft(GOOD),
       kind: "formula",
       formula: {
-        title: "P の式", statement: { ja: "P を読む", tex: "P \\to P" },
+        title: "P の式", statement: { ja: "P を読む", tex: "P \\to P" }, why: ["P を仮定すれば P が言える。"],
         factors: [factor("p", "proved", theorem), factor("num", "sampled", "", { var: "h", at: [1, 0.1], rows: [{ label: "2+h", expr: "2+h" }] })],
         route: [factor("r1", "explained")],
       },
