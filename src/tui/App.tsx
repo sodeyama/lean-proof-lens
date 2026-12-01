@@ -11,7 +11,8 @@ import type { Lesson } from "../core/types.ts";
 import type { VerifyResult } from "../node/generatedRunner.ts";
 import { clipLine, Lines, type Line, type Seg } from "./lines.tsx";
 import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
-import { libraryLines, libraryOrder, type LessonProgressView } from "./library.ts";
+import { libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
+import type { Curriculum } from "../core/curriculum.ts";
 import { stageLines } from "./stage.ts";
 import { tourReply } from "../core/state.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
@@ -46,6 +47,7 @@ export interface Services {
     provider: TutorProvider,
     currentLesson: string,
     onProgress: (p: { stage: "drafting" | "checking" | "repairing" | "saving"; attempt: number }) => void,
+    plan?: { planId: string; course: string },
   ) => Promise<{ ok: true; lesson: Lesson; attempts: number } | { ok: false; reason: string; attempts: number }>;
   /** 学習の記録（手元のファイル） */
   progress?: {
@@ -71,6 +73,8 @@ export interface AppProps {
   startupMessages?: string[];
   /** 教材ページから始める（教材を指定して起動したときは学習画面から） */
   startInLibrary?: boolean;
+  /** 本の章・節に沿ったカリキュラム */
+  curricula?: Curriculum[];
 }
 
 type Focus = "input" | "edit";
@@ -85,7 +89,7 @@ function levelBar(db: number | undefined): string {
   return "▇".repeat(n) + "▁".repeat(5 - n);
 }
 
-export function App({ lessons: baseLessons, services, initialLesson = 0, size, startupMessages = [], startInLibrary = false }: AppProps) {
+export function App({ lessons: baseLessons, services, initialLesson = 0, size, startupMessages = [], startInLibrary = false, curricula = [] }: AppProps) {
   const { exit } = useApp();
   const { stdout } = useStdout();
   const [lessons, setLessons] = useState<Lesson[]>(baseLessons);
@@ -104,7 +108,12 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   stateRef.current = state;
   const [focus, setFocus] = useState<Focus>("input");
   const [view, setView] = useState<View>(startInLibrary ? "library" : "learn");
-  const [libSel, setLibSel] = useState(initialLesson);
+  const [libKey, setLibKey] = useState(() => {
+    // 教材ページで最初に選ぶ行：指定の教材（カリキュラムにだけある教材なら、その行）
+    const id = baseLessons[initialLesson]?.content.id ?? "";
+    const { keys } = libraryItems(baseLessons, curricula);
+    return keys.find((k) => k === `lesson:${id}`) ?? keys.find((k) => k === `c:lesson:${id}`) ?? keys[0] ?? "";
+  });
   const [progressTick, setProgressTick] = useState(0);
   const [making, setMaking] = useState<string | null>(null);
   const setTab = (_: string) => setView("learn");
@@ -298,7 +307,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   }
 
   // ---- チャットから教材を作る ---------------------------------------------
-  function makeFromChat(topic: string) {
+  function makeFromChat(topic: string, plan?: { planId: string; course: string }) {
     if (!services.makeLesson) return system("教材づくりは使えません（Lean の常駐が無効か、AI のチューターがありません）。");
     if (making) return dispatch({ type: "notice", text: "いま別の教材を作っています。終わるまでお待ちください。" });
     const l = lessonsRef.current[stateRef.current.lessonIndex]!;
@@ -306,17 +315,14 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const label: Record<string, string> = { drafting: "教材の案を作っています", checking: "Lean で検証しています", repairing: "Lean のエラーを直しています", saving: "教材ページに追加しています" };
     setMaking("教材の案を作っています（1 回目）");
     services
-      .makeLesson(topic, provider, `${l.content.title}：${l.content.parts.map((p) => p.statement.tex).join(" / ")}`, (p) => setMaking(`${label[p.stage]}（${p.attempt} 回目）`))
+      .makeLesson(topic, provider, `${l.content.title}：${l.content.parts.map((p) => p.statement.tex).join(" / ")}`, (p) => setMaking(`${label[p.stage]}（${p.attempt} 回目）`), plan)
       .then((res) => {
         if (!res.ok) {
           system(`教材にできませんでした：${res.reason}　（Lean が受理しないものは教材にしません）`);
           return;
         }
-        setLessons((ls) => {
-          const next = [...ls, res.lesson];
-          setLibSel(next.length - 1);
-          return next;
-        });
+        setLessons((ls) => [...ls, res.lesson]);
+        setLibKey(plan ? `c:lesson:${res.lesson.content.id}` : `lesson:${res.lesson.content.id}`);
         system(`教材「${res.lesson.content.title}」を作りました（Lean が受理・${res.attempts} 回目、${res.lesson.steps.length} 手）。教材ページ（Tab）の「チャットから作った教材」にあります。説明と数式は AI の提案で未検証です。`);
         setView("library");
       })
@@ -645,7 +651,10 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
     if (key.tab) return setView((v) => (v === "library" ? "learn" : "library"));
     if (key.ctrl && ch === "w") {
-      if (view === "library") openFromLibrary(libSel);
+      if (view === "library") {
+        const i = lessonsRef.current.findIndex((l) => `lesson:${l.content.id}` === libKey.replace(/^c:/, ""));
+        if (i >= 0) openFromLibrary(i);
+      }
       return startPractice();
     }
     if (key.ctrl && ch === "e") return ask("この一手を説明して", "explain");
@@ -656,11 +665,20 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const empty = input === "" && recording === "idle";
     // 教材ページ：↑↓ で選び、Enter で開く（文字を打てば質問・教材づくりの頼みになる）
     if (view === "library") {
-      const order = libraryOrder(lessonsRef.current);
-      const pos = Math.max(0, order.indexOf(libSel));
-      if (key.upArrow) return setLibSel(order[Math.max(0, pos - 1)]!);
-      if (key.downArrow) return setLibSel(order[Math.min(order.length - 1, pos + 1)]!);
-      if (empty && key.return) return openFromLibrary(libSel);
+      const { keys } = libraryItems(lessonsRef.current, curricula);
+      const pos = Math.max(0, keys.indexOf(libKey));
+      if (key.upArrow) return setLibKey(keys[Math.max(0, pos - 1)]!);
+      if (key.downArrow) return setLibKey(keys[Math.min(keys.length - 1, pos + 1)]!);
+      if (empty && key.return) {
+        if (libKey.startsWith("plan:")) {
+          const plan = curricula.flatMap((c) => c.chapters.flatMap((ch) => ch.sections.flatMap((sec) => sec.planned.map((p) => ({ p, c })))))
+            .find((x) => `plan:${x.p.id}` === libKey);
+          if (plan) return makeFromChat(plan.p.topic, { planId: plan.p.id, course: plan.c.title });
+          return;
+        }
+        const i = lessonsRef.current.findIndex((l) => `lesson:${l.content.id}` === libKey.replace(/^c:/, ""));
+        if (i >= 0) return openFromLibrary(i);
+      }
     } else if (empty) {
       // 学習画面：入力が空なら ←→ で解説の段か一手、↑↓ で Lean の行
       if (state.tour) {
@@ -796,7 +814,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   if (view === "library") {
     body = (
       <Box flexDirection="column">
-        <Lines lines={libraryLines(lessons, libSel, progressMap, columns - 2, bodyH - inputH)} width={columns - 2} height={bodyH - inputH} />
+        <Lines lines={libraryLines(lessons, curricula, libKey, progressMap, columns - 2, bodyH - inputH)} width={columns - 2} height={bodyH - inputH} />
         {inputBox(columns)}
       </Box>
     );

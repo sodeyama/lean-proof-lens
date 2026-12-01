@@ -20,7 +20,8 @@ import type { Lesson } from "../core/types.ts";
 import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { LeanServer } from "../node/leanServer.ts";
 import { createProgressStore } from "../node/progress.ts";
-import { loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
+import { loadCurricula, loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
+import { CONTENT_DIR } from "../node/paths.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
@@ -116,6 +117,7 @@ const instance = render(
     lessons={lessons}
     initialLesson={initialLesson}
     startInLibrary={!arg}
+    curricula={loadCurricula(`${CONTENT_DIR}/courses`)}
     startupMessages={startup}
     services={{
       providers,
@@ -138,8 +140,8 @@ const instance = render(
       },
       progress,
       makeLesson: leanServer
-        ? (topic, provider, currentLesson, onProgress) =>
-            makeLesson(topic, { provider, extract: (code) => leanServer.check(code, "Generated.lean"), currentLesson, onProgress }).then((r) => {
+        ? (topic, provider, currentLesson, onProgress, plan) =>
+            makeLesson(topic, { provider, extract: (code) => leanServer.check(code, "Generated.lean"), currentLesson, onProgress, ...(plan ?? {}) }).then((r) => {
               if (r.ok) generated.set(r.lesson.content.id, r.lesson);
               return r;
             })

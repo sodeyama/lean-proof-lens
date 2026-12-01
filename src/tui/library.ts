@@ -2,6 +2,7 @@
  * 教材ページ（ライブラリ）。左にコースごとの教材と進み具合、右に選んだ教材の紹介。
  * Enter で開く。Tab で学習画面との間を行き来する。
  */
+import { curriculumRows, type Curriculum, type PlannedLesson } from "../core/curriculum.ts";
 import type { Lesson } from "../core/types.ts";
 import { clipLine, plain, sideBySide, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { texToUnicode } from "../core/tex.ts";
@@ -45,47 +46,120 @@ function bar(ratio: number, width = 10): Seg[] {
   ];
 }
 
+export type LibraryRow =
+  | { kind: "course"; text: string }
+  | { kind: "chapter"; text: string }
+  | { kind: "section"; text: string }
+  | { kind: "lesson"; key: string; lessonIndex: number; depth: number }
+  | { kind: "plan"; key: string; plan: PlannedLesson; section: string };
+
+/** 教材ページの行（コースごとの教材、そのあとにカリキュラムの章・節の木）と、選べる行の key の並び */
+export function libraryItems(lessons: Lesson[], curricula: Curriculum[]): { rows: LibraryRow[]; keys: string[] } {
+  const rows: LibraryRow[] = [];
+  for (const cur of curricula) {
+    rows.push({ kind: "course", text: cur.title });
+    let section = "";
+    for (const r of curriculumRows(cur, lessons)) {
+      if (r.kind === "chapter") rows.push(r);
+      else if (r.kind === "section") {
+        section = r.text;
+        rows.push(r);
+      } else if (r.kind === "lesson") rows.push({ ...r, key: `c:${r.key}`, depth: 1 });
+      else rows.push({ ...r, section });
+    }
+  }
+  let course = "";
+  for (const i of libraryOrder(lessons)) {
+    const l = lessons[i]!;
+    const c = courseOf(l);
+    // カリキュラムのコースの教材と、予定の節から作った教材は、カリキュラムの木のほうに出す
+    if (l.content.planId || curricula.some((x) => c.includes(x.title))) continue;
+    if (c !== course) {
+      rows.push({ kind: "course", text: c });
+      course = c;
+    }
+    rows.push({ kind: "lesson", key: `lesson:${l.content.id}`, lessonIndex: i, depth: 0 });
+  }
+  const keys = rows.flatMap((r) => (r.kind === "lesson" || r.kind === "plan" ? [r.key] : []));
+  return { rows, keys };
+}
+
 export function libraryLines(
   lessons: Lesson[],
-  selected: number,
+  curricula: Curriculum[],
+  selectedKey: string,
   progress: Record<string, LessonProgressView | undefined>,
   width: number,
   height: number,
 ): Line[] {
-  const order = libraryOrder(lessons);
-  const leftW = Math.max(36, Math.floor(width * 0.42));
+  const { rows, keys } = libraryItems(lessons, curricula);
+  const leftW = Math.max(40, Math.floor(width * 0.46));
   const rightW = width - leftW - 3;
-
-  // 次に読むとよい教材：途中のもの、なければまだ開いていない最初のもの
   const ratio = (l: Lesson) => (progress[l.content.id]?.visited.length ?? 0) / Math.max(1, l.steps.length);
-  const next = order.find((i) => ratio(lessons[i]!) > 0 && ratio(lessons[i]!) < 1) ?? order.find((i) => ratio(lessons[i]!) === 0);
+  const lessonKeys = rows.flatMap((r) => (r.kind === "lesson" ? [r] : []));
+  const next = (lessonKeys.find((r) => ratio(lessons[r.lessonIndex]!) > 0 && ratio(lessons[r.lessonIndex]!) < 1) ?? lessonKeys.find((r) => ratio(lessons[r.lessonIndex]!) === 0))?.key;
 
   const left: Line[] = [];
-  let course = "";
-  for (const i of order) {
-    const l = lessons[i]!;
-    const c = courseOf(l);
-    if (c !== course) {
-      if (course) left.push([]);
-      left.push([{ text: c, bold: true, color: C.accent }]);
-      course = c;
+  let selRow = 0;
+  for (const r of rows) {
+    if (r.kind === "course") {
+      if (left.length) left.push([]);
+      left.push([{ text: r.text, bold: true, color: C.accent }]);
+    } else if (r.kind === "chapter") left.push([{ text: ` ${r.text}`, bold: true }]);
+    else if (r.kind === "section") left.push([{ text: `   ${r.text}`, dim: true }]);
+    else {
+      const sel = r.key === selectedKey;
+      if (sel) selRow = left.length;
+      const indent = r.kind === "plan" || r.depth ? "     " : "  ";
+      if (r.kind === "plan") {
+        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true }, { text: `${indent}＋ ` , dim: true }, { text: r.plan.title, inverse: sel, dim: !sel }, { text: "（予定）", dim: true }], leftW));
+        continue;
+      }
+      const l = lessons[r.lessonIndex]!;
+      const rr = ratio(l);
+      const mark: Seg = rr >= 1 ? { text: "✓ ", color: "green", bold: true } : rr > 0 ? { text: "▶ ", color: C.hl, bold: true } : { text: "○ ", dim: true };
+      const title = l.content.title.replace(/^入口：|^位相：|^統計：|^集合と写像 \d：|^位相 \d：|^濃度：/, "");
+      left.push(
+        clipLine(
+          [
+            { text: sel ? "›" : " ", color: C.accent, bold: true },
+            { text: indent },
+            mark,
+            { text: title, bold: sel, inverse: sel },
+            ...(l.generated ? [{ text: " AI 作", color: C.ai }] : []),
+            ...(r.key === next ? [{ text: " ← 次はこれ", color: C.hl }] : []),
+            { text: "  " },
+            ...bar(rr, 6),
+          ],
+          leftW,
+        ),
+      );
     }
-    const r = ratio(l);
-    const mark: Seg = r >= 1 ? { text: "✓ ", color: "green", bold: true } : r > 0 ? { text: "▶ ", color: C.hl, bold: true } : { text: "○ ", dim: true };
-    const sel = i === selected;
-    const title = l.content.title.replace(/^入口：|^位相：|^統計：/, "");
-    const row: Line = [
-      { text: sel ? "› " : "  ", color: C.accent, bold: true },
-      mark,
-      { text: title, bold: sel, inverse: sel },
-      ...(l.generated ? [{ text: " AI 作", color: C.ai }] : []),
-      ...(i === next ? [{ text: " ← 次はこれ", color: C.hl }] : []),
-    ];
-    left.push(clipLine([...row, { text: "  " }, ...bar(r, 8)], leftW));
   }
 
-  // 右：選んだ教材の紹介
-  const l = lessons[selected]!;
+  // 右：選んだ教材か予定の紹介
+  const right: Line[] = [];
+  const sel = rows.find((r) => (r.kind === "lesson" || r.kind === "plan") && r.key === selectedKey);
+  if (sel?.kind === "plan") {
+    right.push([{ text: sel.plan.title, bold: true }, { text: "  " }, { text: " まだ無い ", color: "black", bg: "yellow" }]);
+    right.push(plain(sel.section, { dim: true }));
+    right.push([]);
+    right.push(...wrapSegs([{ text: "作る内容  ", bold: true, color: C.accent }, { text: sel.plan.topic }], rightW, "          "));
+    right.push([]);
+    right.push(...wrapSegs([{ text: "Enter でこの節の教材を作る。", color: C.hl, bold: true }, { text: "チューター（claude / codex）が案を作り、常駐の Lean で検証し、受理されたものだけをこの節に入れる（数分）。紙の証明は省略せずに書かせる。説明は AI の提案で未検証、ゴールは Lean の出力。" }], rightW, ""));
+  } else if (sel?.kind === "lesson") {
+    right.push(...lessonCard(lessons, sel.lessonIndex, progress, rightW));
+  }
+
+  const head: Line[] = [[{ text: "教材", bold: true, color: C.accent }, { text: `  ${lessons.length} 本・予定 ${keys.length - lessonKeys.length} 節`, dim: true }], [{ text: "─".repeat(width), dim: true }]];
+  // 選んだ行が見えるように、左の列を必要ならずらす
+  const room = height - head.length;
+  const top = Math.max(0, Math.min(selRow - Math.floor(room / 2), left.length - room));
+  return [...head, ...sideBySide(left.slice(top, top + room), right, leftW, 3)].slice(0, height);
+}
+
+function lessonCard(lessons: Lesson[], index: number, progress: Record<string, LessonProgressView | undefined>, rightW: number): Line[] {
+  const l = lessons[index]!;
   const p = progress[l.content.id];
   const right: Line[] = [];
   right.push([
@@ -108,16 +182,9 @@ export function libraryLines(
   const pre = (l.content.prerequisites ?? []).map((id) => lessons.find((x) => x.content.id === id)?.content.title ?? id);
   if (pre.length) right.push(...wrapSegs([{ text: "前提  ", bold: true, color: C.accent }, { text: pre.join("、") }], rightW, "      "));
   right.push(...wrapSegs([{ text: "分量  ", bold: true, color: C.accent }, { text: `${l.steps.length} 手${l.content.minutes ? `・約 ${l.content.minutes} 分` : ""}` }], rightW, "      "));
-  right.push([
-    { text: "記録  ", bold: true, color: C.accent },
-    { text: p ? `${p.visited.length}/${l.steps.length} 手を読んだ・確認の質問に ${p.checks} 回答えた` : "まだ開いていない" },
-  ]);
-  right.push([]);
-  right.push(plain("流れ：紙で読む → 確認の質問 → 自分で書く（Lean が判定）", { dim: true }));
+  right.push([{ text: "記録  ", bold: true, color: C.accent }, { text: p ? `${p.visited.length}/${l.steps.length} 手を読んだ・確認の質問に ${p.checks} 回答えた` : "まだ開いていない" }]);
   right.push([]);
   right.push(plain(`Enter ${p?.lastStepId ? "続きから開く" : "開く"}　↑↓ 選ぶ　Tab 学習画面へ`, { color: C.hl }));
   right.push(plain("「〇〇の教材を作って」と話す・打つと、新しい教材を作れる", { dim: true }));
-
-  const head: Line[] = [[{ text: "教材", bold: true, color: C.accent }, { text: `  ${lessons.length} 本`, dim: true }], [{ text: "─".repeat(width), dim: true }]];
-  return [...head, ...sideBySide(left, right, leftW, 3)].slice(0, height);
+  return right;
 }
