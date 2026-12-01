@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseInput } from "../src/core/commands.ts";
 import type { RawExtraction } from "../src/core/proofData.ts";
 import type { TutorProvider } from "../src/core/tutor.ts";
-import { loadGeneratedLessons, makeLesson } from "../src/node/lessonMaker.ts";
+import { lessonRules, loadGeneratedLessons, makeLesson } from "../src/node/lessonMaker.ts";
 import { lessons } from "./helpers.ts";
 
 const GOOD = `import Mathlib
@@ -89,6 +89,54 @@ describe("チャットから教材を作る", () => {
     } finally {
       delete process.env.LPL_DATA_DIR;
     }
+  });
+
+  it("教材の決まりは SKILL.md の印の間から読み、AI への指示に入れる（定理の教材か、式のページか）", async () => {
+    const rules = lessonRules();
+    expect(rules).toContain("## 形を選ぶ");
+    expect(rules).toContain("## 式のページの決まり");
+    expect(rules).not.toContain("リポジトリで教材を足す手順"); // Claude Code 向けの手順は渡さない
+    const systems: string[] = [];
+    const provider = {
+      id: "fake", label: "fake", external: true, destination: "", isAI: true,
+      ask: async () => { throw new Error("unused"); },
+      generate: async (system: string) => (systems.push(system), draft(GOOD)),
+    } as unknown as TutorProvider;
+    const res = await makeLesson("x", { provider, extract: async (code) => fakeRaw(code), save: false });
+    expect(res.ok).toBe(true);
+    expect(systems[0]).toContain("# 教材の決まり");
+    expect(systems[0]).toContain("式の意味を理解する");
+  });
+
+  it("式のページの案：部品と道筋になり、theorem の名前は Lean の宣言に、数表は図になる。印に中身が無ければ作り直させる", async () => {
+    const factor = (id: string, evidence: string, theorem = "", values = { var: "", at: [] as number[], rows: [] as { label: string; expr: string }[] }) =>
+      ({ id, expr: id, tex: id === "p" ? "P" : "", means: `${id} の意味`, evidence, theorem, names: [], explain: "", values });
+    const formulaDraft = (theorem: string) => ({
+      ...draft(GOOD),
+      kind: "formula",
+      formula: {
+        title: "P の式", statement: { ja: "P を読む", tex: "P \\to P" },
+        factors: [factor("p", "proved", theorem), factor("num", "sampled", "", { var: "h", at: [1, 0.1], rows: [{ label: "2+h", expr: "2+h" }] })],
+        route: [factor("r1", "explained")],
+      },
+    });
+    const prompts: string[] = [];
+    let n = 0;
+    const provider = {
+      id: "fake", label: "fake", external: true, destination: "", isAI: true,
+      ask: async () => { throw new Error("unused"); },
+      generate: async (_s: string, prompt: string) => (prompts.push(prompt), formulaDraft(n++ === 0 ? "no_such_theorem" : "my_id")),
+    } as unknown as TutorProvider;
+    const res = await makeLesson("P の意味を理解したい", { provider, extract: async (code) => fakeRaw(code), save: false, rules: "" });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.attempts).toBe(2);
+    expect(prompts[1]).toMatch(/「Lean で証明」なのに decls が無い/);
+    const f = res.lesson.content.formulas![0]!;
+    expect(f.factors[0]).toMatchObject({ evidence: "proved", decls: ["my_id"], tex: "P" });
+    expect(f.factors[1]!.figureIds).toEqual(["f.f.num"]);
+    expect(res.lesson.content.figures![0]).toMatchObject({ kind: "values", var: "h" });
+    expect(f.route!.map((x) => x.id)).toEqual(["r.r1"]);
   });
 
   it("AI でないチューターでは作れない", async () => {

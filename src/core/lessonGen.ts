@@ -7,7 +7,7 @@
  * ゴールと仮定は Lean の出力、説明と数式は AI の提案（未検証）として扱う。
  */
 import { joinLesson } from "./lesson.ts";
-import type { LessonContent, ProofData, StepContent } from "./types.ts";
+import type { Evidence, FigureContent, FormulaContent, FormulaFactor, LessonContent, ProofData, StepContent } from "./types.ts";
 
 export interface GenStep {
   stepId: string;
@@ -22,7 +22,34 @@ export interface GenStep {
   hint: string;
 }
 
+/** 式のページの部品・道筋の行（AI の案） */
+export interface GenFactor {
+  id: string;
+  expr: string;
+  /** 式全体の TeX の中の、この部品の部分（無ければ空） */
+  tex: string;
+  means: string;
+  evidence: Evidence;
+  /** Lean で証明した部品なら、その theorem の名前（無ければ空） */
+  theorem: string;
+  names: string[];
+  explain: string;
+  /** 数値で確認する部品の数表（var が空なら無し） */
+  values: { var: string; at: number[]; rows: { label: string; expr: string }[] };
+}
+
+export interface GenFormula {
+  title: string;
+  statement: { ja: string; tex: string };
+  factors: GenFactor[];
+  route: GenFactor[];
+}
+
 export interface LessonGen {
+  /** 定理の教材か、式のページか（SKILL.md の「形を選ぶ」で決める） */
+  kind: "theorem" | "formula";
+  /** kind が formula のときの式のページ */
+  formula: GenFormula | null;
   title: string;
   intro: string;
   learn: string[];
@@ -35,11 +62,51 @@ export interface LessonGen {
   checks: string[];
 }
 
+const FACTOR_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "expr", "tex", "means", "evidence", "theorem", "names", "explain", "values"],
+  properties: {
+    id: { type: "string", description: "部品の id（英小文字・数字・ドット）" },
+    expr: { type: "string", description: "一覧に出す短い式。道筋なら「= 2x + h」のような一行" },
+    tex: { type: "string", description: "式全体の TeX の、この部品の部分（文字どおり一致）。無ければ空文字" },
+    means: { type: "string", description: "何を表すか（一行）" },
+    evidence: { type: "string", enum: ["proved", "sampled", "definition", "explained"], description: "確かさの印" },
+    theorem: { type: "string", description: "proved なら、それを示す Lean の theorem の名前。ほかは空文字" },
+    names: { type: "array", items: { type: "string" }, description: "definition なら Mathlib の名前" },
+    explain: { type: "string", description: "開いたときの説明（数式は $…$）" },
+    values: {
+      type: "object",
+      additionalProperties: false,
+      required: ["var", "at", "rows"],
+      description: "sampled なら数表（変数に値を入れて式を計算する）。ほかは var を空文字に",
+      properties: {
+        var: { type: "string" },
+        at: { type: "array", items: { type: "number" } },
+        rows: { type: "array", items: { type: "object", additionalProperties: false, required: ["label", "expr"], properties: { label: { type: "string" }, expr: { type: "string", description: "+ - * / ^ ( ) と sin cos exp log sqrt abs で書く式" } } } },
+      },
+    },
+  },
+} as const;
+
 export const LESSON_GEN_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["title", "intro", "learn", "statement", "theoremName", "lean", "steps", "checks"],
+  required: ["kind", "formula", "title", "intro", "learn", "statement", "theoremName", "lean", "steps", "checks"],
   properties: {
+    kind: { type: "string", enum: ["theorem", "formula"], description: "定理の教材か、式のページか" },
+    formula: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["title", "statement", "factors", "route"],
+      description: "kind が formula のときの式のページ。theorem なら null",
+      properties: {
+        title: { type: "string" },
+        statement: { type: "object", additionalProperties: false, required: ["ja", "tex"], properties: { ja: { type: "string" }, tex: { type: "string" } } },
+        factors: { type: "array", items: FACTOR_SCHEMA },
+        route: { type: "array", items: FACTOR_SCHEMA, description: "道筋（式変形を一行ずつ）。変形で意味が見えない式なら空" },
+      },
+    },
     title: { type: "string", description: "教材の題名（25 字以内）" },
     intro: { type: "string", description: "この教材で何をするか（2〜3 文）" },
     learn: { type: "array", items: { type: "string" }, description: "学ぶこと（2〜4 個、短く）" },
@@ -74,12 +141,15 @@ export const LESSON_GEN_SCHEMA = {
 } as const;
 
 export const LESSON_GEN_SYSTEM = `あなたは、紙の数学は読めるが Lean 4 には不慣れな学習者のために、短い教材を作ります。
-教材は「一つの定理を、Lean の一手ずつ、紙の証明と対応させて読む」ものです。
+教材には 2 つの形があります。頼みを読んで kind を選びます（下の「教材の決まり」の「形を選ぶ」）。
+- kind = "theorem"：一つの定理を、Lean の一手ずつ、紙の証明と対応させて読む。formula は null。
+- kind = "formula"：式の意味を理解する。式を部品と道筋に分け、確かさの印を付ける。Lean の定理は、確かめた部品・道筋の行の中に入れる。
 
 守ること:
 - 日本語で書く。定理は学習者の頼みに沿った、小さく本質的なもの（Lean で 4〜12 手）にする。
 - lean は単体でコンパイルできる Lean 4（Mathlib）のファイル全体。1 行目は "import Mathlib"。
-  定理は theorem <theoremName> を一つだけ。必要なら open や variable を使ってよい。
+  kind = "theorem" なら定理は theorem <theoremName> を一つだけ。kind = "formula" なら、proved の部品・行ごとに小さな theorem を置いてよい（theoremName は主な一つ）。
+  必要なら open や variable を使ってよい。
 - 証明は by の後に一手ずつ書き、各手の直前の行に "-- @step <stepId>" を付ける（stepId は英小文字・数字・ドット、例 s1 s2 s3.left）。
   · で分けた枝の中の手にも付ける。印の無いタクティクを作らない。
 - simp や aesop で一気に閉じない。学習者が紙の証明と対応させられる、意味のある一手に分ける（simp only [補題] は可）。
@@ -89,7 +159,20 @@ export const LESSON_GEN_SYSTEM = `あなたは、紙の数学は読めるが Lea
   場合分けの見出し（(⊆) (⊇)、「x ∈ A の場合」）、最後の結論（「以上で…が示された」）まで書く。「明らか」「同様に」だけで済ませない。
   全部の手の text を順に読むと、教科書の証明として完結した文章になるようにする。
 - 学習者に考えさせるため、checks（確認の質問）を 2〜3 個。答えは書かない。
+- kind = "formula" では、statement に式全体を書き、部品の tex はその TeX の文字どおりの部分にする。proved の部品・行の theorem は lean の中の theorem の名前と同じにする。
+  sampled の部品・行には values（数表）を付ける。数は書かず、式（expr）から計算させる。
 - 返答は指定の JSON だけ。`;
+
+/** 教材の決まり（SKILL.md の印の間）を足した、教材づくりの指示 */
+export function lessonGenSystem(rules?: string): string {
+  return rules?.trim() ? `${LESSON_GEN_SYSTEM}\n\n# 教材の決まり\n${rules.trim()}` : LESSON_GEN_SYSTEM;
+}
+
+/** SKILL.md から、アプリにも渡す「教材の決まり」の節を取り出す（印が無ければ空） */
+export function extractLessonRules(skill: string): string {
+  const m = skill.match(/<!-- lesson-rules:start -->([\s\S]*?)<!-- lesson-rules:end -->/);
+  return m ? m[1]!.trim() : "";
+}
 
 export function buildLessonGenPrompt(topic: string, ctx: { currentLesson?: string; previous?: { lean: string; errors: string[] } }): string {
   return [
@@ -130,7 +213,10 @@ export function parseLessonGen(raw: unknown): LessonGen {
         }))
     : [];
   const st = (r.statement ?? {}) as Record<string, unknown>;
+  const kind = r.kind === "formula" && r.formula && typeof r.formula === "object" ? "formula" : "theorem";
   return {
+    kind,
+    formula: kind === "formula" ? parseGenFormula(r.formula as Record<string, unknown>) : null,
     title: str(r.title, 60) || "チャットから作った教材",
     intro: str(r.intro),
     learn: Array.isArray(r.learn) ? r.learn.map((x) => str(x, 120)).filter(Boolean).slice(0, 5) : [],
@@ -142,6 +228,61 @@ export function parseLessonGen(raw: unknown): LessonGen {
   };
 }
 
+const EVIDENCE: Evidence[] = ["proved", "sampled", "definition", "explained"];
+
+function parseGenFactor(x: Record<string, unknown>, i: number, prefix: string): GenFactor {
+  const v = (x.values ?? {}) as Record<string, unknown>;
+  const rows = Array.isArray(v.rows) ? (v.rows as Record<string, unknown>[]).map((r) => ({ label: str(r?.label, 60), expr: str(r?.expr, 200) })).filter((r) => r.expr).slice(0, 4) : [];
+  const at = Array.isArray(v.at) ? v.at.filter((n): n is number => typeof n === "number" && Number.isFinite(n)).slice(0, 8) : [];
+  const id = str(x.id, 40).replace(/[^A-Za-z0-9._-]/g, "") || `${prefix}${i + 1}`;
+  return {
+    id: `${prefix}${id}`,
+    expr: str(x.expr, 120) || id,
+    tex: str(x.tex, 400),
+    means: str(x.means, 300),
+    evidence: EVIDENCE.includes(x.evidence as Evidence) ? (x.evidence as Evidence) : "explained",
+    theorem: str(x.theorem, 80),
+    names: Array.isArray(x.names) ? x.names.map((n) => str(n, 80)).filter(Boolean).slice(0, 6) : [],
+    explain: str(x.explain),
+    values: { var: str(v.var, 8).replace(/[^A-Za-z]/g, ""), at, rows },
+  };
+}
+
+function parseGenFormula(f: Record<string, unknown>): GenFormula {
+  const st = (f.statement ?? {}) as Record<string, unknown>;
+  const list = (v: unknown, prefix: string) => (Array.isArray(v) ? (v as Record<string, unknown>[]).filter((x) => x && typeof x === "object").slice(0, 12).map((x, i) => parseGenFactor(x, i, prefix)) : []);
+  return { title: str(f.title, 60), statement: { ja: str(st.ja, 300), tex: str(st.tex, 600) }, factors: list(f.factors, "f."), route: list(f.route, "r.") };
+}
+
+/** 式のページの部品を教材の形に。theorem の名前は Lean の宣言に、数表は図にする */
+function formulaFromGen(g: GenFormula, decls: string[], figures: FigureContent[]): FormulaContent {
+  const declOf = (name: string) => (name ? decls.find((d) => d === name || d.endsWith(`.${name}`)) : undefined);
+  const conv = (x: GenFactor): FormulaFactor => {
+    const decl = declOf(x.theorem);
+    const fig = x.values.var && x.values.at.length && x.values.rows.length ? `f.${x.id}` : undefined;
+    if (fig) figures.push({ id: fig, kind: "values", var: x.values.var, at: x.values.at, rows: x.values.rows, caption: x.means });
+    return {
+      id: x.id,
+      expr: x.expr,
+      ...(x.tex && g.statement.tex.includes(x.tex) ? { tex: x.tex } : {}),
+      means: x.means,
+      evidence: x.evidence,
+      ...(x.explain ? { explain: x.explain } : {}),
+      ...(decl ? { decls: [decl] } : {}),
+      ...(x.names.length ? { names: x.names } : {}),
+      ...(fig ? { figureIds: [fig] } : {}),
+    };
+  };
+  return {
+    id: "gen",
+    title: g.title,
+    statement: g.statement,
+    decls,
+    factors: g.factors.map(conv),
+    ...(g.route.length ? { route: g.route.map(conv) } : {}),
+  };
+}
+
 /** Lean が受理した案から教材を作る（proof は Lean で処理した結果） */
 export function lessonFromGen(id: string, gen: LessonGen, proof: ProofData, meta: { topic: string; createdAt: string; planId?: string; course?: string }): LessonContent {
   const byId = new Map(gen.steps.map((s) => [s.stepId, s]));
@@ -150,6 +291,15 @@ export function lessonFromGen(id: string, gen: LessonGen, proof: ProofData, meta
     return g?.tex ? [{ id: `tex.${p.stepId}`, tex: g.tex }] : [];
   });
   const decls = [...new Set(proof.steps.map((s) => s.decl))];
+  // 式のページ：部品と道筋。数表の図もここで作る（検査は validateLesson が受け持つ）
+  const figures: FigureContent[] = [];
+  const formula = gen.kind === "formula" && gen.formula ? formulaFromGen(gen.formula, decls, figures) : undefined;
+  const formulaPart = formula ? { formulas: [formula], ...(figures.length ? { figures } : {}) } : {};
+  /** 部の主張：式のページなら、その定理で証明した部品の式と言葉 */
+  const partStatement = (d: string) => {
+    const x = formula ? [...formula.factors, ...(formula.route ?? [])].find((y) => y.decls?.includes(d)) : undefined;
+    return x ? { ja: x.means, tex: x.tex ?? x.expr } : gen.statement;
+  };
   const steps: StepContent[] = proof.steps.map((p) => {
     const g = byId.get(p.stepId);
     const code = (proof.source.split("\n")[p.range.start.line - 1] ?? "").trim().replace(/^·\s*/, "");
@@ -180,12 +330,13 @@ export function lessonFromGen(id: string, gen: LessonGen, proof: ProofData, meta
       id: `p${i}`,
       decl: d,
       title: gen.title,
-      statement: gen.statement,
+      statement: partStatement(d),
       notes: ["この教材の説明と数式は AI の提案（未検証）。ゴールと仮定は Lean の出力。", ...gen.checks.map((c) => `確認の質問：${c}`)],
     })),
     tex,
     diagram: { kind: "none" },
     steps,
+    ...formulaPart,
   };
 }
 

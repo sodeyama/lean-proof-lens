@@ -8,12 +8,25 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFile
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { checkGeneratedLean } from "../core/generated.ts";
-import { buildLessonGenPrompt, generatedLesson, LESSON_GEN_SCHEMA, LESSON_GEN_SYSTEM, lessonFromGen, parseLessonGen, type LessonGen } from "../core/lessonGen.ts";
+import { buildLessonGenPrompt, extractLessonRules, generatedLesson, LESSON_GEN_SCHEMA, lessonFromGen, lessonGenSystem, parseLessonGen, type LessonGen } from "../core/lessonGen.ts";
+import { validateLesson } from "../core/lesson.ts";
 import { buildProofData, parseProofData, type RawExtraction } from "../core/proofData.ts";
 import type { TutorProvider } from "../core/tutor.ts";
 import type { Lesson, LessonContent } from "../core/types.ts";
 import { mathlibRev, sha256 } from "./lean.ts";
 import { useWholeMathlib } from "./leanServer.ts";
+import { ROOT } from "./paths.ts";
+
+/** 教材づくりの決まり：Claude Code と同じ SKILL.md の「教材の決まり」の節（定理の教材か式のページか、式のページの書き方） */
+export const LESSON_SKILL = join(ROOT, ".claude/skills/lesson-authoring/SKILL.md");
+
+export function lessonRules(file = LESSON_SKILL): string {
+  try {
+    return extractLessonRules(readFileSync(file, "utf8"));
+  } catch {
+    return "";
+  }
+}
 
 export function generatedDir(): string {
   return join(process.env.LPL_DATA_DIR ?? join(homedir(), ".local/share/lean-proof-lens"), "generated");
@@ -38,8 +51,11 @@ export async function makeLesson(
     /** カリキュラムの予定の節から作るとき */
     planId?: string;
     course?: string;
+    /** 教材の決まり（省略すると SKILL.md から読む） */
+    rules?: string;
   },
 ): Promise<MakeResult> {
+  const system = lessonGenSystem(deps.rules ?? lessonRules());
   if (!deps.provider.generate) return { ok: false, reason: `${deps.provider.label} では教材を作れません（AI のチューター claude か codex を選んでください：/tutor claude）`, attempts: 0 };
   const max = deps.maxAttempts ?? 3;
   let previous: { lean: string; errors: string[] } | undefined;
@@ -47,7 +63,7 @@ export async function makeLesson(
     deps.onProgress?.({ stage: attempt === 1 ? "drafting" : "repairing", attempt });
     let gen: LessonGen;
     try {
-      gen = parseLessonGen(await deps.provider.generate(LESSON_GEN_SYSTEM, buildLessonGenPrompt(topic, { currentLesson: deps.currentLesson, previous }), LESSON_GEN_SCHEMA));
+      gen = parseLessonGen(await deps.provider.generate(system, buildLessonGenPrompt(topic, { currentLesson: deps.currentLesson, previous }), LESSON_GEN_SCHEMA));
     } catch (e) {
       return { ok: false, reason: `教材の案を作れませんでした: ${(e as Error).message.slice(0, 300)}`, attempts: attempt };
     }
@@ -78,6 +94,12 @@ export async function makeLesson(
       const createdAt = (deps.now?.() ?? new Date()).toISOString();
       const id = `gen-${createdAt.replace(/[^0-9]/g, "").slice(0, 14)}`;
       const content = lessonFromGen(id, gen, proof, { topic, createdAt, planId: deps.planId, course: deps.course });
+      // 式のページの印と中身が合わなければ（証明の印なのに定理が無い、など）、理由を渡して作り直させる
+      const bad = validateLesson(content, proof);
+      if (bad.length > 0) {
+        previous = { lean: code, errors: bad.slice(0, 8) };
+        continue;
+      }
       const lesson = generatedLesson(content, proof);
       if (deps.save !== false) saveGenerated(content, proof);
       return { ok: true, lesson, attempts: attempt };
