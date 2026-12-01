@@ -164,10 +164,10 @@ Below 100 columns, the tutor moves under the stage. You can always type in the i
 | Write it yourself | `Ctrl+W` turns the stage into a practice editor. `Ctrl+T` asks the tutor to review what you wrote |
 | Answer a check question | While a check question is shown, your next message counts as the answer. The tutor does not grade it; it points out gaps. `Esc` skips the question |
 | Make a lesson | Say or type "make a lesson on …" (see "Making lessons from chat") |
-| Lesson library | `Tab`. Choose with `↑` `↓`, and press `Enter` to continue where you left off |
+| Lesson library | `Tab`. Choose with `↑` `↓`, and press `Enter` to continue where you left off. `Ctrl+F` / `Ctrl+B` page forward and back, here and on definition pages |
 | Read aloud | `Ctrl+O` turns reading on or off. Turning it off also stops speech in progress. You can also say or type "読み上げを止めて" / "読み上げオン", or `/speak on` / `/speak off`. While it is on, the app reads each step as you move, each explanation stage, and each reply |
 | Deep dive | `Ctrl+K` lists the definitions, theorem names, and tactics in the current step. Choosing one shows the paper definition, its statement in Lean (from `#check` on the resident Lean), and a short meaning. If a lesson proves that theorem step by step, `Enter` jumps to it |
-| Mouse | Click a row of the Lean or paper proof to go to that step. Click rows in the deep dive and the library to select them, and click again to open. The wheel moves between steps. While the mouse is on, hold Option (Shift in some terminals) and drag to select text. `LPL_MOUSE=0` turns the mouse off |
+| Mouse | Click a row of the Lean or paper proof to go to that step. Click rows in the deep dive and the library to select them, and click again to open. On the learning screen the wheel moves between steps; in the library and on definition pages it scrolls three rows at a time. While the mouse is on, hold Option (Shift in some terminals) and drag to select text. `LPL_MOUSE=0` turns the mouse off |
 | Close | `Esc` closes things in this order: clear input, close the explanation, skip the check question, stop writing |
 | Other | `?` (with an empty input box) shows the key list. `Ctrl+G` follows a suggested move. `/tutor claude`, `/go 3`, `/diagram outside`. `Ctrl+C` quits |
 
