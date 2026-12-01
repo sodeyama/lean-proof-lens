@@ -118,6 +118,16 @@ final class Converter {
   }
 }
 
+/** Float32 でも Int16 でも、入力の大きさ（RMS の dB）を返す */
+func levelAny(_ buffer: AVAudioPCMBuffer) -> Double {
+  if buffer.floatChannelData != nil { return level(buffer) }
+  guard let ch = buffer.int16ChannelData?[0], buffer.frameLength > 0 else { return -120 }
+  var sum: Double = 0
+  for i in 0..<Int(buffer.frameLength) { let v = Double(ch[i]) / 32768; sum += v * v }
+  let rms = (sum / Double(buffer.frameLength)).squareRoot()
+  return rms > 0 ? 20 * log10(rms) : -120
+}
+
 func level(_ buffer: AVAudioPCMBuffer) -> Double {
   guard let ch = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return -120 }
   var sum: Float = 0
@@ -237,15 +247,13 @@ struct Listen {
       }
       let session = AVCaptureSession()
       let output = AVCaptureAudioDataOutput()
-      // 受け取る形式：Float32・モノラル・48kHz の非インターリーブ（あとで解析用の形式に変換する）
-      output.audioSettings = [
-        AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 1,
-        AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsNonInterleaved: true, AVLinearPCMIsBigEndianKey: false,
-      ]
-      let pcm = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48000, channels: 1, interleaved: false)!
-      let delegate = CaptureDelegate(format: pcm) { buf in
-        if let c = conv.convert(buf) { try? dumpFile?.write(from: c); cont.yield(AnalyzerInput(buffer: c)) }
-        let db = level(buf)
+      // 音声認識が求める形式（例 16kHz・Int16・モノラル）でそのまま受け取る。
+      // 細切れ（512 フレーム）を自前で変換すると音が劣化し、認識できなくなった（ffmpeg の録音は認識できた）
+      output.audioSettings = format.settings
+      let delegate = CaptureDelegate(format: format) { buf in
+        try? dumpFile?.write(from: buf)
+        cont.yield(AnalyzerInput(buffer: buf))
+        let db = levelAny(buf)
         bufferCount += 1
         if db > maxDb { maxDb = db }
         if Date().timeIntervalSince(lastLevelAt) > 0.1 {
