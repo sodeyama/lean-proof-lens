@@ -1,0 +1,146 @@
+{
+  "id": "deriv-linear",
+  "title": "微分積分：微分の線形性",
+  "order": 710,
+  "leanFile": "LeanProofLens/Lessons/DerivLinear.lean",
+  "field": "微分積分",
+  "intro": "(3x² + x)' = 6x + 1。(x²)' = 2x を 3 倍し、x' = 1 を足す。微分は定数倍と和を保つ。",
+  "course": "微分",
+  "learn": [
+    "べき関数の微分 (xⁿ)' = n xⁿ⁻¹",
+    "定数倍と和の微分",
+    "微分係数の式を計算で合わせる（convert と ring）"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.DerivLinear.deriv_poly",
+      "title": "定数倍と和",
+      "statement": {
+        "ja": "3x² + x は点 x で微分係数 6x + 1 をもつ。",
+        "tex": "(3x^2 + x)' = 6x + 1"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.lin"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "dl.pow",
+      "tex": "(x^n)' = n\\,x^{n-1}"
+    },
+    {
+      "id": "dl.lin",
+      "tex": "(3u + v)' = 3u' + v'"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "dl.pow",
+      "title": "x² を微分して 3 倍",
+      "text": "$(x^2)' = 2x$ を 3 倍して、$(3x^2)' = 3 \\cdot 2x$。",
+      "changed": "仮定 h1（3 x² の微分係数は 3 · (2 · x²⁻¹)）が加わった。",
+      "why": "べき関数の微分（hasDerivAt_pow）と定数倍（const_mul）。",
+      "syntax": "have h1 := (hasDerivAt_pow 2 x).const_mul 3。",
+      "texIds": [
+        "dl.pow"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "x² の導関数は？ それを 3 倍すると？"
+      ]
+    },
+    {
+      "stepId": "dl.id",
+      "title": "x の微分係数は 1",
+      "text": "恒等関数 $y \\mapsto y$ の微分係数は 1。",
+      "changed": "仮定 h2 : HasDerivAt (fun x => x) 1 x が加わった。",
+      "why": "恒等関数の微分係数は 1（hasDerivAt_id'）。",
+      "syntax": "have h2 := hasDerivAt_id' x。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "x の導関数は？"
+      ]
+    },
+    {
+      "stepId": "dl.add",
+      "title": "和の微分",
+      "text": "和の微分は微分の和。$3x^2 + x$ の微分係数は $3 \\cdot 2x + 1$。",
+      "changed": "仮定 h（3 x² + x の微分係数は 3 · (2 · x²⁻¹) + 1）が加わった。",
+      "why": "和の微分（HasDerivAt.add）。",
+      "syntax": "have h := h1.add h2。",
+      "texIds": [
+        "dl.lin"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "和の導関数は？"
+      ],
+      "figureIds": [
+        "f.lin"
+      ]
+    },
+    {
+      "stepId": "dl.convert",
+      "title": "違うところだけを残す",
+      "text": "h とゴールは、微分係数の式の書き方だけが違う。その等式だけを示せばよい。",
+      "changed": "ゴールが 6 * x + 1 = 3 * (↑2 * x ^ (2 - 1)) + 1 になった（↑2 は自然数の 2 を実数として見たもの）。",
+      "why": "convert は、ゴールと h の違うところだけを新しいゴールにする。",
+      "syntax": "convert h using 1。using 1 は、一段目の違いだけを見る。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "h とゴールで違うのはどこ？"
+      ]
+    },
+    {
+      "stepId": "dl.ring",
+      "title": "計算で一致する",
+      "text": "$3 \\cdot (2 \\cdot x^{1}) + 1 = 6x + 1$。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "文字式の計算（ring）。",
+      "syntax": "ring。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "3 · (2 · x) + 1 を展開すると？"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.lin",
+      "kind": "function",
+      "x": [
+        -1.2,
+        1.2
+      ],
+      "curves": [
+        {
+          "expr": "3*x^2 + x",
+          "label": "3x² + x"
+        },
+        {
+          "expr": "6*x + 1",
+          "label": "(3x² + x)' = 6x + 1",
+          "color": "pink"
+        }
+      ],
+      "vlines": [
+        {
+          "x": -0.16666666666666666,
+          "label": "x = −1/6"
+        }
+      ],
+      "caption": "導関数 6x + 1 が 0 になる x = −1/6 で、元の関数は向きを変える"
+    }
+  ]
+}

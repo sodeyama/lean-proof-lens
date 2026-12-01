@@ -328,6 +328,45 @@ F["metropolis-hastings"] = {
 }
 
 
+# ---- 線形代数・微分積分・最適化 -----------------------------------------------------------
+F["linear-zero"] = {
+    "figures": [kind("f.map", {"kind": "map", "name": "f", "from": {"label": "V", "items": ["0", "v", "2v"]}, "to": {"label": "W", "items": ["0", "f(v)", "2 f(v)"]}, "arrows": [[0, 0], [1, 1], [2, 2]], "highlightFrom": [0], "highlightTo": [0]},
+                     "線形写像は 0 を 0 に、v の 2 倍を f(v) の 2 倍に送る", "A linear map sends 0 to 0, and twice v to twice f(v)")],
+    "parts": {"main": ["f.map"]},
+    "steps": {"lz.map": ["f.map"]},
+}
+F["linear-ker-add"] = {
+    "figures": [kind("f.ker", {"kind": "map", "name": "f", "from": {"label": "V", "items": ["x", "y", "x + y", "z"]}, "to": {"label": "W", "items": ["0", "f(z)"]}, "arrows": [[0, 0], [1, 0], [2, 0], [3, 1]], "highlightFrom": [0, 1, 2], "highlightTo": [0]},
+                     "核（0 に送られる元）の二つを足しても、また 0 に送られる", "Adding two elements of the kernel (sent to 0) gives another element sent to 0")],
+    "parts": {"main": ["f.ker"]},
+    "steps": {"ka.hyp": ["f.ker"]},
+}
+F["deriv-square"] = {
+    "figures": [kind("f.tangent", {"kind": "function", "x": [-0.5, 2.2], "y": [-1.5, 4.5], "curves": [{"expr": "x^2", "label": "y = x²"}, {"expr": "2*x - 1", "label": "slope 2 at x = 1", "color": "yellow"}], "points": [{"x": 1, "y": 1, "label": "(1, 1)"}]},
+                     "y = x² の x = 1 での接線の傾きは 2 · 1 = 2", "The tangent to y = x² at x = 1 has slope 2 · 1 = 2")],
+    "parts": {"main": ["f.tangent"]},
+    "steps": {"ds.prod": ["f.tangent"]},
+}
+F["deriv-linear"] = {
+    "figures": [kind("f.lin", {"kind": "function", "x": [-1.2, 1.2], "curves": [{"expr": "3*x^2 + x", "label": "3x² + x"}, {"expr": "6*x + 1", "label": "(3x² + x)' = 6x + 1", "color": "pink"}], "vlines": [{"x": -1/6, "label": "x = −1/6"}]},
+                     "導関数 6x + 1 が 0 になる x = −1/6 で、元の関数は向きを変える", "Where the derivative 6x + 1 is 0 (x = −1/6), the function turns around")],
+    "parts": {"main": ["f.lin"]},
+    "steps": {"dl.add": ["f.lin"]},
+}
+F["quad-min"] = {
+    "figures": [kind("f.min", {"kind": "function", "x": [-1, 3], "curves": [{"expr": "x^2 - 2*x", "label": "y = x² − 2x"}, {"expr": "-1", "label": "y = −1", "color": "yellow"}], "points": [{"x": 1, "y": -1, "label": "min (1, −1)"}]},
+                     "放物線はいつも y = −1 以上で、x = 1 でちょうど −1 に届く", "The parabola never goes below y = −1 and reaches it exactly at x = 1")],
+    "parts": {"bound": ["f.min"], "attain": ["f.min"]},
+    "steps": {"qm.close": ["f.min"]},
+}
+F["product-max"] = {
+    "figures": [kind("f.prod", {"kind": "function", "x": [0, 2], "y": [0, 1.7], "curves": [{"expr": "x*(2 - x)", "label": "a b with a + b = 2"}, {"expr": "1", "label": "((a + b)/2)² = 1", "color": "yellow"}], "points": [{"x": 1, "y": 1, "label": "a = b = 1"}], "vlines": [{"x": 1}]},
+                     "和 a + b = 2 を決めると、積 ab = a(2 − a) は a = b = 1 で最大の 1", "With a + b = 2 fixed, the product ab = a(2 − a) is largest, 1, at a = b = 1")],
+    "parts": {"main": ["f.prod"]},
+    "steps": {"pm.close": ["f.prod"]},
+}
+
+
 def apply(lang_file, lang):
     for lid, spec in F.items():
         p = ROOT / lid / lang_file

@@ -1,0 +1,356 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/ProductMax.lean",
+  "sourceHash": "30b026fb5de1668f6baf8b3993b24294bc5d57ee402fdddb7cc81728c0f28c05",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 和が一定なら、積は等しいときに最大\n\nab ≤ ((a + b) / 2)²。差は (a − b)² / 4 ≥ 0 で、等号は a = b。\n-/\n\nnamespace LeanProofLens.ProductMax\n\ntheorem mul_le_half_sq (a b : ℝ) : a * b ≤ ((a + b) / 2) ^ 2 := by\n  -- @step pm.sq\n  have h : 0 ≤ (a - b) ^ 2 := sq_nonneg (a - b)\n  -- @step pm.expand\n  have e : ((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4 := by ring\n  -- @step pm.div\n  have q : 0 ≤ (a - b) ^ 2 / 4 := div_nonneg h (by norm_num)\n  -- @step pm.close\n  linarith\n\nend LeanProofLens.ProductMax\n",
+  "steps": [
+    {
+      "stepId": "pm.sq",
+      "decl": "LeanProofLens.ProductMax.mul_le_half_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 13
+        },
+        "end": {
+          "col": 47,
+          "line": 13
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 13
+            },
+            "end": {
+              "col": 47,
+              "line": 13
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "a b : ℝ\n⊢ a * b ≤ ((a + b) / 2) ^ 2",
+          "target": "a * b ≤ ((a + b) / 2) ^ 2"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (a - b) ^ 2"
+            }
+          ],
+          "pp": "a b : ℝ\nh : 0 ≤ (a - b) ^ 2\n⊢ a * b ≤ ((a + b) / 2) ^ 2",
+          "target": "a * b ≤ ((a + b) / 2) ^ 2"
+        }
+      ]
+    },
+    {
+      "stepId": "pm.expand",
+      "decl": "LeanProofLens.ProductMax.mul_le_half_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 65,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 65,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (a - b) ^ 2"
+            }
+          ],
+          "pp": "a b : ℝ\nh : 0 ≤ (a - b) ^ 2\n⊢ a * b ≤ ((a + b) / 2) ^ 2",
+          "target": "a * b ≤ ((a + b) / 2) ^ 2"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (a - b) ^ 2"
+            },
+            {
+              "inaccessible": false,
+              "name": "e",
+              "type": "((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4"
+            }
+          ],
+          "pp": "a b : ℝ\nh : 0 ≤ (a - b) ^ 2\ne : ((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4\n⊢ a * b ≤ ((a + b) / 2) ^ 2",
+          "target": "a * b ≤ ((a + b) / 2) ^ 2"
+        }
+      ]
+    },
+    {
+      "stepId": "pm.div",
+      "decl": "LeanProofLens.ProductMax.mul_le_half_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 60,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 60,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (a - b) ^ 2"
+            },
+            {
+              "inaccessible": false,
+              "name": "e",
+              "type": "((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4"
+            }
+          ],
+          "pp": "a b : ℝ\nh : 0 ≤ (a - b) ^ 2\ne : ((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4\n⊢ a * b ≤ ((a + b) / 2) ^ 2",
+          "target": "a * b ≤ ((a + b) / 2) ^ 2"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (a - b) ^ 2"
+            },
+            {
+              "inaccessible": false,
+              "name": "e",
+              "type": "((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4"
+            },
+            {
+              "inaccessible": false,
+              "name": "q",
+              "type": "0 ≤ (a - b) ^ 2 / 4"
+            }
+          ],
+          "pp": "a b : ℝ\nh : 0 ≤ (a - b) ^ 2\ne : ((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4\nq : 0 ≤ (a - b) ^ 2 / 4\n⊢ a * b ≤ ((a + b) / 2) ^ 2",
+          "target": "a * b ≤ ((a + b) / 2) ^ 2"
+        }
+      ]
+    },
+    {
+      "stepId": "pm.close",
+      "decl": "LeanProofLens.ProductMax.mul_le_half_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 10,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.linarith",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 10,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "a",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "b",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (a - b) ^ 2"
+            },
+            {
+              "inaccessible": false,
+              "name": "e",
+              "type": "((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4"
+            },
+            {
+              "inaccessible": false,
+              "name": "q",
+              "type": "0 ≤ (a - b) ^ 2 / 4"
+            }
+          ],
+          "pp": "a b : ℝ\nh : 0 ≤ (a - b) ^ 2\ne : ((a + b) / 2) ^ 2 = a * b + (a - b) ^ 2 / 4\nq : 0 ≤ (a - b) ^ 2 / 4\n⊢ a * b ≤ ((a + b) / 2) ^ 2",
+          "target": "a * b ≤ ((a + b) / 2) ^ 2"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.ProductMax.mul_le_half_sq",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 11
+        },
+        "end": {
+          "col": 10,
+          "line": 19
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.ProductMax.mul_le_half_sq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

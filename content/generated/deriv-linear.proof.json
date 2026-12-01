@@ -1,0 +1,408 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/DerivLinear.lean",
+  "sourceHash": "f16dbaeba372a804f0eca551a30b1a46dad0f95f19399f4efe1de38eadf51326",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# 微分の線形性：(3x² + x)' = 6x + 1\n\n(x²)' = 2x を 3 倍し、x' = 1 を足す。微分は「定数倍」と「和」を保つ。\n-/\n\nnamespace LeanProofLens.DerivLinear\n\ntheorem deriv_poly (x : ℝ) : HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x := by\n  -- @step dl.pow\n  have h1 := (hasDerivAt_pow 2 x).const_mul 3\n  -- @step dl.id\n  have h2 := hasDerivAt_id' x\n  -- @step dl.add\n  have h := h1.add h2\n  -- @step dl.convert\n  convert h using 1\n  -- @step dl.ring\n  ring\n\nend LeanProofLens.DerivLinear\n",
+  "steps": [
+    {
+      "stepId": "dl.pow",
+      "decl": "LeanProofLens.DerivLinear.deriv_poly",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 13
+        },
+        "end": {
+          "col": 45,
+          "line": 13
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 13
+            },
+            "end": {
+              "col": 45,
+              "line": 13
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "x : ℝ\n⊢ HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x",
+          "target": "HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            }
+          ],
+          "pp": "x : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\n⊢ HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x",
+          "target": "HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x"
+        }
+      ]
+    },
+    {
+      "stepId": "dl.id",
+      "decl": "LeanProofLens.DerivLinear.deriv_poly",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 29,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 29,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            }
+          ],
+          "pp": "x : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\n⊢ HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x",
+          "target": "HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h2",
+              "type": "HasDerivAt (fun x => x) 1 x"
+            }
+          ],
+          "pp": "x : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\nh2 : HasDerivAt (fun x => x) 1 x\n⊢ HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x",
+          "target": "HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x"
+        }
+      ]
+    },
+    {
+      "stepId": "dl.add",
+      "decl": "LeanProofLens.DerivLinear.deriv_poly",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 21,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 21,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h2",
+              "type": "HasDerivAt (fun x => x) 1 x"
+            }
+          ],
+          "pp": "x : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\nh2 : HasDerivAt (fun x => x) 1 x\n⊢ HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x",
+          "target": "HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h2",
+              "type": "HasDerivAt (fun x => x) 1 x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x"
+            }
+          ],
+          "pp": "x : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\nh2 : HasDerivAt (fun x => x) 1 x\nh : HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x\n⊢ HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x",
+          "target": "HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x"
+        }
+      ]
+    },
+    {
+      "stepId": "dl.convert",
+      "decl": "LeanProofLens.DerivLinear.deriv_poly",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 19
+        },
+        "end": {
+          "col": 19,
+          "line": 19
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.convert",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 19
+            },
+            "end": {
+              "col": 19,
+              "line": 19
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h2",
+              "type": "HasDerivAt (fun x => x) 1 x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x"
+            }
+          ],
+          "pp": "x : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\nh2 : HasDerivAt (fun x => x) 1 x\nh : HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x\n⊢ HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x",
+          "target": "HasDerivAt (fun y => 3 * y ^ 2 + y) (6 * x + 1) x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h.e'_9",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h2",
+              "type": "HasDerivAt (fun x => x) 1 x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x"
+            }
+          ],
+          "pp": "case h.e'_9\nx : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\nh2 : HasDerivAt (fun x => x) 1 x\nh : HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x\n⊢ 6 * x + 1 = 3 * (↑2 * x ^ (2 - 1)) + 1",
+          "target": "6 * x + 1 = 3 * (↑2 * x ^ (2 - 1)) + 1"
+        }
+      ]
+    },
+    {
+      "stepId": "dl.ring",
+      "decl": "LeanProofLens.DerivLinear.deriv_poly",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 21
+        },
+        "end": {
+          "col": 6,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.RingNF.ring",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 6,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h.e'_9",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h1",
+              "type": "HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h2",
+              "type": "HasDerivAt (fun x => x) 1 x"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x"
+            }
+          ],
+          "pp": "case h.e'_9\nx : ℝ\nh1 : HasDerivAt (fun y => 3 * y ^ 2) (3 * (↑2 * x ^ (2 - 1))) x\nh2 : HasDerivAt (fun x => x) 1 x\nh : HasDerivAt ((fun y => 3 * y ^ 2) + fun x => x) (3 * (↑2 * x ^ (2 - 1)) + 1) x\n⊢ 6 * x + 1 = 3 * (↑2 * x ^ (2 - 1)) + 1",
+          "target": "6 * x + 1 = 3 * (↑2 * x ^ (2 - 1)) + 1"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.DerivLinear.deriv_poly",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 11
+        },
+        "end": {
+          "col": 6,
+          "line": 21
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.DerivLinear.deriv_poly": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

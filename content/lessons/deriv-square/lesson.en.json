@@ -1,0 +1,125 @@
+{
+  "id": "deriv-square",
+  "title": "Calculus: the derivative of x · x is 2x",
+  "order": 700,
+  "leanFile": "LeanProofLens/Lessons/DerivSquare.lean",
+  "field": "Calculus",
+  "intro": "The identity y ↦ y has derivative 1. The product rule (uv)' = u'v + uv' gives (x · x)' = 1 · x + x · 1 = 2x.",
+  "course": "Derivatives",
+  "learn": [
+    "The identity has derivative 1",
+    "The product rule (uv)' = u'v + uv'",
+    "Rewrite 2x as 1 · x + x · 1 to match"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "title": "The product rule",
+      "statement": {
+        "ja": "x · x has derivative 2x at x.",
+        "tex": "(x \\cdot x)' = 2x"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.tangent"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ds.prod",
+      "tex": "(uv)' = u'v + uv'"
+    },
+    {
+      "id": "ds.eq",
+      "tex": "2x = 1 \\cdot x + x \\cdot 1"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ds.prod",
+      "title": "Apply the product rule",
+      "text": "The identity has derivative 1. By the product rule, $x \\cdot x$ has derivative $1 \\cdot x + x \\cdot 1$.",
+      "changed": "The hypothesis hm : HasDerivAt (fun y => y * y) (1 * x + x * 1) x was added.",
+      "why": "The product rule (HasDerivAt.mul) and the identity's derivative 1 (hasDerivAt_id').",
+      "syntax": "have hm := (hasDerivAt_id' x).mul (hasDerivAt_id' x).",
+      "texIds": [
+        "ds.prod"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "What does the product rule give with u = v = the identity?"
+      ],
+      "figureIds": [
+        "f.tangent"
+      ]
+    },
+    {
+      "stepId": "ds.rewrite",
+      "title": "Rewrite 2x into the same shape",
+      "text": "$2x = 1 \\cdot x + x \\cdot 1$ (a computation). Rewrite the goal's $2x$ into this shape.",
+      "changed": "The goal became HasDerivAt (fun y => y * y) (1 * x + x * 1) x.",
+      "why": "2x = 1 · x + x · 1, checked by ring.",
+      "syntax": "rw [show (2 : ℝ) * x = 1 * x + x * 1 by ring]. Rewrites with an equation proved on the spot.",
+      "texIds": [
+        "ds.eq"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "How do you turn 2x into the shape of hm?"
+      ]
+    },
+    {
+      "stepId": "ds.exact",
+      "title": "Exactly the hypothesis",
+      "text": "The goal is the hypothesis hm, so $(x \\cdot x)' = 2x$.",
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "The goal and the hypothesis are the same.",
+      "syntax": "exact hm.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "Compare the goal with hm."
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.tangent",
+      "kind": "function",
+      "x": [
+        -0.5,
+        2.2
+      ],
+      "y": [
+        -1.5,
+        4.5
+      ],
+      "curves": [
+        {
+          "expr": "x^2",
+          "label": "y = x²"
+        },
+        {
+          "expr": "2*x - 1",
+          "label": "slope 2 at x = 1",
+          "color": "yellow"
+        }
+      ],
+      "points": [
+        {
+          "x": 1,
+          "y": 1,
+          "label": "(1, 1)"
+        }
+      ],
+      "caption": "The tangent to y = x² at x = 1 has slope 2 · 1 = 2"
+    }
+  ]
+}

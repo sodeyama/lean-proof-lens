@@ -1,0 +1,125 @@
+{
+  "id": "deriv-square",
+  "title": "微分積分：x · x の導関数は 2x",
+  "order": 700,
+  "leanFile": "LeanProofLens/Lessons/DerivSquare.lean",
+  "field": "微分積分",
+  "intro": "恒等関数 y ↦ y の微分係数は 1。積の微分 (uv)' = u'v + uv' で (x · x)' = 1 · x + x · 1 = 2x。",
+  "course": "微分",
+  "learn": [
+    "恒等関数の微分係数は 1",
+    "積の微分 (uv)' = u'v + uv'",
+    "2x = 1 · x + x · 1 と書き直して合わせる"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "title": "積の微分",
+      "statement": {
+        "ja": "x · x は点 x で微分係数 2x をもつ。",
+        "tex": "(x \\cdot x)' = 2x"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.tangent"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ds.prod",
+      "tex": "(uv)' = u'v + uv'"
+    },
+    {
+      "id": "ds.eq",
+      "tex": "2x = 1 \\cdot x + x \\cdot 1"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ds.prod",
+      "title": "積の微分を当てる",
+      "text": "恒等関数の微分係数は 1。積の微分で、$x \\cdot x$ の微分係数は $1 \\cdot x + x \\cdot 1$。",
+      "changed": "仮定 hm : HasDerivAt (fun y => y * y) (1 * x + x * 1) x が加わった。",
+      "why": "積の微分（HasDerivAt.mul）と、恒等関数の微分係数は 1（hasDerivAt_id'）。",
+      "syntax": "have hm := (hasDerivAt_id' x).mul (hasDerivAt_id' x)。",
+      "texIds": [
+        "ds.prod"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "u = v = 恒等関数で積の微分を使うと？"
+      ],
+      "figureIds": [
+        "f.tangent"
+      ]
+    },
+    {
+      "stepId": "ds.rewrite",
+      "title": "2x を同じ形に書き直す",
+      "text": "$2x = 1 \\cdot x + x \\cdot 1$（計算で確かめられる）。ゴールの $2x$ をこの形に直す。",
+      "changed": "ゴールが HasDerivAt (fun y => y * y) (1 * x + x * 1) x になった。",
+      "why": "2x = 1 · x + x · 1 は ring で確かめた等式。",
+      "syntax": "rw [show (2 : ℝ) * x = 1 * x + x * 1 by ring]。show … by ring でその場で示した等式で書き換える。",
+      "texIds": [
+        "ds.eq"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "2x を hm の形にするには？"
+      ]
+    },
+    {
+      "stepId": "ds.exact",
+      "title": "仮定そのもの",
+      "text": "ゴールは仮定 hm と同じ。よって $(x \\cdot x)' = 2x$。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "ゴールと仮定がちょうど同じ。",
+      "syntax": "exact hm。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "ゴールと hm を見比べると？"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.tangent",
+      "kind": "function",
+      "x": [
+        -0.5,
+        2.2
+      ],
+      "y": [
+        -1.5,
+        4.5
+      ],
+      "curves": [
+        {
+          "expr": "x^2",
+          "label": "y = x²"
+        },
+        {
+          "expr": "2*x - 1",
+          "label": "slope 2 at x = 1",
+          "color": "yellow"
+        }
+      ],
+      "points": [
+        {
+          "x": 1,
+          "y": 1,
+          "label": "(1, 1)"
+        }
+      ],
+      "caption": "y = x² の x = 1 での接線の傾きは 2 · 1 = 2"
+    }
+  ]
+}

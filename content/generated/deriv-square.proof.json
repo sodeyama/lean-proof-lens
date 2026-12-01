@@ -1,0 +1,224 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/DerivSquare.lean",
+  "sourceHash": "91611e2adb72bd4f1a77243a6521940c61fa5dba1dcb6c232f95e8742936baaa",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# x · x の導関数は 2x（積の微分から）\n\n恒等関数 y ↦ y の微分係数は 1。積の微分 (uv)' = u'v + uv' で、(x · x)' = 1 · x + x · 1 = 2x。\n-/\n\nnamespace LeanProofLens.DerivSquare\n\ntheorem deriv_mul_self (x : ℝ) : HasDerivAt (fun y => y * y) (2 * x) x := by\n  -- @step ds.prod\n  have hm := (hasDerivAt_id' x).mul (hasDerivAt_id' x)\n  -- @step ds.rewrite\n  rw [show (2 : ℝ) * x = 1 * x + x * 1 by ring]\n  -- @step ds.exact\n  exact hm\n\nend LeanProofLens.DerivSquare\n",
+  "steps": [
+    {
+      "stepId": "ds.prod",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 13
+        },
+        "end": {
+          "col": 54,
+          "line": 13
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 13
+            },
+            "end": {
+              "col": 54,
+              "line": 13
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "x : ℝ\n⊢ HasDerivAt (fun y => y * y) (2 * x) x",
+          "target": "HasDerivAt (fun y => y * y) (2 * x) x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hm",
+              "type": "HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x"
+            }
+          ],
+          "pp": "x : ℝ\nhm : HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x\n⊢ HasDerivAt (fun y => y * y) (2 * x) x",
+          "target": "HasDerivAt (fun y => y * y) (2 * x) x"
+        }
+      ]
+    },
+    {
+      "stepId": "ds.rewrite",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 47,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 47,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hm",
+              "type": "HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x"
+            }
+          ],
+          "pp": "x : ℝ\nhm : HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x\n⊢ HasDerivAt (fun y => y * y) (2 * x) x",
+          "target": "HasDerivAt (fun y => y * y) (2 * x) x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hm",
+              "type": "HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x"
+            }
+          ],
+          "pp": "x : ℝ\nhm : HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x\n⊢ HasDerivAt (fun y => y * y) (1 * x + x * 1) x",
+          "target": "HasDerivAt (fun y => y * y) (1 * x + x * 1) x"
+        }
+      ]
+    },
+    {
+      "stepId": "ds.exact",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 10,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.exact",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 10,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hm",
+              "type": "HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x"
+            }
+          ],
+          "pp": "x : ℝ\nhm : HasDerivAt ((fun x => x) * fun x => x) (1 * x + x * 1) x\n⊢ HasDerivAt (fun y => y * y) (1 * x + x * 1) x",
+          "target": "HasDerivAt (fun y => y * y) (1 * x + x * 1) x"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 11
+        },
+        "end": {
+          "col": 10,
+          "line": 17
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.DerivSquare.deriv_mul_self": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}

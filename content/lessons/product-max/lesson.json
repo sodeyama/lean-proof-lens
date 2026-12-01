@@ -1,0 +1,137 @@
+{
+  "id": "product-max",
+  "title": "最適化：和が一定なら積は等しいとき最大",
+  "order": 810,
+  "leanFile": "LeanProofLens/Lessons/ProductMax.lean",
+  "field": "最適化",
+  "intro": "ab ≤ ((a + b)/2)²。差は (a − b)²/4 ≥ 0 で、等号は a = b。和 a + b を決めると、積 ab は a = b で最大。",
+  "course": "最小と最大",
+  "learn": [
+    "2 乗は 0 以上",
+    "差を (a − b)²/4 と書く",
+    "0 以上の数を足すと大きくなる"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.ProductMax.mul_le_half_sq",
+      "title": "相加平均と積",
+      "statement": {
+        "ja": "どの実数 a, b でも ab ≤ ((a + b)/2)²。",
+        "tex": "ab \\le \\left(\\frac{a + b}{2}\\right)^2"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.prod"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "pm.expand",
+      "tex": "\\left(\\frac{a + b}{2}\\right)^2 = ab + \\frac{(a - b)^2}{4}"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "pm.sq",
+      "title": "2 乗は 0 以上",
+      "text": "$(a - b)^2 \\ge 0$。",
+      "changed": "仮定 h : 0 ≤ (a - b) ^ 2 が加わった。",
+      "why": "2 乗は 0 以上（sq_nonneg）。",
+      "syntax": "have h : 0 ≤ (a - b) ^ 2 := sq_nonneg (a - b)。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "a と b の差の 2 乗は？"
+      ]
+    },
+    {
+      "stepId": "pm.expand",
+      "title": "差を 2 乗で書く",
+      "text": "$\\left(\\frac{a + b}{2}\\right)^2 = ab + \\frac{(a - b)^2}{4}$。",
+      "changed": "仮定 e が加わった。",
+      "why": "展開の等式（ring で確かめる）。",
+      "syntax": "have e : … := by ring。",
+      "texIds": [
+        "pm.expand"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "((a + b)/2)² − ab を計算すると？"
+      ]
+    },
+    {
+      "stepId": "pm.div",
+      "title": "4 で割っても 0 以上",
+      "text": "$\\frac{(a - b)^2}{4} \\ge 0$。",
+      "changed": "仮定 q : 0 ≤ (a - b) ^ 2 / 4 が加わった。",
+      "why": "0 以上の数を正の数で割っても 0 以上（div_nonneg）。",
+      "syntax": "have q := div_nonneg h (by norm_num)。4 ≥ 0 は norm_num で示す。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "0 以上の数を 4 で割ると？"
+      ]
+    },
+    {
+      "stepId": "pm.close",
+      "title": "結論",
+      "text": "$\\left(\\frac{a + b}{2}\\right)^2 = ab + (\\text{0 以上}) \\ge ab$。等号は $a = b$。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "e と q を足し引きする（linarith）。",
+      "syntax": "linarith。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "e と q から、ab と ((a + b)/2)² の大小は？"
+      ],
+      "figureIds": [
+        "f.prod"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.prod",
+      "kind": "function",
+      "x": [
+        0,
+        2
+      ],
+      "y": [
+        0,
+        1.7
+      ],
+      "curves": [
+        {
+          "expr": "x*(2 - x)",
+          "label": "a b with a + b = 2"
+        },
+        {
+          "expr": "1",
+          "label": "((a + b)/2)² = 1",
+          "color": "yellow"
+        }
+      ],
+      "points": [
+        {
+          "x": 1,
+          "y": 1,
+          "label": "a = b = 1"
+        }
+      ],
+      "vlines": [
+        {
+          "x": 1
+        }
+      ],
+      "caption": "和 a + b = 2 を決めると、積 ab = a(2 − a) は a = b = 1 で最大の 1"
+    }
+  ]
+}

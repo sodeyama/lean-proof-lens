@@ -1,0 +1,137 @@
+{
+  "id": "product-max",
+  "title": "Optimization: with a fixed sum, the product is largest when equal",
+  "order": 810,
+  "leanFile": "LeanProofLens/Lessons/ProductMax.lean",
+  "field": "Optimization",
+  "intro": "ab ≤ ((a + b)/2)². The difference is (a − b)²/4 ≥ 0, with equality at a = b. With the sum fixed, the product is largest when a = b.",
+  "course": "Minimum and maximum",
+  "learn": [
+    "A square is non-negative",
+    "Write the difference as (a − b)²/4",
+    "Adding a non-negative number makes it larger"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.ProductMax.mul_le_half_sq",
+      "title": "The mean and the product",
+      "statement": {
+        "ja": "For all reals a, b, ab ≤ ((a + b)/2)².",
+        "tex": "ab \\le \\left(\\frac{a + b}{2}\\right)^2"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.prod"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "pm.expand",
+      "tex": "\\left(\\frac{a + b}{2}\\right)^2 = ab + \\frac{(a - b)^2}{4}"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "pm.sq",
+      "title": "A square is non-negative",
+      "text": "$(a - b)^2 \\ge 0$.",
+      "changed": "The hypothesis h : 0 ≤ (a - b) ^ 2 was added.",
+      "why": "Squares are non-negative (sq_nonneg).",
+      "syntax": "have h : 0 ≤ (a - b) ^ 2 := sq_nonneg (a - b).",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "What about the square of a − b?"
+      ]
+    },
+    {
+      "stepId": "pm.expand",
+      "title": "Write the difference as a square",
+      "text": "$\\left(\\frac{a + b}{2}\\right)^2 = ab + \\frac{(a - b)^2}{4}$.",
+      "changed": "The hypothesis e was added.",
+      "why": "An expansion, checked by ring.",
+      "syntax": "have e : … := by ring.",
+      "texIds": [
+        "pm.expand"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "Compute ((a + b)/2)² − ab."
+      ]
+    },
+    {
+      "stepId": "pm.div",
+      "title": "Still non-negative after dividing by 4",
+      "text": "$\\frac{(a - b)^2}{4} \\ge 0$.",
+      "changed": "The hypothesis q : 0 ≤ (a - b) ^ 2 / 4 was added.",
+      "why": "A non-negative number divided by a positive one is non-negative (div_nonneg).",
+      "syntax": "have q := div_nonneg h (by norm_num). 4 ≥ 0 by norm_num.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "What happens when you divide a non-negative number by 4?"
+      ]
+    },
+    {
+      "stepId": "pm.close",
+      "title": "Conclude",
+      "text": "$\\left(\\frac{a + b}{2}\\right)^2 = ab + (\\text{non-negative}) \\ge ab$, with equality at $a = b$.",
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "Combine e and q linearly (linarith).",
+      "syntax": "linarith.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "From e and q, compare ab and ((a + b)/2)²."
+      ],
+      "figureIds": [
+        "f.prod"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.prod",
+      "kind": "function",
+      "x": [
+        0,
+        2
+      ],
+      "y": [
+        0,
+        1.7
+      ],
+      "curves": [
+        {
+          "expr": "x*(2 - x)",
+          "label": "a b with a + b = 2"
+        },
+        {
+          "expr": "1",
+          "label": "((a + b)/2)² = 1",
+          "color": "yellow"
+        }
+      ],
+      "points": [
+        {
+          "x": 1,
+          "y": 1,
+          "label": "a = b = 1"
+        }
+      ],
+      "vlines": [
+        {
+          "x": 1
+        }
+      ],
+      "caption": "With a + b = 2 fixed, the product ab = a(2 − a) is largest, 1, at a = b = 1"
+    }
+  ]
+}

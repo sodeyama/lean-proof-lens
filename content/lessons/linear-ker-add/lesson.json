@@ -1,0 +1,136 @@
+{
+  "id": "linear-ker-add",
+  "title": "線形代数：核は和で閉じる",
+  "order": 610,
+  "leanFile": "LeanProofLens/Lessons/KernelAdd.lean",
+  "field": "線形代数",
+  "intro": "f(x) = 0、f(y) = 0 なら f(x + y) = f(x) + f(y) = 0 + 0 = 0。核（0 に送られる元の集まり）が部分空間になる理由の一つ。",
+  "course": "線形写像",
+  "learn": [
+    "線形性 f(x + y) = f(x) + f(y)",
+    "仮定で書き換える",
+    "0 + 0 = 0"
+  ],
+  "prerequisites": [],
+  "minutes": 10,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.KernelAdd.ker_add",
+      "title": "和で閉じる",
+      "statement": {
+        "ja": "f(x) = 0、f(y) = 0 なら f(x + y) = 0。",
+        "tex": "f(x) = 0,\\ f(y) = 0 \\Rightarrow f(x + y) = 0"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.ker"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "ka.add",
+      "tex": "f(x + y) = f(x) + f(y)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "ka.add",
+      "title": "和を分ける",
+      "text": "線形性で $f(x + y) = f(x) + f(y)$。",
+      "changed": "ゴールが f x + f y = 0 になった。",
+      "why": "線形写像は和を保つ（map_add）。",
+      "syntax": "rw [map_add]。",
+      "texIds": [
+        "ka.add"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "f の中の和は外に出せる？"
+      ]
+    },
+    {
+      "stepId": "ka.hyp",
+      "title": "仮定を使う",
+      "text": "$f(x) = 0$、$f(y) = 0$ で書き換えると $0 + 0 = 0$。",
+      "changed": "ゴールが 0 + 0 = 0 になった。",
+      "why": "仮定 hx・hy をそのまま書き換えに使った。",
+      "syntax": "rw [hx, hy]。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "f x と f y は何に等しい？"
+      ],
+      "figureIds": [
+        "f.ker"
+      ]
+    },
+    {
+      "stepId": "ka.zero",
+      "title": "0 + 0 = 0",
+      "text": "$0 + 0 = 0$。よって $x + y$ も核に入る。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "0 を足しても変わらない（add_zero）。",
+      "syntax": "exact add_zero 0。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "0 に 0 を足すと？"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.ker",
+      "kind": "map",
+      "name": "f",
+      "from": {
+        "label": "V",
+        "items": [
+          "x",
+          "y",
+          "x + y",
+          "z"
+        ]
+      },
+      "to": {
+        "label": "W",
+        "items": [
+          "0",
+          "f(z)"
+        ]
+      },
+      "arrows": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "highlightFrom": [
+        0,
+        1,
+        2
+      ],
+      "highlightTo": [
+        0
+      ],
+      "caption": "核（0 に送られる元）の二つを足しても、また 0 に送られる"
+    }
+  ]
+}

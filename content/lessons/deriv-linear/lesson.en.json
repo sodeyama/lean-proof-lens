@@ -1,0 +1,146 @@
+{
+  "id": "deriv-linear",
+  "title": "Calculus: linearity of the derivative",
+  "order": 710,
+  "leanFile": "LeanProofLens/Lessons/DerivLinear.lean",
+  "field": "Calculus",
+  "intro": "(3x² + x)' = 6x + 1: multiply (x²)' = 2x by 3 and add x' = 1. The derivative preserves constant multiples and sums.",
+  "course": "Derivatives",
+  "learn": [
+    "The power rule (xⁿ)' = n xⁿ⁻¹",
+    "Derivatives of constant multiples and sums",
+    "Match the derivative by computation (convert and ring)"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "main",
+      "decl": "LeanProofLens.DerivLinear.deriv_poly",
+      "title": "Constant multiples and sums",
+      "statement": {
+        "ja": "3x² + x has derivative 6x + 1 at x.",
+        "tex": "(3x^2 + x)' = 6x + 1"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.lin"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "dl.pow",
+      "tex": "(x^n)' = n\\,x^{n-1}"
+    },
+    {
+      "id": "dl.lin",
+      "tex": "(3u + v)' = 3u' + v'"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "dl.pow",
+      "title": "Differentiate x² and multiply by 3",
+      "text": "Multiply $(x^2)' = 2x$ by 3: $(3x^2)' = 3 \\cdot 2x$.",
+      "changed": "The hypothesis h1 (3x² has derivative 3 · (2 · x²⁻¹)) was added.",
+      "why": "The power rule (hasDerivAt_pow) and constant multiples (const_mul).",
+      "syntax": "have h1 := (hasDerivAt_pow 2 x).const_mul 3.",
+      "texIds": [
+        "dl.pow"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "What is the derivative of x², and three times it?"
+      ]
+    },
+    {
+      "stepId": "dl.id",
+      "title": "The identity has derivative 1",
+      "text": "The identity $y \\mapsto y$ has derivative 1.",
+      "changed": "The hypothesis h2 : HasDerivAt (fun x => x) 1 x was added.",
+      "why": "The identity's derivative is 1 (hasDerivAt_id').",
+      "syntax": "have h2 := hasDerivAt_id' x.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "What is the derivative of x?"
+      ]
+    },
+    {
+      "stepId": "dl.add",
+      "title": "The sum rule",
+      "text": "The derivative of a sum is the sum of derivatives: $3x^2 + x$ has derivative $3 \\cdot 2x + 1$.",
+      "changed": "The hypothesis h (3x² + x has derivative 3 · (2 · x²⁻¹) + 1) was added.",
+      "why": "The sum rule (HasDerivAt.add).",
+      "syntax": "have h := h1.add h2.",
+      "texIds": [
+        "dl.lin"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "What is the derivative of a sum?"
+      ],
+      "figureIds": [
+        "f.lin"
+      ]
+    },
+    {
+      "stepId": "dl.convert",
+      "title": "Keep only the difference",
+      "text": "h and the goal differ only in how the derivative is written. It is enough to prove that equation.",
+      "changed": "The goal became 6 * x + 1 = 3 * (↑2 * x ^ (2 - 1)) + 1 (↑2 is the natural number 2 seen as a real number).",
+      "why": "convert turns only the differences between the goal and h into new goals.",
+      "syntax": "convert h using 1. using 1 looks at differences one level deep.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "Where do h and the goal differ?"
+      ]
+    },
+    {
+      "stepId": "dl.ring",
+      "title": "They agree by computation",
+      "text": "$3 \\cdot (2 \\cdot x^{1}) + 1 = 6x + 1$.",
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "Algebraic computation (ring).",
+      "syntax": "ring.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "Expand 3 · (2 · x) + 1."
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.lin",
+      "kind": "function",
+      "x": [
+        -1.2,
+        1.2
+      ],
+      "curves": [
+        {
+          "expr": "3*x^2 + x",
+          "label": "3x² + x"
+        },
+        {
+          "expr": "6*x + 1",
+          "label": "(3x² + x)' = 6x + 1",
+          "color": "pink"
+        }
+      ],
+      "vlines": [
+        {
+          "x": -0.16666666666666666,
+          "label": "x = −1/6"
+        }
+      ],
+      "caption": "Where the derivative 6x + 1 is 0 (x = −1/6), the function turns around"
+    }
+  ]
+}

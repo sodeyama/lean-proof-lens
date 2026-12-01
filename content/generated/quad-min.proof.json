@@ -1,0 +1,296 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/QuadMin.lean",
+  "sourceHash": "61a1936f90664dcc6cf8d7b746d58b15ccef489e9e4802059619629fc8a8f98d",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# x² − 2x の最小値は −1（x = 1 のとき）\n\n平方完成：x² − 2x = (x − 1)² − 1。(x − 1)² ≥ 0 なので x² − 2x ≥ −1、等号は x = 1。\n-/\n\nnamespace LeanProofLens.QuadMin\n\ntheorem quad_ge (x : ℝ) : -1 ≤ x ^ 2 - 2 * x := by\n  -- @step qm.sq\n  have h : 0 ≤ (x - 1) ^ 2 := sq_nonneg (x - 1)\n  -- @step qm.expand\n  have e : (x - 1) ^ 2 = x ^ 2 - 2 * x + 1 := by ring\n  -- @step qm.close\n  linarith\n\ntheorem quad_at_one : (1 : ℝ) ^ 2 - 2 * 1 = -1 := by\n  -- @step qm.eval\n  norm_num\n\nend LeanProofLens.QuadMin\n",
+  "steps": [
+    {
+      "stepId": "qm.sq",
+      "decl": "LeanProofLens.QuadMin.quad_ge",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 13
+        },
+        "end": {
+          "col": 47,
+          "line": 13
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 13
+            },
+            "end": {
+              "col": 47,
+              "line": 13
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "x : ℝ\n⊢ -1 ≤ x ^ 2 - 2 * x",
+          "target": "-1 ≤ x ^ 2 - 2 * x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (x - 1) ^ 2"
+            }
+          ],
+          "pp": "x : ℝ\nh : 0 ≤ (x - 1) ^ 2\n⊢ -1 ≤ x ^ 2 - 2 * x",
+          "target": "-1 ≤ x ^ 2 - 2 * x"
+        }
+      ]
+    },
+    {
+      "stepId": "qm.expand",
+      "decl": "LeanProofLens.QuadMin.quad_ge",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 15
+        },
+        "end": {
+          "col": 53,
+          "line": 15
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 15
+            },
+            "end": {
+              "col": 53,
+              "line": 15
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (x - 1) ^ 2"
+            }
+          ],
+          "pp": "x : ℝ\nh : 0 ≤ (x - 1) ^ 2\n⊢ -1 ≤ x ^ 2 - 2 * x",
+          "target": "-1 ≤ x ^ 2 - 2 * x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (x - 1) ^ 2"
+            },
+            {
+              "inaccessible": false,
+              "name": "e",
+              "type": "(x - 1) ^ 2 = x ^ 2 - 2 * x + 1"
+            }
+          ],
+          "pp": "x : ℝ\nh : 0 ≤ (x - 1) ^ 2\ne : (x - 1) ^ 2 = x ^ 2 - 2 * x + 1\n⊢ -1 ≤ x ^ 2 - 2 * x",
+          "target": "-1 ≤ x ^ 2 - 2 * x"
+        }
+      ]
+    },
+    {
+      "stepId": "qm.close",
+      "decl": "LeanProofLens.QuadMin.quad_ge",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 17
+        },
+        "end": {
+          "col": 10,
+          "line": 17
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.linarith",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 17
+            },
+            "end": {
+              "col": 10,
+              "line": 17
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "0 ≤ (x - 1) ^ 2"
+            },
+            {
+              "inaccessible": false,
+              "name": "e",
+              "type": "(x - 1) ^ 2 = x ^ 2 - 2 * x + 1"
+            }
+          ],
+          "pp": "x : ℝ\nh : 0 ≤ (x - 1) ^ 2\ne : (x - 1) ^ 2 = x ^ 2 - 2 * x + 1\n⊢ -1 ≤ x ^ 2 - 2 * x",
+          "target": "-1 ≤ x ^ 2 - 2 * x"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "qm.eval",
+      "decl": "LeanProofLens.QuadMin.quad_at_one",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 21
+        },
+        "end": {
+          "col": 10,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.normNum",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 10,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [],
+          "pp": "⊢ 1 ^ 2 - 2 * 1 = -1",
+          "target": "1 ^ 2 - 2 * 1 = -1"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.QuadMin.quad_at_one",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 19
+        },
+        "end": {
+          "col": 10,
+          "line": 21
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.QuadMin.quad_ge",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 11
+        },
+        "end": {
+          "col": 10,
+          "line": 17
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.QuadMin.quad_at_one": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.QuadMin.quad_ge": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}
