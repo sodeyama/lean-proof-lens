@@ -169,6 +169,13 @@
         "ja": "If x₁, …, xₙ are independent N_p(0, Σ), then S = Σᵢ xᵢxᵢᵀ follows W_p(Σ, n), and for n ≥ p its density is",
         "tex": "f(S) = \\frac{|S|^{(n-p-1)/2}\\,\\exp\\left(-\\frac{1}{2}\\operatorname{tr}(\\Sigma^{-1}S)\\right)}{2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)}, \\qquad S = \\sum_{i=1}^{n} x_i x_i^{\\top}"
       },
+      "why": [
+        "What we want to measure is how much a covariance matrix (a scatter matrix) built from data fluctuates. In one dimension the answer was that the sum of squares $s = \\sum_i x_i^2$ of mean-zero normal values follows $\\sigma^2\\chi^2_n$ (the fluctuation of a variance estimate). In p dimensions, not only the variances but also the covariances form one random object, the p×p matrix $S = \\sum_i x_ix_i^\\top$. The Wishart distribution is the distribution of that whole matrix, the multivariate version of the chi-squared distribution.",
+        "The density is a product and quotient of three pieces. (1) $\\exp(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S))$: the $\\exp$ parts of the normal densities of the n points multiplied together. With the trace, it is written with S alone instead of the list of points (the piece checked in Lean). (2) $|S|^{(n-p-1)/2}$: a weight for how many point configurations produce the same S. It comes from how volume stretches when we change variables from the np point coordinates to the p(p+1)/2 entries of S. (3) The constant in the denominator: it makes the total integral 1, and it gathers the normal constants $(2\\pi)^{-p/2}|\\Sigma|^{-1/2}$ for n points together with the $\\pi$ and gamma functions coming from the volume in (2).",
+        "The naive approach, treating the entries of S one by one, does not work. Each diagonal entry $S_{jj}/\\sigma_{jj}$ does follow $\\chi^2_n$, but the entries are not independent. For example S is always positive definite, so $S_{12}^2 < S_{11}S_{22}$, and multiplying the densities of the entries does not give the density of the matrix. Also, if $n < p$, S has rank at most n and is not positive definite, so no density on the p(p+1)/2-dimensional space exists. That is why the formula assumes $n \\ge p$ and lives on the set of positive definite matrices.",
+        "A check with numbers. For p = 1, n = 5, $\\Sigma = v = 1$, $s = 3$: $f(3) = 3^{3/2}e^{-3/2}/(2^{5/2}\\Gamma(5/2)) = 5.196 \\times 0.2231/(5.657 \\times 1.329) \\approx 0.1542$. This equals the density of the gamma distribution with shape 5/2 and rate 1/2 ($\\chi^2_5$) at 3. A p = 2 example: with $x_1 = (1, 2)$, $x_2 = (-1, 1)$, $\\Sigma^{-1} = \\begin{pmatrix}1 & -1\\\\ -1 & 2\\end{pmatrix}$, we get $S = \\begin{pmatrix}2 & 1\\\\ 1 & 5\\end{pmatrix}$ and $\\operatorname{tr}(\\Sigma^{-1}S) = 1 + 9 = 10$. On the other hand $x_1^\\top\\Sigma^{-1}x_1 = 5$ and $x_2^\\top\\Sigma^{-1}x_2 = 5$, which also sum to 10.",
+        "Lean proves only two pieces on this page: the trace identity $\\operatorname{tr}(AS) = \\sum_i x_i^\\top A x_i$ (trace_scatter), and that for p = 1 the formula equals the gamma density (wishartOne_eq_gamma). The derivation of the density for general p (where the volume factor $|S|^{(n-p-1)/2}$ and $\\Gamma_p$ come from) and $E[S] = n\\Sigma$ are explanations and random checks (figures), not proofs. Mathlib has no Wishart distribution itself."
+      ],
       "decls": [
         "LeanProofLens.Wishart.trace_scatter",
         "LeanProofLens.Wishart.wishartOne_eq_gamma"
@@ -180,10 +187,13 @@
           "tex": "S = \\sum_{i=1}^{n} x_i x_i^{\\top}",
           "evidence": "definition",
           "means": "The scatter matrix (p×p): the spreads of the n points added up",
-          "explain": "Take n points $x_i$ with mean 0 and add up $x_i x_i^\\top$. It is n times the sample covariance matrix (when the mean is known to be 0). If n ≥ p it is positive definite with probability 1.",
+          "why": "Collecting the spreads of the n points into one matrix handles all variances and covariances at once.",
+          "explain": "Take n points $x_i$ with mean 0 and add up $x_i x_i^\\top$. Entry (j, k) is $\\sum_i x_{ij}x_{ik}$: on the diagonal, the sum of squares of each coordinate (an estimate of n times the variance); off the diagonal, the sum of products of two coordinates (n times the covariance). So S is n times the sample covariance matrix (when the mean is known to be 0). If the mean is estimated and subtracted, one degree of freedom is lost and $\\sum_i (x_i - \\bar x)(x_i - \\bar x)^\\top$ follows $W_p(\\Sigma, n - 1)$.\nWhy add outer products $x_ix_i^\\top$: they build the variances and covariances for every pair (j, k) at once. Also $w^\\top S w = \\sum_i (w^\\top x_i)^2$, so the sum of squares after projecting onto any direction $w$ can be read off S alone (the same mechanism as $S_W$ in Fisher's discriminant).\nIf n ≥ p it is positive definite with probability 1: with p or more points, they almost surely spread over all p dimensions. If n < p, the points span at most n dimensions, and for a direction $w$ orthogonal to them $w^\\top S w = 0$.\nExample: $x_1 = (1, 2)$, $x_2 = (-1, 1)$ give $S = \\begin{pmatrix}1 & 2\\\\ 2 & 4\\end{pmatrix} + \\begin{pmatrix}1 & -1\\\\ -1 & 1\\end{pmatrix} = \\begin{pmatrix}2 & 1\\\\ 1 & 5\\end{pmatrix}$, $|S| = 9 > 0$.",
           "lines": [
             "S = x₁x₁ᵀ + x₂x₂ᵀ + … + xₙxₙᵀ",
-            "(S)ⱼₖ = Σᵢ xᵢⱼ xᵢₖ"
+            "(S)ⱼₖ = Σᵢ xᵢⱼ xᵢₖ",
+            "wᵀ S w = Σᵢ (wᵀxᵢ)²",
+            "example: (1, 2), (−1, 1) → S = [[2, 1], [1, 5]], |S| = 9"
           ],
           "names": [
             "Matrix.vecMulVec"
@@ -195,10 +205,13 @@
               "tex": "x_i x_i^{\\top}",
               "evidence": "definition",
               "means": "The spread made by one point (p×p, rank 1)",
-              "explain": "The product of the column vector $x$ and the row vector $x^\\top$ (outer product). Entry (j, k) is $x_j x_k$. For p = 1 it is $x^2$. Its trace is $x^\\top x = \\|x\\|^2$.",
+              "why": "The spread matrix that a single point can make; adding these up gives S.",
+              "explain": "The product of the column vector $x$ and the row vector $x^\\top$ (outer product). Entry (j, k) is $x_j x_k$. For p = 1 it is $x^2$. Its trace, the sum of the diagonal, is $\\sum_j x_j^2 = x^\\top x = \\|x\\|^2$.\nEvery column is a multiple of $x$, so the rank is 1. A single point creates spread in only one direction; only after adding p or more does the spread cover every direction (positive definite).\nMultiplying by a matrix $A$ on the left gives $A(xx^\\top) = (Ax)x^\\top$ (Matrix.mul_vecMulVec), and its trace is $(Ax)\\cdot x = x^\\top A x$ (Matrix.trace_vecMulVec). This is the core of why the exp part can be written with a trace.\nExample: $x = (1, 2)$ gives $xx^\\top = \\begin{pmatrix}1 & 2\\\\ 2 & 4\\end{pmatrix}$ with trace $5 = 1^2 + 2^2$.",
               "lines": [
                 "(x xᵀ)ⱼₖ = xⱼ xₖ",
-                "tr(x xᵀ) = xᵀx = ‖x‖²"
+                "tr(x xᵀ) = Σⱼ xⱼ² = xᵀx = ‖x‖²",
+                "A (x xᵀ) = (A x) xᵀ",
+                "tr((A x) xᵀ) = (A x) · x = xᵀ A x"
               ],
               "names": [
                 "Matrix.vecMulVec",
@@ -212,10 +225,13 @@
           "expr": "E[S] = nΣ",
           "evidence": "sampled",
           "means": "The mean is n times the true covariance, so S/n estimates Σ",
-          "explain": "Each term has mean $E[x_i x_i^\\top] = \\Sigma$ (the definition of covariance with mean 0). Adding n of them gives $E[S] = n\\Sigma$. The figure shows the ellipse of S/n from 200 points (green) and that of the true Σ (yellow).",
+          "why": "The mean of S is nΣ, so S divided by n estimates the true covariance Σ.",
+          "explain": "Covariance is defined as $\\operatorname{Cov}(x) = E[(x - E x)(x - E x)^\\top]$. With mean 0 ($E x = 0$) this is exactly $E[xx^\\top]$, so each term has mean $E[x_i x_i^\\top] = \\Sigma$. Expectation commutes with sums (linearity of expectation), so $E[S] = \\sum_i E[x_ix_i^\\top] = n\\Sigma$. This step does not need independence (independence is needed to write the density as a product).\nSo $S/n$ is an unbiased estimate of Σ. For p = 1, $E[s] = n\\sigma^2$, which is the fact that $\\chi^2_n$ has mean n.\nExample: with $\\Sigma = \\begin{pmatrix}2 & 1\\\\ 1 & 1\\end{pmatrix}$ and n = 5, $E[S] = \\begin{pmatrix}10 & 5\\\\ 5 & 5\\end{pmatrix}$. Averaging 200,000 random draws of S gave about $\\begin{pmatrix}9.99 & 5.00\\\\ 5.00 & 5.00\\end{pmatrix}$. The figure shows the ellipse of S/n from 200 points (green) and that of the true Σ (yellow). This is a random check, not a proof.",
           "lines": [
-            "E[xᵢxᵢᵀ] = Σ",
-            "E[S] = Σᵢ E[xᵢxᵢᵀ] = nΣ"
+            "E[xᵢ] = 0 ⇒ Cov(xᵢ) = E[xᵢxᵢᵀ] = Σ",
+            "E[S] = E[Σᵢ xᵢxᵢᵀ] = Σᵢ E[xᵢxᵢᵀ]",
+            "= n Σ",
+            "E[S / n] = Σ"
           ],
           "figureIds": [
             "f.cov"
@@ -230,11 +246,19 @@
             "LeanProofLens.Wishart.trace_scatter"
           ],
           "means": "The n normal factors exp(−½ xᵀΣ⁻¹x) multiplied together",
-          "explain": "What Lean checks is $\\operatorname{tr}(A S) = \\sum_i x_i^\\top A x_i$. With $A = \\Sigma^{-1}$, $\\prod_i \\exp(-\\tfrac12 x_i^\\top\\Sigma^{-1}x_i) = \\exp(-\\tfrac12 \\operatorname{tr}(\\Sigma^{-1}S))$. This is why the density can be written with S alone, without looking at the points one by one.",
+          "why": "Multiplying n normal densities turns the inside of exp into a sum of quadratic forms, and the trace writes that sum with S alone.",
+          "explain": "The density of $N_p(0, \\Sigma)$ is $(2\\pi)^{-p/2}|\\Sigma|^{-1/2}\\exp(-\\tfrac12 x^\\top\\Sigma^{-1}x)$. The points are independent, so the joint density of n points is the product of n of these, and the $\\exp$ parts combine by $\\exp(a)\\exp(b) = \\exp(a + b)$ into $\\exp(-\\tfrac12\\sum_i x_i^\\top\\Sigma^{-1}x_i)$.\nNow the identity checked in Lean, $\\operatorname{tr}(AS) = \\sum_i x_i^\\top A x_i$, with $A = \\Sigma^{-1}$ turns the sum into $\\operatorname{tr}(\\Sigma^{-1}S)$. The proof distributes $A$ over the terms of the sum (Matrix.mul_sum), moves the trace inside the sum (Matrix.trace_sum), uses $\\operatorname{tr}(A\\,xx^\\top) = (Ax)\\cdot x$ for each term (Matrix.mul_vecMulVec, Matrix.trace_vecMulVec), and finally swaps the order of the dot product (dotProduct_comm).\nWhy the trace helps: the quadratic form $x^\\top A x$ is a number, and a number can be seen as the trace of a $1\\times 1$ matrix. The trace satisfies $\\operatorname{tr}(AB) = \\operatorname{tr}(BA)$ and is linear in sums, so $x^\\top A x = \\operatorname{tr}(A\\,xx^\\top)$ gathers the point into an outer product, and the outer products add up to S. Thus the joint density depends only on S, not on the list of points. That is why it makes sense to study the distribution of S alone.\nExample: with $\\Sigma^{-1} = \\begin{pmatrix}1 & -1\\\\ -1 & 2\\end{pmatrix}$, $x_1 = (1, 2)$, $x_2 = (-1, 1)$, we get $\\Sigma^{-1}S = \\begin{pmatrix}1 & -4\\\\ 0 & 9\\end{pmatrix}$ with trace 10. Point by point, $5 + 5 = 10$.",
           "names": [
             "Matrix.trace",
             "Matrix.trace_vecMulVec",
             "Matrix.mul_vecMulVec"
+          ],
+          "lines": [
+            "Πᵢ exp(−½ xᵢᵀΣ⁻¹xᵢ) = exp(−½ Σᵢ xᵢᵀΣ⁻¹xᵢ)",
+            "tr(A Σᵢ xᵢxᵢᵀ) = Σᵢ tr(A xᵢxᵢᵀ)",
+            "= Σᵢ tr((A xᵢ) xᵢᵀ)",
+            "= Σᵢ (A xᵢ) · xᵢ = Σᵢ xᵢᵀ A xᵢ",
+            "A = Σ⁻¹: exp(−½ Σᵢ xᵢᵀΣ⁻¹xᵢ) = exp(−½ tr(Σ⁻¹S))"
           ]
         },
         {
@@ -243,10 +267,15 @@
           "tex": "|S|^{(n-p-1)/2}",
           "evidence": "sampled",
           "means": "How volume stretches when we change variables from the points to S",
-          "explain": "We gather np numbers (the coordinates of the points) into p(p+1)/2 numbers (the entries of S). The size of the set of points giving the same S is proportional to $|S|^{(n-p-1)/2}$. For p = 1 this is $s^{n/2-1}$, exactly the $s^{k/2-1}$ in the chi-squared density. The figure shows a histogram of $S_{11}/\\sigma_{11}$ made with random numbers (chi-squared with 5 degrees of freedom) and the density from the formula.",
+          "why": "Changing variables from point coordinates to S, the amount of point configurations giving the same S enters as a power of |S|, so that weight is multiplied in.",
+          "explain": "We gather np numbers (the coordinates of the points) into p(p+1)/2 numbers (the entries of S). Many point configurations give the same S (stacking the points as an n×p matrix $X$ and mixing them with an n×n orthogonal matrix $Q$ on the left leaves $S = X^\\top X$ unchanged), and the size of that set is proportional to $|S|^{(n-p-1)/2}$. The exp part depends on S alone, so when we move the density from the points to S, this counting weight is multiplied in.\nFor p = 1 everything can be computed by hand. Points with $s = \\sum_i x_i^2 = r^2$ lie on the sphere of radius $r = \\sqrt s$ in $\\mathbb{R}^n$, whose area is proportional to $r^{n-1}$. Moving $s$ by $ds$ moves the radius by $dr = ds/(2\\sqrt s)$, so the shell has volume $r^{n-1}\\,dr \\propto s^{(n-1)/2}s^{-1/2}\\,ds = s^{n/2-1}\\,ds$. This matches $|S|^{(n-p-1)/2}$ at p = 1, $s^{(n-2)/2}$, which is exactly the $s^{k/2-1}$ in the chi-squared density.\nReading the exponent for general p (intuition): $(n-p-1)/2 = n/2 - (p+1)/2$. The $n/2$ part comes from more points giving more configurations with the same S; the $-(p+1)/2$ part comes from how volume is measured in the space of p×p symmetric matrices ($dS/|S|^{(p+1)/2}$ is the natural ruler). For p = 1 it is $s^{n/2}\\cdot s^{-1}$. The derivation for general p (the Bartlett decomposition, for instance) is not done here.\nIf n < p, S is not positive definite and this density does not exist. The figure shows a histogram of random $S_{11}/\\sigma_{11}$ (chi-squared with 5 degrees of freedom) against the formula's density. It is a random check, not a proof.",
           "lines": [
             "p = 1: |S|^((n−2)/2) = s^(n/2 − 1)",
+            "sphere area ∝ r^(n−1), r = √s",
+            "dr = ds / (2√s)",
+            "shell volume ∝ s^((n−1)/2) · s^(−1/2) ds = s^(n/2 − 1) ds",
             "χ²ₙ: density ∝ s^(n/2 − 1) e^(−s/2)",
+            "(n − p − 1)/2 = n/2 − (p + 1)/2",
             "n < p: S is not positive definite (no density)"
           ],
           "figureIds": [
@@ -259,10 +288,15 @@
           "tex": "2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)",
           "evidence": "definition",
           "means": "The constant that makes the total integral 1. Γ_p is the multivariate gamma function",
-          "explain": "$\\Gamma_p(a) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\!\\left(a - \\tfrac{j-1}{2}\\right)$. For p = 1 it is the ordinary gamma function. $|\\Sigma|$ is the determinant. Mathlib has Γ (Real.Gamma) and the determinant (Matrix.det).",
+          "why": "A density must integrate to 1, so we divide by one constant that gathers everything not depending on S.",
+          "explain": "Integrating the numerator $|S|^{(n-p-1)/2}\\exp(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S))$ over all positive definite matrices gives exactly $2^{np/2}|\\Sigma|^{n/2}\\Gamma_p(n/2)$, so dividing by it makes the integral 1. Its ingredients are the normal constants $(2\\pi)^{-p/2}|\\Sigma|^{-1/2}$ for n points, $(2\\pi)^{-np/2}|\\Sigma|^{-n/2}$, and the powers of $\\pi$ and gamma functions from the volume computation of the previous row; the powers of $\\pi$ cancel and the rest stays inside $\\Gamma_p$.\n$\\Gamma_p$ is the multivariate gamma function: $\\Gamma_p(a) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\!\\left(a - \\tfrac{j-1}{2}\\right)$. With $a = n/2$ the last factor $\\Gamma((n-p+1)/2)$ is finite only if $n > p - 1$, that is $n \\ge p$ for integers. For p = 1 it is the ordinary gamma function. For p = 2, $\\Gamma_2(a) = \\sqrt\\pi\\,\\Gamma(a)\\Gamma(a - 1/2)$.\nFor p = 1 everything can be checked. In $\\int_0^\\infty s^{n/2-1}e^{-s/(2v)}\\,ds$ put $t = s/(2v)$ to get $(2v)^{n/2}\\int_0^\\infty t^{n/2-1}e^{-t}\\,dt = (2v)^{n/2}\\Gamma(n/2) = 2^{n/2}v^{n/2}\\Gamma(n/2)$. Also, the exact shell volume of the previous row is $\\pi^{n/2}/\\Gamma(n/2)\\cdot s^{n/2-1}\\,ds$; multiplying by $(2\\pi v)^{-n/2}e^{-s/(2v)}$, the $\\pi^{n/2}$ cancels and the same constant appears.\nExample: for n = 5, v = 1, $2^{5/2}\\Gamma(5/2) = 5.657 \\times 1.329 \\approx 7.520$. Numerical integration gave $\\int_0^\\infty s^{3/2}e^{-s/2}\\,ds \\approx 7.520$, in agreement.",
           "lines": [
+            "∫ |S|^((n−p−1)/2) exp(−½ tr(Σ⁻¹S)) dS = 2^(np/2) |Σ|^(n/2) Γ_p(n/2)",
             "Γ_p(a) = π^(p(p−1)/4) Πⱼ Γ(a − (j−1)/2)",
-            "Γ₁(a) = Γ(a)"
+            "Γ₁(a) = Γ(a), Γ₂(a) = √π Γ(a) Γ(a − ½)",
+            "p = 1: ∫₀^∞ s^(n/2−1) e^(−s/(2v)) ds, t = s/(2v)",
+            "= (2v)^(n/2) ∫₀^∞ t^(n/2−1) e^(−t) dt",
+            "= 2^(n/2) v^(n/2) Γ(n/2)"
           ],
           "names": [
             "Real.Gamma",
@@ -277,12 +311,22 @@
             "LeanProofLens.Wishart.wishartOne_eq_gamma"
           ],
           "means": "It becomes the density of σ²χ²ₙ (the gamma distribution Gamma(n/2, 1/(2σ²)))",
-          "explain": "Put p = 1, $S = s$, $\\Sigma = v\\,(=\\sigma^2)$ into the general formula, and it agrees with Mathlib's gamma density gammaPDFReal (shape n/2, rate 1/(2v)). The figure shows chi-squared densities with 2, 5 and 10 degrees of freedom.",
+          "why": "Restricting to p = 1 and recovering the familiar chi-squared (gamma) distribution shows the general formula is a correct extension.",
+          "explain": "Putting p = 1, $S = s$ (a 1×1 matrix, so $|S| = s$ and $\\operatorname{tr}(\\Sigma^{-1}S) = s/v$), $\\Sigma = v\\ (= \\sigma^2)$, and $\\Gamma_1 = \\Gamma$ into the general formula gives Lean's wishartOne. Lean proves that it equals Mathlib's gamma density gammaPDFReal with shape n/2 and rate 1/(2v) (wishartOne_eq_gamma).\nThe proof: first unfold both sides; since $s \\ge 0$, the case split in the gamma density takes the $0 \\le s$ branch (for $s < 0$ the gamma density is defined to be 0). Then prepare three small equalities: the rate power $(1/(2v))^{n/2} = 1/(2^{n/2}v^{n/2})$ (since $v > 0$, powers of positive numbers split; Real.inv_rpow, Real.mul_rpow), the exponent $(n-1-1)/2 = n/2 - 1$ (ring), and the inside of exp $-\\tfrac12(v^{-1}s) = -(\\tfrac{1}{2v}s)$ (field_simp). After rewriting with these, the two sides differ only by rearranging products and quotients, and ring closes it.\nWhy it matters: the Wishart distribution $W_1(\\sigma^2, n)$ with p = 1 is $\\sigma^2\\chi^2_n$. The general formula reducing to this known case checks that its pieces (the exponent of $|S|$, $2^{np/2}$, $|\\Sigma|^{n/2}$, $\\Gamma_p$) are chosen correctly. But Lean shows only that the p = 1 formulas agree; it does not prove that the general formula is the correct density.\nExample: n = 5, v = 1, s = 3 gives about 0.1542 on both sides. The figure shows chi-squared densities with 2, 5, and 10 degrees of freedom.",
           "names": [
             "ProbabilityTheory.gammaPDFReal"
           ],
           "figureIds": [
             "f.chisq"
+          ],
+          "lines": [
+            "p = 1: |S| = s, tr(Σ⁻¹S) = s / v, Γ₁ = Γ",
+            "left = s^((n−1−1)/2) e^(−½ v⁻¹ s) / (2^(n/2) v^(n/2) Γ(n/2))",
+            "right = (1/(2v))^(n/2) / Γ(n/2) · s^(n/2−1) e^(−s/(2v))",
+            "(1/(2v))^(n/2) = 1 / (2^(n/2) v^(n/2)) (v > 0)",
+            "(n − 1 − 1)/2 = n/2 − 1",
+            "−½ (v⁻¹ s) = −(1/(2v)) s",
+            "example: n = 5, v = 1, s = 3 → 0.1542"
           ]
         }
       ]

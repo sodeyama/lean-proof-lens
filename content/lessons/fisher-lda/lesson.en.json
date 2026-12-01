@@ -274,6 +274,13 @@
         "ja": "The squared gap between the projected means, divided by the projected within-class spread. The larger, the better the classes separate.",
         "tex": "J(w) = \\frac{(w^\\top(\\mu_1 - \\mu_0))^2}{w^\\top S_W w}"
       },
+      "why": [
+        "The goal is to squash each point $x \\in \\mathbb{R}^p$ of two classes (say, good parts and faulty parts) into one number $y = w^\\top x$, and to separate the classes by a threshold on that number. Finding a boundary in p dimensions is hard, but after projecting onto a line we only need to lay the points on a number line and cut somewhere. So the question becomes: onto which direction $w$ should we project so that the two classes are best separated on the line? Projection is linear, so the mean of the projected points is the projection of the mean, $w^\\top\\mu_k$, and the variance of the projected points is $w^\\top \\Sigma_k w$. Both are formulas in $w$, so the quality can be measured as a function $J(w)$.",
+        "Separating well is not only about the means being far apart. Two humps can be far apart and still overlap if each is wide. So we measure a ratio: the gap between means (signal) divided by the spread inside the classes (noise). The numerator $(w^\\top(\\mu_1-\\mu_0))^2$ is the squared difference of the means on the line, and the denominator $w^\\top S_W w$ is the total spread on that line. The numerator is squared because the sign of the difference (which class lands on the right) does not matter for separation, and so that it has the same unit, length squared, as the denominator. With matching units, scaling $w$ by $c$ multiplies both by $c^2$, so $J(cw) = J(w)$. $J$ measures only the direction of $w$, not its length.",
+        "The naive idea, maximize the projected gap $|w^\\top(\\mu_1-\\mu_0)|$, can be made arbitrarily large just by making $w$ longer, so we must impose $\\|w\\| = 1$. Then the answer is $w \\propto \\mu_1-\\mu_0$, the direction joining the means. That is fine when the classes are round (the same spread in every direction), but fails when the classes are long and slanted. If the spread is large along the line joining the means, the two projected humps overlap badly. Dividing by the spread makes the criterion avoid noisy directions and look at the gap in quiet directions.",
+        "A small check. Take $p = 2$, $\\mu_0 = (0, 0)$, $\\mu_1 = (3, 0)$, and give each class the covariance $\\begin{pmatrix}2.5 & 2\\\\ 2 & 2.5\\end{pmatrix}$ (stretched along $(1, 1)$), so $S_W = \\begin{pmatrix}5 & 4\\\\ 4 & 5\\end{pmatrix}$. The naive direction $w = (1, 0)$ gives numerator $3^2 = 9$, denominator $5$, so $J = 1.8$. The long direction $w = (1, 1)$ is the worst, $9/18 = 0.5$. The least noisy direction $w = (1, -1)$ gives $9/2 = 4.5$. The best direction $d = S_W^{-1}(\\mu_1-\\mu_0) = (5/3, -4/3)$ (or three times it, $(5, -4)$) gives numerator $15^2 = 225$, denominator $45$, so $J = 5$. Tilting far away from the line joining the means separates almost 2.8 times better.",
+        "Finally, why the maximum comes out so cleanly. If $S_W$ is positive definite, $\\langle u, v\\rangle = u^\\top S_W v$ is an inner product, and with $d = S_W^{-1}(\\mu_1-\\mu_0)$ we can write $J(w) = \\langle w, d\\rangle^2/\\langle w, w\\rangle$. That is exactly the shape of the Cauchy–Schwarz inequality, so $J(w) \\le \\langle d, d\\rangle$, with equality at $w = d$. What Lean proves are these two facts in a general real inner product space (fisherJ_le and fisherJ_self). Reading $S_W$ as an inner product and the numerical example are explanations; they are not part of the Lean proof."
+      ],
       "decls": [
         "LeanProofLens.Fisher.fisherJ_le",
         "LeanProofLens.Fisher.fisherJ_self"
@@ -284,44 +291,86 @@
           "expr": "(wᵀ(μ₁ − μ₀))²",
           "tex": "(w^\\top(\\mu_1 - \\mu_0))^2",
           "means": "The squared difference of the projected means: how far apart the classes are",
-          "evidence": "explained"
+          "why": "The sign of the projected gap carries no meaning and we want the same unit as the denominator, so we square the gap.",
+          "evidence": "explained",
+          "explain": "The projection $y = w^\\top x$ is linear, so the mean of the projected values of class k is $\\frac{1}{n_k}\\sum_i w^\\top x_i = w^\\top\\left(\\frac{1}{n_k}\\sum_i x_i\\right) = w^\\top\\mu_k$. Hence the gap between the centers of the two humps on the line is $w^\\top\\mu_1 - w^\\top\\mu_0 = w^\\top(\\mu_1-\\mu_0)$. We do not need to project the points again; the inner product of $w$ with the mean difference $\\mu_1 - \\mu_0$ is enough.\nThere are two reasons to square the gap instead of using it directly. First, replacing $w$ by $-w$ reverses the number line and flips the sign of the gap, yet the separation is the same, so we want to drop the sign. Second, the denominator $w^\\top S_W w$ is a length-squared quantity; squaring the numerator matches the units, so the ratio $J$ does not depend on the length of $w$ (scaling $w$ by $c$ multiplies the numerator by $c^2$).\nExample: with $\\mu_1 - \\mu_0 = (3, 0)$, $w = (1, 0)$ gives numerator $3^2 = 9$, $w = (5, -4)$ gives $15^2 = 225$, and $w = (0, 1)$ gives $0$ (a direction that cannot see the gap). The numerator alone grows without bound as $w$ gets longer, so maximizing it alone means nothing. That is why we must divide by the denominator.",
+          "lines": [
+            "projected mean = (1/n_k) Σᵢ wᵀxᵢ = wᵀμ_k",
+            "gap of centers = wᵀμ₁ − wᵀμ₀ = wᵀ(μ₁ − μ₀)",
+            "(−w)ᵀ(μ₁ − μ₀) = −wᵀ(μ₁ − μ₀) → same after squaring",
+            "((c w)ᵀ(μ₁ − μ₀))² = c² (wᵀ(μ₁ − μ₀))²"
+          ]
         },
         {
           "id": "fd.den",
           "expr": "wᵀ S_W w",
           "tex": "w^\\top S_W w",
           "means": "The within-class spread after projecting (sum of variances)",
-          "evidence": "explained"
+          "why": "To compare the gap with the size of the noise, the denominator holds how far the projected points scatter around their own class centers.",
+          "evidence": "explained",
+          "explain": "$S_W$ is the within-class scatter matrix, $S_W = \\sum_{k}\\sum_{i \\in C_k}(x_i - \\mu_k)(x_i - \\mu_k)^\\top$ (the sum of the scatter matrices of the classes; some books use the sum of covariance matrices). Multiplying by $w$ on both sides, $w^\\top(x_i-\\mu_k)(x_i-\\mu_k)^\\top w = (w^\\top(x_i - \\mu_k))^2 = (w^\\top x_i - w^\\top\\mu_k)^2$, so $w^\\top S_W w$ is the sum over all points of the squared distance between the projected point and its projected class center. In other words, it is the sum of the widths (variances) of the class humps on the line.\nWhy divide by the within-class spread rather than the total spread? The total spread also contains the widening caused by the means being apart. What we want is how much points of the same class wander, which is what makes them cross the threshold and get misclassified, so we collect only deviations from each class center. We add the two classes to estimate one common shape of the noise.\nIf $S_W$ changes by a constant factor (sum of scatter matrices versus sum of covariances), $J$ changes only by a positive constant and the best direction stays the same. For $S_W$ to be positive definite ($w^\\top S_W w > 0$ for every $w \\neq 0$), there must be enough points with spread in every direction. Otherwise some direction has denominator 0 and $J$ is undefined there.\nExample: with $S_W = \\begin{pmatrix}5 & 4\\\\ 4 & 5\\end{pmatrix}$, $w = (1, 0)$ gives $5$, $w = (1, 1)$ gives $5 + 4 + 4 + 5 = 18$, and $w = (1, -1)$ gives $5 - 4 - 4 + 5 = 2$. The noise is long along $(1, 1)$ (eigenvalue 9) and thin along $(1, -1)$ (eigenvalue 1).",
+          "lines": [
+            "S_W = Σ_k Σ_{i∈C_k} (xᵢ − μ_k)(xᵢ − μ_k)ᵀ",
+            "wᵀ(xᵢ − μ_k)(xᵢ − μ_k)ᵀw = (wᵀ(xᵢ − μ_k))²",
+            "wᵀ S_W w = Σ_k Σ_{i∈C_k} (wᵀxᵢ − wᵀμ_k)²",
+            "(c w)ᵀ S_W (c w) = c² wᵀ S_W w",
+            "J(c w) = c² · numerator / (c² · denominator) = J(w)"
+          ]
         },
         {
           "id": "fd.inner",
           "expr": "⟨u, v⟩ = uᵀ S_W v,  d = S_W⁻¹(μ₁ − μ₀)",
           "means": "With this inner product, J(w) = ⟨w, d⟩² / ⟨w, w⟩",
+          "why": "Measuring with the inner product given by S_W turns J into \"inner product squared over length squared\", the shape of Cauchy–Schwarz.",
           "evidence": "definition",
-          "explain": "If $S_W$ is positive definite, $\\langle u, v\\rangle = u^\\top S_W v$ is an inner product. With $d = S_W^{-1}(\\mu_1 - \\mu_0)$, $w^\\top(\\mu_1 - \\mu_0) = \\langle w, d\\rangle$ and $w^\\top S_W w = \\langle w, w\\rangle$.",
+          "explain": "With the ordinary inner product $u^\\top v$, the numerator $(w^\\top(\\mu_1-\\mu_0))^2$ and the denominator $w^\\top S_W w$ are written with different quantities and are hard to compare. So we use the inner product $\\langle u, v\\rangle = u^\\top S_W v$ that treats the denominator as a squared length. Three conditions make it an inner product: it is linear in $u$ and in $v$ (it is a matrix product), it is symmetric, $\\langle u, v\\rangle = \\langle v, u\\rangle$ (because $S_W^\\top = S_W$), and it is positive definite, $\\langle u, u\\rangle > 0$ for $u \\neq 0$ (exactly the assumption that $S_W$ is positive definite).\nWe also want the numerator in this inner product. Looking for a vector with $w^\\top(\\mu_1-\\mu_0) = w^\\top S_W\\,(\\text{something})$, and using $S_W S_W^{-1} = I$, the something is $d = S_W^{-1}(\\mu_1-\\mu_0)$. A positive definite matrix is invertible, so $d$ always exists. Then $w^\\top(\\mu_1-\\mu_0) = \\langle w, d\\rangle$ and $w^\\top S_W w = \\langle w, w\\rangle$, so $J(w) = \\langle w, d\\rangle^2/\\langle w, w\\rangle$.\nGeometrically, the $S_W$ inner product is a ruler under which the noise ellipse looks like a circle: noisy directions are measured short and quiet directions long. Under this ruler the classes are round, and for round classes the direction joining the means (which is $d$ under this ruler) is the best.\nAlso $\\langle d, d\\rangle = (\\mu_1-\\mu_0)^\\top S_W^{-1}(\\mu_1-\\mu_0)$ (since $S_W^{-1}$ is symmetric too), the squared Mahalanobis distance between the means measured by $S_W$. In the example $\\langle d, d\\rangle = (3, 0) \\cdot (5/3, -4/3) = 5$. This row is a definition (a rewriting); Lean works from the start with the $\\langle\\cdot,\\cdot\\rangle$ of a general real inner product space.",
           "names": [
             "inner"
+          ],
+          "lines": [
+            "⟨u, v⟩ = uᵀ S_W v (S_W symmetric, positive definite)",
+            "d = S_W⁻¹(μ₁ − μ₀)",
+            "⟨w, d⟩ = wᵀ S_W S_W⁻¹ (μ₁ − μ₀) = wᵀ(μ₁ − μ₀)",
+            "⟨w, w⟩ = wᵀ S_W w",
+            "J(w) = ⟨w, d⟩² / ⟨w, w⟩",
+            "⟨d, d⟩ = (μ₁ − μ₀)ᵀ S_W⁻¹ S_W S_W⁻¹ (μ₁ − μ₀) = (μ₁ − μ₀)ᵀ S_W⁻¹ (μ₁ − μ₀)"
           ]
         },
         {
           "id": "fd.max",
           "expr": "J(w) ≤ ⟨d, d⟩",
           "means": "No direction exceeds the bound (Cauchy–Schwarz)",
+          "why": "If no direction w makes J(w) exceed ⟨d, d⟩, then ⟨d, d⟩ is a candidate for the maximum of J.",
           "evidence": "proved",
           "decls": [
             "LeanProofLens.Fisher.fisherJ_le"
+          ],
+          "explain": "To find a maximum we show two things: (1) $J(w) \\le M$ for every $w$ (a ceiling), and (2) $J(w) = M$ for some $w$ (the ceiling is reached). This row is (1), with $M = \\langle d, d\\rangle$. One could differentiate and set the derivative to 0, but that only finds stationary points, and one would still have to check that it is a maximum. An inequality covers every $w$ at once.\nThe tool is the Cauchy–Schwarz inequality $\\langle w, d\\rangle^2 \\le \\langle w, w\\rangle\\langle d, d\\rangle$. Dividing both sides by $\\langle w, w\\rangle$ gives $J(w) \\le \\langle d, d\\rangle$ directly. Dividing needs $\\langle w, w\\rangle > 0$, that is $w \\neq 0$ (projecting onto $w = 0$ makes no sense).\nWhy this is a ceiling shows in the following identity (an explanation; the Lean proof does not go this way). With $t = \\langle w, d\\rangle/\\langle w, w\\rangle$, $\\langle d - tw, d - tw\\rangle = \\langle d, d\\rangle - 2t\\langle w, d\\rangle + t^2\\langle w, w\\rangle = \\langle d, d\\rangle - J(w)$. The left side is a squared length, so it is at least 0, hence $J(w) \\le \\langle d, d\\rangle$. The shortfall $\\langle d, d\\rangle - J(w)$ is the squared distance from $d$ to the line through $w$.\nExample: for $w = (1, 0)$, $t = 3/5 = 0.6$, $d - tw = (1.0667, -1.3333)$, and its squared $S_W$ length is $3.2$. Indeed $5 - 1.8 = 3.2$. Lean proves this as fisherJ_le, in a general real inner product space, under $w \\neq 0$.",
+          "lines": [
+            "⟨w, d⟩² ≤ ⟨w, w⟩ ⟨d, d⟩ (Cauchy–Schwarz)",
+            "w ≠ 0 ⇒ ⟨w, w⟩ > 0",
+            "J(w) = ⟨w, d⟩² / ⟨w, w⟩ ≤ ⟨d, d⟩",
+            "(explanation) ⟨d, d⟩ − J(w) = ⟨d − t w, d − t w⟩ ≥ 0,  t = ⟨w, d⟩ / ⟨w, w⟩"
           ]
         },
         {
           "id": "fd.arg",
           "expr": "Maximal at w = S_W⁻¹(μ₁ − μ₀)",
           "means": "This direction attains the bound: the best projection",
+          "why": "Finding one direction that actually reaches the ceiling ⟨d, d⟩ makes the ceiling the maximum and that direction the best projection.",
           "evidence": "proved",
           "decls": [
             "LeanProofLens.Fisher.fisherJ_self"
           ],
           "figureIds": [
             "f.lda"
+          ],
+          "explain": "A ceiling alone does not tell us whether some $w$ reaches it (the ceiling might be too loose). Trying $w = d$ gives $J(d) = \\langle d, d\\rangle^2/\\langle d, d\\rangle = \\langle d, d\\rangle$, exactly the ceiling. So $\\langle d, d\\rangle$ is the maximum of $J$ and $d = S_W^{-1}(\\mu_1 - \\mu_0)$ is a maximizing direction. The cancellation needs $\\langle d, d\\rangle \\neq 0$, that is $d \\neq 0$. Since $S_W^{-1}$ is invertible, $d \\neq 0$ is the same as $\\mu_1 \\neq \\mu_0$ (the means differ).\nWhy try $d$: equality in Cauchy–Schwarz holds when $w$ and $d$ are parallel (when $d - tw = 0$ in the identity of the previous row). So $d$ itself, or $cd$ with $c \\neq 0$, is the candidate. $J(cd) = c^2\\langle d, d\\rangle^2/(c^2\\langle d, d\\rangle) = \\langle d, d\\rangle$, so positive and negative multiples give the same value (a negative multiple only reverses the number line). In practice one may normalize to $w = d/\\|d\\|$, or scale to integers like $(5, -4)$.\nReading it with the ordinary inner product: do not project onto $\\mu_1 - \\mu_0$ directly; first multiply by $S_W^{-1}$, which shrinks the components along noisy directions and enlarges those along quiet directions, and then project. In the example $\\mu_1 - \\mu_0 = (3, 0)$ tilts to $d = (5/3, -4/3)$ and $J$ rises from $1.8$ to $5$.\nWhat Lean proves is fisherJ_self: if $d \\neq 0$ then $J(d) = \\langle d, d\\rangle$. That equality holds only for parallel directions (so that the maximizers are exactly the multiples of $d$) is not proved here. The figure shows the two classes projected onto this direction.",
+          "lines": [
+            "J(d) = ⟨d, d⟩² / ⟨d, d⟩ = ⟨d, d⟩",
+            "d ≠ 0 ⟺ μ₁ ≠ μ₀ (S_W⁻¹ is invertible)",
+            "J(c d) = c²⟨d, d⟩² / (c²⟨d, d⟩) = ⟨d, d⟩ (c ≠ 0)",
+            "example: d = S_W⁻¹(3, 0) = (5/3, −4/3), J(d) = 5"
           ]
         }
       ],
@@ -330,33 +379,69 @@
           "id": "fd.r1",
           "expr": "J(w) = ⟨w, d⟩² / ⟨w, w⟩",
           "means": "The form with the new inner product (the definition fisherJ)",
-          "evidence": "definition"
+          "why": "Write the numerator and the denominator with the same inner product, so that Cauchy–Schwarz applies.",
+          "evidence": "definition",
+          "explain": "Two facts are used: $\\langle u, v\\rangle = u^\\top S_W v$ is an inner product because $S_W$ is symmetric and positive definite, and $S_W S_W^{-1} = I$.\nWe rewrite at this point because in the original form $(w^\\top(\\mu_1-\\mu_0))^2/(w^\\top S_W w)$ the numerator uses the ordinary inner product and the denominator uses the quadratic form of $S_W$; with different rulers no inequality applies. With one ruler, the numerator is the square of the inner product of $w$ and $d$ and the denominator is the squared length of $w$, and a known inequality comes into view.\nThe computation: insert $I = S_W S_W^{-1}$ inside the numerator, $w^\\top(\\mu_1-\\mu_0) = w^\\top S_W (S_W^{-1}(\\mu_1-\\mu_0)) = w^\\top S_W d = \\langle w, d\\rangle$. The denominator is $\\langle w, w\\rangle$ by definition. Lean's fisherJ takes this rewritten form $\\langle w, d\\rangle^2/\\langle w, w\\rangle$ as its definition (the first move, unfold fisherJ, only expands the name into its body).",
+          "lines": [
+            "wᵀ(μ₁ − μ₀) = wᵀ I (μ₁ − μ₀)",
+            "= wᵀ S_W S_W⁻¹ (μ₁ − μ₀)",
+            "= wᵀ S_W d",
+            "= ⟨w, d⟩",
+            "wᵀ S_W w = ⟨w, w⟩",
+            "J(w) = ⟨w, d⟩² / ⟨w, w⟩"
+          ]
         },
         {
           "id": "fd.r2",
           "expr": "≤ ⟨w, w⟩⟨d, d⟩ / ⟨w, w⟩",
           "means": "Cauchy–Schwarz ⟨w, d⟩² ≤ ⟨w, w⟩⟨d, d⟩",
+          "why": "Bound the squared inner product in the numerator from above with Cauchy–Schwarz, moving toward a form free of w.",
           "evidence": "proved",
           "decls": [
             "LeanProofLens.Fisher.fisherJ_le"
+          ],
+          "explain": "The fact used is the Cauchy–Schwarz inequality $\\langle w, d\\rangle^2 \\le \\langle w, w\\rangle\\langle d, d\\rangle$. It holds in every real inner product space, so having switched to the $S_W$ inner product in the previous row, we can use it here. With the ordinary inner product the numerator and the denominator use different rulers and the inequality does not apply.\nDividing both sides by $\\langle w, w\\rangle$ gives $\\langle w, d\\rangle^2/\\langle w, w\\rangle \\le \\langle w, w\\rangle\\langle d, d\\rangle/\\langle w, w\\rangle$. Dividing is allowed (the inequality keeps its direction) when $\\langle w, w\\rangle > 0$, which follows from $w \\neq 0$ and positive definiteness of the inner product (Lean move fd.pos, real_inner_self_pos).\nThe Lean proof goes the other way round and clears the denominator first. Since $0 < \\langle w, w\\rangle$, the rule $a/c \\le b \\iff a \\le b\\,c$ (div_le_iff₀) turns the goal into $\\langle w, d\\rangle^2 \\le \\langle d, d\\rangle\\langle w, w\\rangle$; then Cauchy–Schwarz (real_inner_mul_inner_self_le) is applied, and finally the factors are swapped (mul_comm). It says the same thing.\nExample ($w = (1, 0)$): $\\langle w, d\\rangle^2 = 9$ and $\\langle w, w\\rangle\\langle d, d\\rangle = 5 \\times 5 = 25$, and $9 \\le 25$. After dividing, $1.8 \\le 5$.",
+          "lines": [
+            "⟨w, d⟩² = ⟨w, d⟩ · ⟨w, d⟩",
+            "≤ ⟨w, w⟩ · ⟨d, d⟩ (Cauchy–Schwarz)",
+            "⟨w, w⟩ > 0 (w ≠ 0, positive definite)",
+            "⟨w, d⟩² / ⟨w, w⟩ ≤ ⟨w, w⟩⟨d, d⟩ / ⟨w, w⟩",
+            "(Lean) ⟨w, d⟩² / ⟨w, w⟩ ≤ ⟨d, d⟩ ⟺ ⟨w, d⟩² ≤ ⟨d, d⟩ ⟨w, w⟩"
           ]
         },
         {
           "id": "fd.r3",
           "expr": "= ⟨d, d⟩",
           "means": "Cancel ⟨w, w⟩ > 0",
+          "why": "Cancel the factor containing w, so the ceiling becomes a single number ⟨d, d⟩ that does not depend on w.",
           "evidence": "proved",
           "decls": [
             "LeanProofLens.Fisher.fisherJ_le"
+          ],
+          "explain": "The fact used is $x/x = 1$ for $x \\neq 0$. Since $\\langle w, w\\rangle > 0$, it is not 0 and can be cancelled.\nThis cancellation is the key point because $w$ disappears from the bound. If the right side still depended on $w$, it would not be one ceiling valid for every $w$. What remains, $\\langle d, d\\rangle = (\\mu_1-\\mu_0)^\\top S_W^{-1}(\\mu_1-\\mu_0)$, is determined by the data alone (means and spread) and is the limit of separability that no projection can exceed.\nIn the example $\\langle d, d\\rangle = 5$. Both $1.8$ for $(1, 0)$ and $4.5$ for $(1, -1)$ lie under this ceiling of 5.",
+          "lines": [
+            "⟨w, w⟩⟨d, d⟩ / ⟨w, w⟩ = (⟨w, w⟩ / ⟨w, w⟩) · ⟨d, d⟩",
+            "= 1 · ⟨d, d⟩ (⟨w, w⟩ ≠ 0)",
+            "= ⟨d, d⟩",
+            "⟨d, d⟩ = (μ₁ − μ₀)ᵀ S_W⁻¹ (μ₁ − μ₀)"
           ]
         },
         {
           "id": "fd.r4",
           "expr": "J(d) = ⟨d, d⟩",
           "means": "w = d attains the bound",
+          "why": "Show a direction that actually reaches the ceiling ⟨d, d⟩, which settles that it is the maximum and d is the best direction.",
           "evidence": "proved",
           "decls": [
             "LeanProofLens.Fisher.fisherJ_self"
+          ],
+          "explain": "A ceiling alone leaves open that the maximum is smaller. Showing one $w$ that reaches it makes the ceiling the maximum. The candidate is where Cauchy–Schwarz becomes an equality, $w$ parallel to $d$, and the simplest choice is $w = d$.\nThe fact used is that $d \\neq 0$ gives $\\langle d, d\\rangle > 0$, in particular $\\langle d, d\\rangle \\neq 0$ (Lean move fe.ne). Then rewrite in order with $x^2 = x \\cdot x$ (sq), $a\\,b/c = a\\,(b/c)$ (mul_div_assoc), $x/x = 1$ (div_self), and $a \\cdot 1 = a$ (mul_one) (fe.cancel). $d \\neq 0$ corresponds to $\\mu_1 \\neq \\mu_0$; if the means were equal there would be nothing to separate by, so it is a natural assumption.\nExample: $d = (5/3, -4/3)$ gives $\\langle d, d\\rangle = d^\\top S_W d = 5$ and $J(d) = 5^2/5 = 5$. $3d = (5, -4)$ also gives numerator $225$, denominator $45$, so $5$. Lean shows $J(d) = \\langle d, d\\rangle$; together with the previous row, this says $d$ maximizes $J$.",
+          "lines": [
+            "J(d) = ⟨d, d⟩² / ⟨d, d⟩",
+            "= ⟨d, d⟩ · ⟨d, d⟩ / ⟨d, d⟩",
+            "= ⟨d, d⟩ · (⟨d, d⟩ / ⟨d, d⟩)",
+            "= ⟨d, d⟩ · 1 (d ≠ 0, so ⟨d, d⟩ ≠ 0)",
+            "= ⟨d, d⟩"
           ]
         }
       ],

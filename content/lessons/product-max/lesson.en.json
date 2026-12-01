@@ -142,6 +142,13 @@
         "ja": "The product ab is the square of the mean minus the square of the half-difference. It is largest when the difference is 0 (a = b).",
         "tex": "ab = \\left(\\frac{a+b}{2}\\right)^2 - \\left(\\frac{a-b}{2}\\right)^2 \\le \\left(\\frac{a+b}{2}\\right)^2"
       },
+      "why": [
+        "We want to know how large the product ab can be once the sum a + b is fixed. For example, a rectangle with perimeter 20 has width a and height b with a + b = 10 and area ab, so the question is which shape is largest.",
+        "With the sum fixed, a and b can be seen as two numbers that move the same distance in opposite directions from the mean m = $\\frac{a+b}{2}$. Writing the offset as $d = \\frac{a-b}{2}$, we have $a = m + d$ and $b = m - d$, and the product is $(m + d)(m - d) = m^2 - d^2$. That is why the formula has the shape $ab = \\left(\\frac{a+b}{2}\\right)^2 - \\left(\\frac{a-b}{2}\\right)^2$. Split into a sum part and a difference part, only the difference part can move once the sum is fixed.",
+        "The squared offset $d^2$ is at least 0, so the product is at most the squared mean $m^2$. It is reached exactly when $d^2 = 0$, that is a = b. So with a fixed sum, the product is largest when the two numbers are equal.",
+        "Example: with a + b = 10 the squared mean is 25. (5, 5) gives 25, (4, 6) gives 24 = 25 − 1, (3, 7) gives 21 = 25 − 4, (2, 8) gives 16 = 25 − 9, (1, 9) gives 9 = 25 − 16. The product falls short of 25 by the square of half the difference (1, 4, 9, 16).",
+        "If a, b ≥ 0, taking square roots of both sides gives the AM-GM inequality √(ab) ≤ (a + b)/2. But the square-root form needs a, b ≥ 0. The squared form $ab \\le \\left(\\frac{a+b}{2}\\right)^2$ holds for all real numbers. Example: a = −1, b = 3 gives ab = −3, which is at most the squared mean 1."
+      ],
       "decls": [
         "LeanProofLens.ProductMax.mul_le_half_sq"
       ],
@@ -151,21 +158,42 @@
           "expr": "((a + b)/2)²",
           "tex": "\\left(\\frac{a+b}{2}\\right)^2",
           "means": "The square of the mean. Fixed once the sum is fixed",
-          "evidence": "explained"
+          "why": "Fixing the sum fixes the mean, and its square is the ceiling for the product, so the sum enters in this form.",
+          "evidence": "explained",
+          "explain": "$\\frac{a+b}{2}$ is the mean of a and b (the number halfway between). Fixing the sum a + b fixes the mean and so its square. In a problem with a fixed sum, this part is a constant that does not move.\nWe halve before squaring because we view a and b as two numbers offset by ±d from the mean m. The $m^2$ in $(m + d)(m - d) = m^2 - d^2$ is this part.\nExample: if a + b = 10 the mean is 5 and its square is 25, the area of the square with a = b = 5 (perimeter 20).",
+          "lines": [
+            "m = (a + b)/2",
+            "a = m + d,  b = m − d",
+            "(m + d)(m − d) = m² − d²"
+          ]
         },
         {
           "id": "pm.gap",
           "expr": "((a − b)/2)²",
           "tex": "\\left(\\frac{a-b}{2}\\right)^2",
           "means": "The square of half the difference. ≥ 0, and 0 only when a = b",
-          "evidence": "explained"
+          "why": "With the sum fixed only the difference can move, and its effect appears as a square, at least 0, that is subtracted.",
+          "evidence": "explained",
+          "explain": "$\\frac{a-b}{2}$ is how far each of a and b is from the mean (d). From $a = m + d$ and $b = m - d$ we get $a - b = 2d$, so $d = \\frac{a-b}{2}$.\nBeing a square, it is at least 0, and it is 0 only when a = b. The wider the gap, the larger it is, and the further the product falls below the squared mean.\nExample: with a + b = 10, (4, 6) gives d = −1 and $d^2 = 1$; (2, 8) gives d = −3 and $d^2 = 9$. The products are 25 − 1 = 24 and 25 − 9 = 16.\n'Zero only when a = b' and 'equality when a = b' are explanations; they are not proved in this lesson's Lean.",
+          "lines": [
+            "a − b = (m + d) − (m − d) = 2d",
+            "d = (a − b)/2",
+            "(4, 6): d = −1,  d² = 1,  ab = 25 − 1 = 24"
+          ]
         },
         {
           "id": "pm.le",
           "expr": "ab ≤ ((a + b)/2)²",
           "tex": "\\le",
           "means": "Subtracting a square, the product is at most the square of the mean",
+          "why": "The product is the squared mean minus something at least 0, so it cannot exceed the squared mean.",
           "evidence": "proved",
+          "explain": "$ab = \\left(\\frac{a+b}{2}\\right)^2 - \\left(\\frac{a-b}{2}\\right)^2$, and the subtracted amount is at least 0, so $ab \\le \\left(\\frac{a+b}{2}\\right)^2$.\nThere is no condition on the signs of a and b. With a = −1, b = 3, ab = −3 and the squared mean is 1, so it holds.\nLean's mul_le_half_sq proves $ab \\le \\left(\\frac{a+b}{2}\\right)^2$ for all real a and b.",
+          "lines": [
+            "ab = ((a + b)/2)² − ((a − b)/2)²",
+            "((a − b)/2)² ≥ 0",
+            "ab ≤ ((a + b)/2)²"
+          ],
           "decls": [
             "LeanProofLens.ProductMax.mul_le_half_sq"
           ],
@@ -179,7 +207,13 @@
           "id": "pm.r1",
           "expr": "(a − b)² ≥ 0",
           "means": "A square is ≥ 0",
+          "why": "Prepare the certain fact that squares are at least 0 for the difference a − b, because the difference part is what gets subtracted.",
           "evidence": "proved",
+          "explain": "The fact used: $t^2 \\ge 0$ for every real t. Here $t = a - b$. There is no condition on a and b.\nWe pick the difference a − b because the gap between the squared mean and the product is exactly a square of the difference (next row). Once the gap is known to be at least 0, the order is settled.\nThe first step of Lean's mul_le_half_sq, sq_nonneg (a - b), adds hypothesis h : 0 ≤ (a − b)².",
+          "lines": [
+            "t² ≥ 0   (t = a − b)",
+            "(a − b)² ≥ 0"
+          ],
           "decls": [
             "LeanProofLens.ProductMax.mul_le_half_sq"
           ]
@@ -188,7 +222,14 @@
           "id": "pm.r2",
           "expr": "((a + b)/2)² = ab + (a − b)²/4",
           "means": "Expand and compare",
+          "why": "Compute the gap between the squared mean and the product and show it is exactly (a − b)²/4.",
           "evidence": "proved",
+          "explain": "Expand the left side: $\\left(\\frac{a+b}{2}\\right)^2 = \\frac{(a+b)^2}{4} = \\frac{a^2 + 2ab + b^2}{4}$.\nBring the right side to the same denominator 4: $ab + \\frac{(a-b)^2}{4} = \\frac{4ab}{4} + \\frac{a^2 - 2ab + b^2}{4} = \\frac{a^2 + 2ab + b^2}{4}$. The two sides agree.\nThe aim is a form in which the squared mean is visibly the product ab plus something at least 0. Then showing that the added amount is at least 0 is all that is needed to settle the order.\nIn Lean, have e : ((a + b)/2)^2 = a*b + (a − b)^2/4 := by ring adds this equation as hypothesis e.",
+          "lines": [
+            "((a + b)/2)² = (a² + 2ab + b²)/4",
+            "ab + (a − b)²/4 = (4ab + a² − 2ab + b²)/4",
+            "= (a² + 2ab + b²)/4"
+          ],
           "decls": [
             "LeanProofLens.ProductMax.mul_le_half_sq"
           ]
@@ -197,7 +238,13 @@
           "id": "pm.r3",
           "expr": "(a − b)²/4 ≥ 0",
           "means": "Still ≥ 0 after dividing by 4",
+          "why": "Show that the amount added in r2, (a − b)²/4, is at least 0; this is what settles the order.",
           "evidence": "proved",
+          "explain": "The fact used: a number at least 0 divided by a number at least 0 is at least 0 (Mathlib's div_nonneg). The numerator is $(a - b)^2 \\ge 0$ from r1, the denominator is 4, and $0 \\le 4$.\nThe aim is to bring the fact from r1 into the exact form $\\frac{(a-b)^2}{4}$ that appears in r2. With an inequality in the same form as the final expression, the last adding and subtracting connects directly.\nIn Lean, div_nonneg h (by norm_num) adds hypothesis q : 0 ≤ (a − b)²/4; norm_num shows $0 \\le 4$.",
+          "lines": [
+            "(a − b)² ≥ 0,  4 ≥ 0",
+            "(a − b)²/4 ≥ 0"
+          ],
           "decls": [
             "LeanProofLens.ProductMax.mul_le_half_sq"
           ]
@@ -206,7 +253,14 @@
           "id": "pm.r4",
           "expr": "ab ≤ ((a + b)/2)²",
           "means": "Combine",
+          "why": "Join the equation of r2 with the inequality of r3 to conclude that the squared mean is at least the product.",
           "evidence": "proved",
+          "explain": "From r2, $\\left(\\frac{a+b}{2}\\right)^2 = ab + \\frac{(a-b)^2}{4}$. From r3, the added $\\frac{(a-b)^2}{4}$ is at least 0. So $\\left(\\frac{a+b}{2}\\right)^2 \\ge ab + 0 = ab$.\nEquality holds when the added amount is 0, that is $(a - b)^2 = 0$, a = b (an explanation; the equality case is not proved in Lean). With sum 10, a = b = 5 gives the largest product 25.\nIn Lean, linarith adds and subtracts e and q to close the goal $ab \\le \\left(\\frac{a+b}{2}\\right)^2$.",
+          "lines": [
+            "((a + b)/2)² = ab + (a − b)²/4",
+            "(a − b)²/4 ≥ 0",
+            "((a + b)/2)² ≥ ab"
+          ],
           "decls": [
             "LeanProofLens.ProductMax.mul_le_half_sq"
           ]
