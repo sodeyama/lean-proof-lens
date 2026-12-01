@@ -227,40 +227,6 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   // 対訳：左に Lean、右にその手の紙の証明（省略しない文）。一手ごとに高さをそろえる
   lines.push(box(`対訳　Lean（${lesson.generated ? "AI の例" : lesson.content.leanFile.split("/").pop()}） ⇄ 紙の証明${lesson.generated ? "（AI の説明・未検証）" : ""}`, width));
   lines.push(...bilingualBlock(lesson, state, width, Math.max(10, Math.floor(height * 0.55))));
-  // いまの手で使ったタクティク・補題の意味と、読み方・この手の数式（まとまりごとに空行を入れて読みやすく）
-  const src0 = lesson.proof.source.split("\n");
-  const code0 = src0.slice(step.proof.range.start.line - 1, step.proof.range.end.line).join("\n");
-  lines.push([]);
-  const glosses = glossForCode(code0);
-  if (glosses.length > 0) {
-    lines.push(plain("  この手で使っている Lean の言葉", { bold: true, color: C.accent }));
-    for (const g of glosses) {
-      lines.push(...wrapSegs([{ text: "    " }, { text: g.term, color: g.kind === "tactic" ? "cyan" : "blue", bold: true }, { text: "   " }, { text: g.meaning }], width, "        "));
-    }
-    lines.push([]);
-  }
-  if (step.content.syntax) {
-    lines.push(plain("  読み方", { bold: true, color: C.accent }));
-    lines.push(...wrapSegs([{ text: "    " }, ...inline(step.content.syntax, width - 6)], width, "    "));
-    lines.push([]);
-  }
-  if (step.tex.length > 0) {
-    for (const t of step.tex) lines.push(...displayMath(t.tex, state, width));
-    lines.push([]);
-  }
-  // この手に出てくる定義（紙の定義。辞書にあるものだけ）
-  const goalsText = [...step.proof.goalsBefore, ...step.proof.goalsAfter].map((g) => g.pp).join("\n");
-  const defs = definitionsIn(`${code0}\n${goalsText}`).slice(0, 3);
-  if (defs.length > 0) {
-    lines.push(plain("  この手に出てくる定義", { bold: true, color: C.accent }));
-    for (const d of defs) {
-      lines.push(...wrapSegs([{ text: "    " }, { text: d.title, bold: true }, { text: `   （Lean：${d.lean.filter((x) => /[A-Za-z]/.test(x)).join("・") || d.lean[0]}）`, dim: true }], width, "      "));
-      lines.push(...wrapSegs([{ text: "      " }, ...inline(d.paper, width - 8)], width, "      "));
-    }
-    lines.push(plain("    （ほかの名前や定理は Ctrl+K の深掘りで）", { dim: true }));
-    lines.push([]);
-  }
-
   // 前後の状態の差分
   lines.push([...box("この一手で、示すことがどう変わったか（Lean の出力）", Math.min(width, 56)), { text: `  ${diff.summary}`, color: C.hl, bold: true }]);
   lines.push([]);
@@ -288,6 +254,40 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   } else {
     lines.push(plain("  この一手の前に示すこと", { bold: true, color: C.accent }), ...goalView(diff.before, width, "before", "ゴールなし", shared));
     lines.push(plain("  この一手の後に示すこと", { bold: true, color: C.accent }), ...goalView(diff.after, width, "after", closed, shared));
+  }
+
+  // いまの手で使ったタクティク・補題の意味と、読み方・この手の数式（まとまりごとに空行を入れて読みやすく）
+  const src0 = lesson.proof.source.split("\n");
+  const code0 = src0.slice(step.proof.range.start.line - 1, step.proof.range.end.line).join("\n");
+  lines.push([]);
+  const glosses = glossForCode(code0);
+  if (glosses.length > 0) {
+    lines.push(plain("  この手で使っている Lean の言葉", { bold: true, color: C.accent }));
+    for (const g of glosses) {
+      lines.push(...wrapSegs([{ text: "    " }, { text: g.term, color: g.kind === "tactic" ? "cyan" : "blue", bold: true }, { text: "   " }, { text: g.meaning }], width, "        "));
+    }
+    lines.push([]);
+  }
+  if (step.content.syntax) {
+    lines.push(plain("  読み方", { bold: true, color: C.accent }));
+    lines.push(...wrapSegs([{ text: "    " }, ...inline(step.content.syntax, width - 6)], width, "    "));
+    lines.push([]);
+  }
+  if (step.tex.length > 0) {
+    for (const t of step.tex) lines.push(...displayMath(t.tex, state, width));
+    lines.push([]);
+  }
+  // この手に出てくる定義（紙の定義。辞書にあるものだけ。前後の状態のあとに）
+  const goalsText = [...step.proof.goalsBefore, ...step.proof.goalsAfter].map((g) => g.pp).join("\n");
+  const defs = definitionsIn(`${code0}\n${goalsText}`).slice(0, 3);
+  if (defs.length > 0) {
+    lines.push(plain("  この手に出てくる定義", { bold: true, color: C.accent }));
+    for (const d of defs) {
+      lines.push(...wrapSegs([{ text: "    " }, { text: d.title, bold: true }, { text: `   （Lean：${d.lean.filter((x) => /[A-Za-z]/.test(x)).join("・") || d.lean[0]}）`, dim: true }], width, "      "));
+      lines.push(...wrapSegs([{ text: "      " }, ...inline(d.paper, width - 8)], width, "      "));
+    }
+    lines.push(plain("    （ほかの名前や定理は Ctrl+K の深掘りで）", { dim: true }));
+    lines.push([]);
   }
 
   // 何が変わったか・なぜ（短く）
