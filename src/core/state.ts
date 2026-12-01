@@ -57,6 +57,8 @@ export interface ViewState {
   tour: { requestId: string; lessonId: string; index: number } | null;
   /** 会話に残さない短い知らせ（「これが最後の一手です」など） */
   notice: { text: string; id: number } | null;
+  /** チューターが返した確認の質問（次の発言をその答えとして扱う。Esc でとばす） */
+  check: { requestId: string; question: string; lessonId: string; stepId: string } | null;
 }
 
 export type Action =
@@ -75,7 +77,8 @@ export type Action =
   | { type: "tour_open"; requestId: string }
   | { type: "tour_move"; delta: number }
   | { type: "tour_close" }
-  | { type: "notice"; text: string | null };
+  | { type: "notice"; text: string | null }
+  | { type: "check_clear" };
 
 export function initialState(lessonIndex = 0): ViewState {
   return {
@@ -91,6 +94,7 @@ export function initialState(lessonIndex = 0): ViewState {
     nextEntryId: 1,
     tour: null,
     notice: null,
+    check: null,
   };
 }
 
@@ -196,6 +200,8 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
         ...next,
         pending: state.pending?.requestId === action.requestId ? null : state.pending,
         tour: openTour ? { requestId: action.requestId, lessonId: action.lessonId, index: 0 } : state.tour,
+        // 確認の質問があれば、次の発言をその答えとして扱う（なければ前の問いを片付ける）
+        check: action.reply.check ? { requestId: action.requestId, question: action.reply.check, lessonId: action.lessonId, stepId: action.stepId } : null,
       };
     }
     case "tutor_error": {
@@ -219,6 +225,8 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
       if (index >= n) return { ...notice(state, "解説はここまでです（Esc で閉じる）。"), tour: { ...state.tour, index: n - 1 } };
       return { ...state, tour: { ...state.tour, index } };
     }
+    case "check_clear":
+      return { ...state, check: null };
     case "tour_close":
       return { ...state, tour: null };
     case "notice":

@@ -11,7 +11,7 @@ import { fixedTour, parseTour, TOUR_SCHEMA, type Tour } from "./tour.ts";
 import { inlineToPlain } from "./tex.ts";
 import type { JoinedStep, Lesson } from "./types.ts";
 
-export type TutorMode = "hint" | "explain" | "free" | "review";
+export type TutorMode = "hint" | "explain" | "free" | "review" | "check";
 
 /** 学習者が自分で書いた Lean と、Lean の検査結果（review のとき） */
 export interface TutorAttempt {
@@ -56,6 +56,8 @@ export interface TutorRequest {
   recent: { q: string; a: string }[];
   /** 学習者が自分で書いた Lean（練習のとき） */
   attempt?: TutorAttempt;
+  /** 確認の質問への学習者の答え（mode: check） */
+  checkAnswer?: { question: string; answer: string };
 }
 
 export interface GeneratedLean {
@@ -79,6 +81,8 @@ export interface TutorReply {
   suggest: Command | null;
   /** 解説の道のり（段ごとに真ん中のペインを切り替えて見せる） */
   tour?: Tour | null;
+  /** 確認の質問（学習者が自分の言葉で説明するための問い。1 つだけ） */
+  check?: string | null;
 }
 
 export interface TutorProviderInfo {
@@ -99,10 +103,11 @@ export interface TutorProvider extends TutorProviderInfo {
 export const REPLY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["answer", "reading", "reason", "hint", "refs", "tex", "lean", "suggest", "tour"],
+  required: ["answer", "reading", "reason", "hint", "refs", "tex", "lean", "suggest", "tour", "check"],
   properties: {
     answer: { type: "string", description: "学習者への短い返答（日本語、1〜3 文。詳しい説明は tour の段に分ける）" },
     tour: TOUR_SCHEMA,
+    check: { type: ["string", "null"], description: "最後に学習者へ返す確認の質問を 1 つ（自分の言葉で説明させる問い。答えを含めない）。mode が check のときは null" },
     reading: { type: ["string", "null"], description: "Lean の文法としての読み方。不要なら null" },
     reason: { type: ["string", "null"], description: "数学としてなぜ正当か。不要なら null" },
     hint: { type: ["string", "null"], description: "次に考えるためのヒント。不要なら null" },
@@ -156,7 +161,7 @@ export function buildTutorRequest(
   lesson: Lesson,
   step: JoinedStep,
   question: string,
-  opts: { requestId: string; mode?: TutorMode; recent?: { q: string; a: string }[]; attempt?: TutorAttempt },
+  opts: { requestId: string; mode?: TutorMode; recent?: { q: string; a: string }[]; attempt?: TutorAttempt; checkAnswer?: { question: string; answer: string } },
 ): TutorRequest {
   const src = lesson.proof.source;
   const r = step.proof.range;
@@ -188,9 +193,10 @@ export function buildTutorRequest(
     },
     outline: lesson.steps.map((s) => ({ stepId: s.stepId, title: s.content.title })),
     question,
-    mode: opts.attempt ? "review" : detectMode(question, opts.mode),
+    mode: opts.checkAnswer ? "check" : opts.attempt && opts.mode === "review" ? "review" : detectMode(question, opts.mode),
     recent: (opts.recent ?? []).slice(-4),
     ...(opts.attempt ? { attempt: opts.attempt } : {}),
+    ...(opts.checkAnswer ? { checkAnswer: opts.checkAnswer } : {}),
   };
 }
 
@@ -218,6 +224,9 @@ export const TUTOR_SYSTEM_PROMPT = `あなたは、紙の数学は読めるが L
   行番号は「宣言全体」に付けた番号（教材の Lean ファイルの行）を使う。review で学習者のコードを指すときは target を practice にして学習者の行番号を使う。
   前後の状態を見せたい段は goals を before / after に。各段の explain は 2〜4 文で、その段で見ている場所のことだけを書く。
   answer は全体の要約（1〜3 文）にし、tour と同じ内容を長々と繰り返さない。reading・reason・hint も短く。
+- 説明のあとに check（確認の質問）を 1 つだけ返す。学習者が「この一手は紙の証明で何をしているか」を自分の言葉で説明できるかを確かめる問いにし、答えは書かない。
+- mode が check のときは、学習者が確認の質問に答えたところ。点数は付けず、合っている部分を認め、ずれや抜けを具体的に指摘し、
+  必要なら tour でその場所を見せる。check は null。
 - 返答は指定の JSON だけ。`;
 
 export function buildTutorPrompt(req: TutorRequest): string {
@@ -262,6 +271,7 @@ export function buildTutorPrompt(req: TutorRequest): string {
           [req.attempt.fixedFeedback.answer, req.attempt.fixedFeedback.reason, req.attempt.fixedFeedback.hint].filter(Boolean).join("\n"),
         ]
       : []),
+    ...(req.checkAnswer ? [``, `# 確認の質問への学習者の答え`, `問い: ${req.checkAnswer.question}`, `答え: ${req.checkAnswer.answer}`] : []),
     ``,
     `# 質問（mode: ${req.mode}）`,
     req.question,
@@ -307,7 +317,7 @@ export function parseTutorReply(raw: unknown, lesson: Lesson, ctx: { practiceLin
     lessonSource: lesson.proof.source,
     practiceSource: ctx.practiceSource,
   });
-  return { answer, reading: str(r.reading), reason: str(r.reason), hint: str(r.hint), refs, tex, lean, suggest, tour };
+  return { answer, reading: str(r.reading), reason: str(r.reason), hint: str(r.hint), refs, tex, lean, suggest, tour, check: str(r.check) };
 }
 
 // ---------------------------------------------------------------------------
@@ -326,12 +336,22 @@ export function fixedHintReply(lesson: Lesson, stepId: string, mode: TutorMode, 
   if (!step) throw new Error(`そのステップはありません: ${stepId}`);
   const hints = step.content.hints;
   const hint = hints.length > 0 ? hints[nth % hints.length]! : null;
+  if (mode === "check") {
+    return {
+      answer: "答えてくれてありがとう。固定ヒント（AI ではない）なので採点はしません。教材の説明と見比べてください。",
+      reading: null,
+      reason: `何が変わったか：${step.content.changed}`,
+      hint: `なぜ正当か：${step.content.why}`,
+      refs: [stepId], tex: [], lean: null, suggest: null, check: null,
+    };
+  }
   if (mode === "hint") {
     return { answer: hint ?? "この一手には固定ヒントがありません。", reading: null, reason: null, hint: null, refs: [stepId], tex: [], lean: null, suggest: null };
   }
+  const check = `この一手「${step.content.title}」で、ゴール（⊢ の右）はどう変わりましたか？ 紙の証明の言葉で説明してみてください。`;
   if (mode === "explain") {
     // 説明は段に分けて、真ん中のペインで見せる（本文は要約だけ）
-    return { answer: `「${step.content.title}」を ${fixedTour(step).steps.length} 段で説明します（→ で次へ）。`, reading: null, reason: null, hint, refs: [stepId], tex: [], lean: null, suggest: null, tour: fixedTour(step) };
+    return { answer: `「${step.content.title}」を ${fixedTour(step).steps.length} 段で説明します（→ で次へ）。`, reading: null, reason: null, hint, refs: [stepId], tex: [], lean: null, suggest: null, tour: fixedTour(step), check };
   }
   return {
     answer: inlineToPlain(step.content.text),
@@ -342,6 +362,7 @@ export function fixedHintReply(lesson: Lesson, stepId: string, mode: TutorMode, 
     tex: [],
     lean: null,
     suggest: null,
+    check,
   };
 }
 
