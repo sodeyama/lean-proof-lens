@@ -5,7 +5,7 @@
  * 古い依頼への返答が後から届いても、画面は勝手に移動しない。
  */
 import type { Command } from "./commands.ts";
-import { findStep, stepAtLine } from "./lesson.ts";
+import { findStep, pageLabel, pageOf, stepAtLine } from "./lesson.ts";
 import type { TutorReply } from "./tutor.ts";
 import type { Lesson } from "./types.ts";
 
@@ -125,6 +125,13 @@ function moveTo(state: ViewState, pos: Position): ViewState {
   };
 }
 
+/** 同じ教材の中で手を移す。別の定理（ページ）に入ったら、どの定理かを知らせる */
+function moveStep(state: ViewState, lesson: Lesson, stepIndex: number): ViewState {
+  const moved = moveTo(state, { lessonIndex: state.lessonIndex, stepIndex });
+  if (pageOf(lesson, stepIndex).page === pageOf(lesson, state.stepIndex).page) return moved;
+  return notice(moved, `${pageLabel(lesson, stepIndex)} のページに移りました。`);
+}
+
 export function currentLesson(state: ViewState, lessons: Lesson[]): Lesson | undefined {
   return lessons[state.lessonIndex];
 }
@@ -138,14 +145,14 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
       switch (c.name) {
         case "next_step":
           if (state.stepIndex >= lesson.steps.length - 1) return notice(state, "これが最後の一手です。");
-          return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex + 1 });
+          return moveStep(state, lesson, state.stepIndex + 1);
         case "previous_step":
           if (state.stepIndex <= 0) return notice(state, "これが最初の一手です。");
-          return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex - 1 });
+          return moveStep(state, lesson, state.stepIndex - 1);
         case "go_to_step": {
           const s = findStep(lesson, c.stepId);
           if (!s) return push(state, { role: "system", text: `そのステップはありません（${c.stepId}）。`, lessonId: lesson.content.id, stepId: null });
-          return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: s.index });
+          return moveStep(state, lesson, s.index);
         }
         case "highlight_diagram":
           return { ...state, diagramEmphasis: { regionId: c.regionId } };

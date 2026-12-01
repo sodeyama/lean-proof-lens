@@ -81,3 +81,48 @@ export function stepsForTex(lesson: Lesson, texId: string): JoinedStep[] {
 export function findStep(lesson: Lesson, stepId: string): JoinedStep | undefined {
   return lesson.steps.find((s) => s.stepId === stepId);
 }
+
+/** 1 ページ 1 定理：その手が何番目の定理（ページ）の、何手目か。番号はどれも 0 始まり */
+export interface PagePosition {
+  page: number;
+  pages: number;
+  /** ページの中で何手目か */
+  inPage: number;
+  /** ページの手の数 */
+  count: number;
+  /** ページの最初と最後の手（教材全体の番号） */
+  first: number;
+  last: number;
+}
+
+/** 教材の定理（宣言）を、Lean のソースに出てくる順に並べたもの */
+export function pageDecls(lesson: Lesson): string[] {
+  return [...new Set(lesson.steps.map((s) => s.proof.decl))];
+}
+
+export function pageOf(lesson: Lesson, stepIndex: number): PagePosition {
+  const decls = pageDecls(lesson);
+  const step = lesson.steps[Math.max(0, Math.min(lesson.steps.length - 1, stepIndex))]!;
+  const same = lesson.steps.filter((s) => s.proof.decl === step.proof.decl);
+  return {
+    page: decls.indexOf(step.proof.decl),
+    pages: decls.length,
+    inPage: same.findIndex((s) => s.index === step.index),
+    count: same.length,
+    first: same[0]!.index,
+    last: same.at(-1)!.index,
+  };
+}
+
+/** page 番目（0 始まり）の定理の最初の手 */
+export function pageFirstStep(lesson: Lesson, page: number): JoinedStep | undefined {
+  const decl = pageDecls(lesson)[page];
+  return decl === undefined ? undefined : lesson.steps.find((s) => s.proof.decl === decl);
+}
+
+/** 「定理 2/3：題名」。定理が 1 つだけの教材なら題名だけ */
+export function pageLabel(lesson: Lesson, stepIndex: number): string {
+  const p = pageOf(lesson, stepIndex);
+  const title = lesson.steps[p.first]!.part.title;
+  return p.pages > 1 ? `定理 ${p.page + 1}/${p.pages}：${title}` : `定理：${title}`;
+}

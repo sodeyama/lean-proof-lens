@@ -2,7 +2,7 @@
  * 音声・テキストの入力を、許可した構造化コマンド（allowlist）か質問に振り分ける。
  * 音声の文字起こしも手入力も、同じこの関数を通る。
  */
-import { diagramRegionIds, findStep } from "./lesson.ts";
+import { diagramRegionIds, findStep, pageOf } from "./lesson.ts";
 import type { Lesson } from "./types.ts";
 
 export type Command =
@@ -64,7 +64,8 @@ const DIAGRAM = /^図(を|の)?(強調|ハイライト|光らせ(て)?|目立た
 /** 移動の語と質問の語が両方ある（「次の一手を説明して」など）→ 聞き返す */
 const NAV_WORD = /(次|つぎ|前の|戻|もど|ステップ\s*[0-9]+)/u;
 
-export function parseInput(input: string, lesson: Lesson): Parsed {
+/** stepIndex：いまの手。「/go 3」「3 番目へ」は、いまの定理（ページ）の中の 3 手目 */
+export function parseInput(input: string, lesson: Lesson, stepIndex = 0): Parsed {
   const text = normalize(input);
   if (text === "") return { kind: "reject", reason: "入力が空です" };
 
@@ -76,7 +77,7 @@ export function parseInput(input: string, lesson: Lesson): Parsed {
       case "next": case "n": return { kind: "command", command: { name: "next_step" } };
       case "prev": case "p": return { kind: "command", command: { name: "previous_step" } };
       case "back": return { kind: "command", command: { name: "history_back" } };
-      case "go": case "step": return gotoParsed(arg ?? "", lesson);
+      case "go": case "step": return gotoParsed(arg ?? "", lesson, stepIndex);
       case "diagram": case "fig": {
         const v = validateCommand({ name: "highlight_diagram", regionId: arg }, lesson);
         return v.ok ? { kind: "command", command: v.command } : { kind: "reject", reason: v.reason };
@@ -107,7 +108,7 @@ export function parseInput(input: string, lesson: Lesson): Parsed {
   if (PREV.test(core)) return { kind: "command", command: { name: "previous_step" } };
   if (BACK.test(core)) return { kind: "command", command: { name: "history_back" } };
   const g = GOTO.exec(core);
-  if (g) return gotoParsed(g[2] ?? g[5] ?? "", lesson);
+  if (g) return gotoParsed(g[2] ?? g[5] ?? "", lesson, stepIndex);
   if (DIAGRAM.test(core)) return { kind: "command", command: { name: "highlight_diagram" } };
 
   if (NAV_WORD.test(core) && QUESTION.test(text) && text.length <= 24) {
@@ -126,10 +127,11 @@ export function parseInput(input: string, lesson: Lesson): Parsed {
   return { kind: "question", text };
 }
 
-function gotoParsed(arg: string, lesson: Lesson): Parsed {
+function gotoParsed(arg: string, lesson: Lesson, stepIndex: number): Parsed {
   const n = Number(arg);
-  const step = Number.isInteger(n) && n >= 1 ? lesson.steps[n - 1] : findStep(lesson, arg);
-  if (!step) return { kind: "reject", reason: `そのステップはありません（${arg || "番号なし"}）。1〜${lesson.steps.length} か stepId を指定してください` };
+  const page = pageOf(lesson, stepIndex);
+  const step = Number.isInteger(n) && n >= 1 ? (n <= page.count ? lesson.steps[page.first + n - 1] : undefined) : findStep(lesson, arg);
+  if (!step) return { kind: "reject", reason: `そのステップはありません（${arg || "番号なし"}）。この定理は 1〜${page.count} 手、または stepId を指定してください` };
   return { kind: "command", command: { name: "go_to_step", stepId: step.stepId } };
 }
 

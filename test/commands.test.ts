@@ -47,3 +47,12 @@ describe("音声・テキストの操作（allowlist）", () => {
     }
   });
 });
+
+describe("番号での移動は、いまの定理の中の番号", () => {
+  it("2 つ目の定理を見ているときの /go 2 は、その定理の 2 手目。定理の手の数を超えたら拒否する", () => {
+    const l = dm();
+    expect(parseInput("/go 2", l, 11)).toEqual({ kind: "command", command: { name: "go_to_step", stepId: l.steps[12]!.stepId } });
+    expect(parseInput("/go 2", l, 0)).toEqual({ kind: "command", command: { name: "go_to_step", stepId: l.steps[1]!.stepId } });
+    expect(parseInput("/go 9", l, 11).kind).toBe("reject"); // 2 つ目の定理は 8 手
+  });
+});

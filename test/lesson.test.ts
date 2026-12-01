@@ -48,3 +48,26 @@ describe("数式・図・Lean の対応（双方向）", () => {
     expect(() => joinLesson(broken, l.proof)).toThrow();
   });
 });
+
+describe("1 ページ 1 定理", () => {
+  it("手の位置は、何番目の定理の何手目かで数える。定理をまたぐと知らせる", async () => {
+    const { pageOf, pageFirstStep, pageLabel } = await import("../src/core/lesson.ts");
+    const all = lessons();
+    const li = all.findIndex((l) => l.content.id === "de-morgan");
+    const dm = all[li]!;
+    expect(pageOf(dm, 0)).toMatchObject({ page: 0, pages: 2, inPage: 0, count: 11, first: 0, last: 10 });
+    expect(pageOf(dm, 11)).toMatchObject({ page: 1, pages: 2, inPage: 0, count: 8, first: 11, last: 18 });
+    expect(pageFirstStep(dm, 1)?.index).toBe(11);
+    expect(pageFirstStep(dm, 2)).toBeUndefined();
+    expect(pageLabel(dm, 11)).toBe("定理 2/2：対の法則 (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ");
+    // どの教材も、ページの手は続いた番号で並ぶ（定理が交互に出てこない）
+    for (const l of all) for (const s of l.steps) {
+      const p = pageOf(l, s.index);
+      expect(s.index - p.first).toBe(p.inPage);
+    }
+    let st = { ...initialState(), lessonIndex: li, stepIndex: 10 };
+    st = reduce(st, { type: "command", command: { name: "next_step" } }, all);
+    expect(st.stepIndex).toBe(11);
+    expect(st.notice?.text).toBe("定理 2/2：対の法則 (A ∩ B)ᶜ = Aᶜ ∪ Bᶜ のページに移りました。");
+  });
+});
