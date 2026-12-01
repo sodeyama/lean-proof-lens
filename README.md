@@ -268,6 +268,17 @@ At startup, all lesson formulas are typeset in one batch and sent to the termina
 
 When an image cannot be made, the formula is shown as Unicode text. This happens when `tmath` is missing, the terminal is unknown, typesetting fails, or the image does not fit. `t` switches to raw TeX.
 
+### Figures
+
+On the same terminals, the lens adds small figures on the paper side. They are intuition, not proof, and each says so.
+
+- An open step shows the lesson's Venn diagram or bar chart, with the regions that step is about highlighted.
+- An open definition shows its picture: inclusion, complement, image and preimage, injective and surjective maps, a Hasse diagram, open and closed sets, balls, the triangle inequality, continuity, Hausdorff, connectedness.
+- An open name shows a number line for intervals and upper bounds.
+- Some lessons have a figure under the statement (Fisher's discriminant analysis, Metropolis–Hastings).
+
+Figures are built as SVG (`src/core/figures.ts`), turned into PNG with `@resvg/resvg-js`, and sent through the same Kitty path as formulas. Without image support, steps fall back to the text diagrams.
+
 ## Read aloud with Gemini
 
 The app can read aloud with Gemini TTS (`gemini-3.8-flash-tts`, voice Charon). `Ctrl+O` turns reading on and off.
@@ -313,7 +324,9 @@ What is sent, and the alternatives:
 | `LPL_SAY_VOICE` | macOS `say` voice | `Kyoko` |
 | `LPL_LEAN_SERVER` | `0` does not start the resident Lean (practice checks stop working) | on |
 | `LPL_LEAN_TIMEOUT_MS` | time limit for one resident-Lean check (Lean restarts past it) | 90000 |
-| `LPL_MATH_IMAGES` | `1` forces formula images, `0` forces text | images on supported terminals |
+| `LPL_MATH_IMAGES` | `1` forces formula images, `0` forces text (figures follow this) | images on supported terminals |
+| `LPL_CELL_ASPECT` | width ÷ height of one terminal cell, used to size figures | 0.5 |
+| `LPL_FIGURE_FONTS` | extra font files for figures, separated by `:` | Hiragino / Noto Sans CJK and STIX Two Math if found |
 | `LPL_TMATH_BIN` | where `tmath` is | `tmath` |
 | `LPL_MATH_FG` | color of formula images (`#rrggbb`) | `#f0b4ff` |
 | `LPL_MOUSE` | `0` turns off mouse reporting | on |
