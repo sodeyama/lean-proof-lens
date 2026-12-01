@@ -168,20 +168,21 @@ Only one step is open at a time; opening another closes the previous one. The ru
 
 One page shows one theorem. When a lesson has several theorems, the top bar shows which one you are on ("定理 2/3") and counts steps within that theorem.
 
-Below 100 columns, the tutor moves under the stage. You can always type in the input box; there is no separate browsing mode.
+Below 100 columns, the tutor moves under the stage. Keys follow vim. With the input box empty, letters are commands; Japanese (IME) text goes straight into the input box.
 
 | Action | Keys / input |
 | --- | --- |
+| Key basics | vim style. With the input box empty, letters are commands: `h` `j` `k` `l` move, `gg` goes to the first row and `G` to the last. Arrow keys and the `Ctrl` keys still work. To type letters, press `i` (or `a`); to type a command, press `/`. `Esc` goes back to command keys. Japanese (IME) input can be typed directly |
 | Ask | Voice (`Ctrl+R`) or type and press `Enter`. "Next step", "go back one", and "highlight the diagram" are treated as commands; anything else is a question |
 | Talk | Hold `Ctrl+R` while you speak and release it. A gap in key repeat counts as release. A single press stops automatically after silence. The words appear in the input box as you speak. Commands run at once; questions wait for you to press `Enter`, because they are sent to an external AI |
-| Open / close | With the input box empty: `↑` `↓` choose a row (including rows inside what is open), `Enter` or `→` opens it (or closes it if open), `Esc` or `←` closes the innermost level, `Backspace` closes everything. During an explanation, `→` / `←` move between explanation stages |
+| Open / close | With the input box empty: `j` `k` (`↑` `↓`) choose a row (including rows inside what is open), `l` or `Enter` (`→`) opens it (or closes it if open), `h` (`←`) or `Esc` closes the innermost level, `gg` / `G` go to the first / last row, `Backspace` closes everything. During an explanation, `l` / `h` move between explanation stages |
 | Next / previous step | `Ctrl+N` / `Ctrl+P`, or say "次の一手" / "一つ戻って". If a step was open, the new step opens instead |
 | Next / previous theorem | `Ctrl+F` / `Ctrl+B` on the learning screen. `/go 3` means step 3 of the current theorem |
 | Explain this step | `Ctrl+E`. The stage explains in stages and ends with a check question |
 | Write it yourself | `Ctrl+W` turns the stage into a practice editor. `Ctrl+T` asks the tutor to review what you wrote |
 | Answer a check question | While a check question is shown, your next message counts as the answer. The tutor does not grade it; it points out gaps. `Esc` skips the question |
 | Make a lesson | Say or type "make a lesson on …" (see "Making lessons from chat") |
-| Lesson library | `Tab`. Choose with `↑` `↓`, and press `Enter` to continue where you left off. `Ctrl+F` / `Ctrl+B` page forward and back |
+| Lesson library | `Tab`. Choose with `j` `k` (`↑` `↓`), and press `l` or `Enter` to continue where you left off. `gg` / `G` jump to the first / last item. `Ctrl+F` / `Ctrl+B` page forward and back |
 | Read aloud | `Ctrl+O` turns reading on or off. Turning it off also stops speech in progress. You can also say or type "読み上げを止めて" / "読み上げオン", or `/speak on` / `/speak off`. While it is on, the app reads each step as you move, each explanation stage, and each reply |
 | Mouse | Click a row in the lens to choose it, and click again to open or close it. The wheel moves the choice; in the library it scrolls three rows at a time. While the mouse is on, hold Option (Shift in some terminals) and drag to select text. `LPL_MOUSE=0` turns the mouse off |
 | Close | `Esc` works in this order: clear input, close the explanation, close the innermost open level, skip the check question, stop writing |
