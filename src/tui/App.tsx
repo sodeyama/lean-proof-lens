@@ -40,6 +40,13 @@ export interface Services {
   onSpeakError?: (fn: (message: string) => void) => () => void;
   verifyGenerated?: (gen: NonNullable<import("../core/tutor.ts").TutorReply["lean"]>, meta: { title: string; question: string }) => Promise<VerifyResult>;
   newRequestId?: () => string;
+  /** チャットから教材を作る（AI が案を作り、Lean で検証し、手元に保存する） */
+  makeLesson?: (
+    topic: string,
+    provider: TutorProvider,
+    currentLesson: string,
+    onProgress: (p: { stage: "drafting" | "checking" | "repairing" | "saving"; attempt: number }) => void,
+  ) => Promise<{ ok: true; lesson: Lesson; attempts: number } | { ok: false; reason: string; attempts: number }>;
   /** 学習の記録（手元のファイル） */
   progress?: {
     all(): Record<string, LessonProgressView | undefined>;
@@ -99,6 +106,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [view, setView] = useState<View>(startInLibrary ? "library" : "learn");
   const [libSel, setLibSel] = useState(initialLesson);
   const [progressTick, setProgressTick] = useState(0);
+  const [making, setMaking] = useState<string | null>(null);
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
   const [providerId, setProviderId] = useState(services.initialProviderId ?? services.providers[0]?.id ?? "fixed");
@@ -289,6 +297,33 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     ask(`自分で書いた証明を見てください（${n} 行、Lean の判定: ${attempt.status === "solved" ? "受理" : attempt.status === "incomplete" ? "未完成" : attempt.status === "empty" ? "空" : "エラー"}）`, "review", attempt);
   }
 
+  // ---- チャットから教材を作る ---------------------------------------------
+  function makeFromChat(topic: string) {
+    if (!services.makeLesson) return system("教材づくりは使えません（Lean の常駐が無効か、AI のチューターがありません）。");
+    if (making) return dispatch({ type: "notice", text: "いま別の教材を作っています。終わるまでお待ちください。" });
+    const l = lessonsRef.current[stateRef.current.lessonIndex]!;
+    dispatch({ type: "tutor_request", requestId: `make-${Date.now()}`, lessonId: l.content.id, stepId: l.steps[stateRef.current.stepIndex]!.stepId, question: topic });
+    const label: Record<string, string> = { drafting: "教材の案を作っています", checking: "Lean で検証しています", repairing: "Lean のエラーを直しています", saving: "教材ページに追加しています" };
+    setMaking("教材の案を作っています（1 回目）");
+    services
+      .makeLesson(topic, provider, `${l.content.title}：${l.content.parts.map((p) => p.statement.tex).join(" / ")}`, (p) => setMaking(`${label[p.stage]}（${p.attempt} 回目）`))
+      .then((res) => {
+        if (!res.ok) {
+          system(`教材にできませんでした：${res.reason}　（Lean が受理しないものは教材にしません）`);
+          return;
+        }
+        setLessons((ls) => {
+          const next = [...ls, res.lesson];
+          setLibSel(next.length - 1);
+          return next;
+        });
+        system(`教材「${res.lesson.content.title}」を作りました（Lean が受理・${res.attempts} 回目、${res.lesson.steps.length} 手）。教材ページ（Tab）の「チャットから作った教材」にあります。説明と数式は AI の提案で未検証です。`);
+        setView("library");
+      })
+      .catch((e: Error) => system(`教材づくりに失敗しました：${e.message.slice(0, 200)}`))
+      .finally(() => setMaking(null));
+  }
+
   // ---- 入力の振り分け ----------------------------------------------------
   const handleParsed = useCallback(
     (parsed: Parsed) => {
@@ -322,6 +357,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             case "speak": toggleSpeak(); return;
             case "quit": exit(); return;
             case "write": startPractice(); return;
+            case "make": makeFromChat(parsed.arg ?? ""); return;
             case "review": reviewPractice(); return;
             case "provider": {
               const id = parsed.arg;
@@ -736,7 +772,11 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     </Box>
   );
 
-  const footer = state.notice ? (
+  const footer = making ? (
+    <Text color="cyan" wrap="truncate">
+      ⏳ {making}…（数分かかることがあります。その間も読み進められます）
+    </Text>
+  ) : state.notice ? (
     <Text color="yellow" wrap="truncate">
       {state.notice.text}
     </Text>

@@ -20,6 +20,7 @@ import type { Lesson } from "../core/types.ts";
 import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { LeanServer } from "../node/leanServer.ts";
 import { createProgressStore } from "../node/progress.ts";
+import { loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
@@ -29,7 +30,10 @@ import { detectVoice, ensureListenBinary, LiveListener, PushToTalk, speak, stopS
 import { App } from "./App.tsx";
 import { setMathImager } from "./math.ts";
 
-const { lessons, errors } = loadLessons();
+const loaded = loadLessons();
+const saved = loadGeneratedLessons();
+const lessons = [...loaded.lessons, ...saved.lessons];
+const errors = [...loaded.errors, ...saved.errors];
 if (lessons.length === 0) {
   console.error(`教材を読み込めませんでした。\n${errors.join("\n")}\nまず npm run lean:extract を実行してください。`);
   process.exit(1);
@@ -133,6 +137,13 @@ const instance = render(
         return () => speakListeners.delete(fn);
       },
       progress,
+      makeLesson: leanServer
+        ? (topic, provider, currentLesson, onProgress) =>
+            makeLesson(topic, { provider, extract: (code) => leanServer.check(code, "Generated.lean"), currentLesson, onProgress }).then((r) => {
+              if (r.ok) generated.set(r.lesson.content.id, r.lesson);
+              return r;
+            })
+        : undefined,
       practice: leanServer
         ? {
             get status() {
