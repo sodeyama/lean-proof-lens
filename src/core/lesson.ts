@@ -3,6 +3,7 @@
  * 対応が崩れていれば（stepId の過不足、存在しない TeX 断片・図の領域）エラーにする。
  */
 import type { JoinedStep, Lesson, LessonContent, LessonPart, ProofData, VennRegion } from "./types.ts";
+import { compileExpr } from "./expr.ts";
 
 export const VENN_REGIONS: VennRegion[] = ["outside", "a", "b", "ab"];
 
@@ -38,6 +39,15 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
   }
   for (const f of content.figures ?? []) {
     if (f.kind === "svg" && /<script|<foreignObject|<image|href\s*=\s*["'](?!#)/i.test(f.svg)) errors.push(`図 ${f.id} は外部の参照や script を含む`);
+    // 関数のグラフ・点列の式が読めること
+    const exprs = f.kind === "function" ? [...f.curves.map((c) => c.expr), ...(f.shade ? [f.shade.expr] : [])] : f.kind === "sequence" && f.expr ? [f.expr] : [];
+    for (const e of exprs) {
+      try {
+        compileExpr(e, f.kind === "sequence" ? "n" : "x");
+      } catch (err) {
+        errors.push(`図 ${f.id}：${(err as Error).message}`);
+      }
+    }
   }
   for (const p of proof.steps) {
     if (!contentIds.has(p.stepId)) errors.push(`Lean 側の ${p.stepId} に教材の説明がない`);

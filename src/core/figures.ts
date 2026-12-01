@@ -4,6 +4,8 @@
  * ここは表示にも実行環境にも依存しない（文字列の SVG を返すだけ）。
  */
 import type { FigureContent, Lesson } from "./types.ts";
+import { arrow, arrowDef, dot, esc, fig, P, svg, text, uid } from "./figureDraw.ts";
+import { renderSpec } from "./figureKinds.ts";
 
 export interface Figure {
   /** 同じ図を二度描かないための鍵 */
@@ -14,39 +16,6 @@ export interface Figure {
   h: number;
   caption: string;
 }
-
-const P = {
-  bg: "#1d1b17",
-  fg: "#f1e7d0",
-  dim: "#8a8f99",
-  line: "#59606d",
-  blue: "#8fc1ff",
-  yellow: "#f5c451",
-  green: "#82d99a",
-  pink: "#f0a6dd",
-  red: "#ff8a80",
-};
-const FONT = `font-family="Hiragino Sans, STIX Two Math, Apple Symbols, sans-serif"`;
-
-function svg(w: number, h: number, body: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" ${FONT} font-size="13"><rect width="${w}" height="${h}" rx="8" fill="${P.bg}"/>${body}</svg>`;
-}
-const text = (x: number, y: number, s: string, color = P.fg, extra = "") => `<text x="${x}" y="${y}" fill="${color}" ${extra}>${esc(s)}</text>`;
-const esc = (s: string) =>
-  s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    // ᶜ（上付きの c）はフォントに無いことがあるので、小さい c を上にずらして描く
-    .replace(/ᶜ/g, '<tspan dy="-6" font-size="70%">c</tspan><tspan dy="6"></tspan>');
-/** 図の中の ID（マスク・切り抜き・矢印）を、図ごとに別にする（同じ画面に複数の図があっても混ざらない） */
-const uid = (key: string) => key.replace(/[^A-Za-z0-9]/g, (c) => `_${c.codePointAt(0)!.toString(16)}_`);
-const dot = (x: number, y: number, color = P.fg, r = 3.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
-const arrow = (x1: number, y1: number, x2: number, y2: number, color: string, id: string) =>
-  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.4" marker-end="url(#${id})"/>`;
-const arrowDef = (id: string, color = P.dim) =>
-  `<defs><marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${color}"/></marker></defs>`;
-const fig = (key: string, w: number, h: number, body: string, caption = "図は直観の例（証明ではない）"): Figure => ({ key, svg: svg(w, h, body), w, h, caption });
 
 // ---------------------------------------------------------------------------
 // ベン図（2 つの集合）。regions のうち outside・a・b・ab を色付けし、point の領域に点を置く
@@ -241,10 +210,14 @@ export function contentFigure(lessonId: string, f: FigureContent): Figure {
   if (f.kind === "venn") return { ...vennFigure(f.sets, f.universe, f.regions, f.point), caption: f.caption };
   const key = `content:${lessonId}:${f.id}`;
   const u = uid(key);
+  if (f.kind !== "svg") {
+    const r = renderSpec(f, u);
+    return { key, svg: svg(r.w, r.h, r.body), w: r.w, h: r.h, caption: f.caption };
+  }
   const body = f.svg
-    .replace(/\{(fg|dim|line|blue|yellow|green|pink|red|bg)\}/g, (_, c: keyof typeof P) => P[c])
-    .replace(/\bid="([^"]+)"/g, (_, id: string) => `id="${u}${id}"`)
-    .replace(/url\(#([^)]+)\)/g, (_, id: string) => `url(#${u}${id})`);
+    .replace(/\{(fg|dim|line|blue|yellow|green|pink|red|bg)\}/g, (_: string, c: keyof typeof P) => P[c])
+    .replace(/\bid="([^"]+)"/g, (_: string, id: string) => `id="${u}${id}"`)
+    .replace(/url\(#([^)]+)\)/g, (_: string, id: string) => `url(#${u}${id})`);
   return { key, svg: svg(f.w, f.h, body), w: f.w, h: f.h, caption: f.caption };
 }
 

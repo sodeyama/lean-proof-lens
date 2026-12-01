@@ -129,12 +129,45 @@ export type VennRegion = "outside" | "a" | "b" | "ab";
 
 /**
  * 教材の図（紙の証明を補う直観の図。証明ではない）。図の中の文字は記号と英字だけにし、日本語版と英語版で同じ図を使う（説明 caption だけ訳す）。
- * - venn：2 つの集合のベン図。regions（outside・a・b・ab）に色、point の領域に点
- * - svg：自由に描く本体（<svg> の中身）。色は {fg} {dim} {line} {blue} {yellow} {green} {pink} {red} {bg} で書く。外部の参照・script は使えない
+ * 種類と数値を書けば描ける（src/core/figureKinds.ts）。座標は図の種類ごとの「データの値」で書く。色は fg・dim・blue・yellow・green・pink・red の名前。
  */
-export type FigureContent =
-  | { id: string; caption: string; kind: "venn"; sets: [string, string]; universe: string; regions: string[]; point?: string }
-  | { id: string; caption: string; kind: "svg"; w: number; h: number; svg: string };
+export type FigureColor = "fg" | "dim" | "blue" | "yellow" | "green" | "pink" | "red";
+
+export type FigureSpec =
+  // ---- 集合・位相
+  /** 2 集合のベン図。regions：outside・a・b・ab */
+  | { kind: "venn"; sets: [string, string]; universe: string; regions: string[]; point?: string }
+  /** 3 集合のベン図。regions：a・b・c・ab・ac・bc・abc・outside（ab は「a と b だけ」、abc は三つの重なり） */
+  | { kind: "venn3"; sets: [string, string, string]; universe?: string; regions: string[] }
+  /** 数直線。closed は [左端を含む, 右端を含む] */
+  | { kind: "numberline"; range: [number, number]; segments: { from: number; to: number; closed?: [boolean, boolean]; label?: string; color?: FigureColor }[]; points?: { x: number; label?: string; color?: FigureColor }[] }
+  /** 写像の矢印図。arrows は [from の番号, to の番号] */
+  | { kind: "map"; from: { label: string; items: string[] }; to: { label: string; items: string[] }; arrows: [number, number][]; highlightFrom?: number[]; highlightTo?: number[]; name?: string }
+  /** ハッセ図。levels は下から上へ。edges は [下, 上] */
+  | { kind: "hasse"; levels: string[][]; edges: [string, string][]; highlight?: string[] }
+  /** 平面の球・近傍。座標は横 0〜200・縦 0〜100（縦横同じ倍率）。dashed は境界を含まない（既定）、false で境界を実線 */
+  | { kind: "balls"; balls: { center: [number, number]; r: number; label?: string; color?: FigureColor; dashed?: boolean }[]; points?: { at: [number, number]; label?: string; color?: FigureColor }[]; segments?: { from: [number, number]; to: [number, number]; label?: string; color?: FigureColor }[] }
+  /** 点と矢印の図（マルコフ連鎖・状態遷移など）。座標は 0〜100 */
+  | { kind: "graph"; nodes: { id: string; label?: string; at: [number, number]; color?: FigureColor }[]; edges: { from: string; to: string; label?: string; bend?: number; color?: FigureColor }[] }
+  // ---- グラフ
+  /** 関数のグラフ。expr は x の式（+ - * / ^、sin cos tan exp log sqrt abs、pi・e）。shade は from〜to の下の面積 */
+  | { kind: "function"; x: [number, number]; y?: [number, number]; curves: { expr: string; label?: string; color?: FigureColor }[]; shade?: { expr: string; from: number; to: number; color?: FigureColor }; points?: { x: number; y: number; label?: string; color?: FigureColor }[]; vlines?: { x: number; label?: string; color?: FigureColor }[] }
+  /** 点列の収束。terms か expr（n の式）、極限 limit のまわりに ε の帯 */
+  | { kind: "sequence"; terms?: number[]; expr?: string; n?: number; limit: number; eps?: number; label?: string }
+  // ---- 統計
+  /** 確率密度。family：normal（平均・標準偏差）・uniform（下端・上端）・exponential（率）。shade は dists の番号の from〜to */
+  | { kind: "density"; x: [number, number]; dists: { family: "normal" | "uniform" | "exponential"; params: number[]; label?: string; color?: FigureColor }[]; shade?: { dist: number; from: number; to: number; color?: FigureColor } }
+  /** ヒストグラム（counts か samples）。highlight はビンの番号 */
+  | { kind: "histogram"; edges: number[]; counts?: number[]; samples?: number[]; highlight?: number[]; xlabel?: string }
+  /** 散布図。group で色分け（0・1・2…）。line は y = slope x + intercept、arrow は向き */
+  | { kind: "scatter"; points: { x: number; y: number; group?: number }[]; line?: { slope: number; intercept: number; label?: string }; arrow?: { from: [number, number]; to: [number, number]; label?: string }; means?: boolean; labels?: string[] }
+  /** 箱ひげ図 */
+  | { kind: "boxplot"; groups: { label: string; values: number[] }[] }
+  // ---- 自由に描く
+  /** 本体（<svg> の中身）を書く。色は {fg} {dim} {line} {blue} {yellow} {green} {pink} {red} {bg}。外部の参照・script は使えない */
+  | { kind: "svg"; w: number; h: number; svg: string };
+
+export type FigureContent = FigureSpec & { id: string; caption: string };
 
 export interface StepContent {
   stepId: string;
