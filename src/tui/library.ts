@@ -4,6 +4,7 @@
  */
 import { curriculumRows, type Curriculum, type PlannedLesson } from "../core/curriculum.ts";
 import { DEFINITIONS } from "../core/definitions.ts";
+import { definitionsForLesson } from "./definitionPage.ts";
 import type { Lesson } from "../core/types.ts";
 import { clipLine, plain, sideBySide, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { texToUnicode } from "../core/tex.ts";
@@ -82,9 +83,16 @@ export function libraryItems(lessons: Lesson[], curricula: Curriculum[]): { rows
     }
     rows.push({ kind: "lesson", key: `lesson:${l.content.id}`, lessonIndex: i, depth: 0 });
   }
-  // 定義（用語集）：定義を一つの読み物として開ける
-  rows.push({ kind: "course", text: "定義（用語集）" });
-  for (const d of DEFINITIONS) rows.push({ kind: "def", key: `def:${d.key}`, defKey: d.key, title: d.title });
+  // 各教材のすぐ下に、その教材で使う定義を並べる（定義は教材とセットで読む）
+  const withDefs: LibraryRow[] = [];
+  for (const r of rows) {
+    withDefs.push(r);
+    if (r.kind !== "lesson") continue;
+    for (const d of definitionsForLesson(lessons[r.lessonIndex]!)) {
+      withDefs.push({ kind: "def", key: `def:${d.key}@${r.key}`, defKey: d.key, title: d.title });
+    }
+  }
+  rows.splice(0, rows.length, ...withDefs);
   const keys = rows.flatMap((r) => (r.kind === "lesson" || r.kind === "plan" || r.kind === "def" ? [r.key] : []));
   return { rows, keys };
 }
@@ -117,7 +125,7 @@ export function libraryLines(
       if (sel) selRow = left.length;
       const indent = r.kind === "plan" || (r.kind === "lesson" && r.depth) ? "     " : "  ";
       if (r.kind === "def") {
-        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: "  📖 ", dim: true }, { text: r.title, inverse: sel, bold: sel }], leftW));
+        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: r.key.includes("@c:") ? "          📖 " : "       📖 ", dim: true }, { text: r.title, inverse: sel, bold: sel, dim: !sel }], leftW));
         continue;
       }
       if (r.kind === "plan") {
@@ -156,6 +164,7 @@ export function libraryLines(
     right.push(...wrapSegs([...inline(d.paper, rightW)], rightW, ""));
     right.push([]);
     right.push(plain("Enter で定義のページを開く（噛み砕いた説明・例・反例・Lean・この定義を使う教材）", { color: C.hl }));
+    right.push(plain("（すぐ上の教材の中で使っている定義）", { dim: true }));
   } else if (sel?.kind === "plan") {
     right.push([{ text: sel.plan.title, bold: true }, { text: "  " }, { text: " まだ無い ", color: "black", bg: "yellow" }]);
     right.push(plain(sel.section, { dim: true }));
@@ -168,7 +177,7 @@ export function libraryLines(
   }
 
   const planCount = rows.filter((r) => r.kind === "plan").length;
-  const head: Line[] = [[{ text: "教材", bold: true, color: C.accent }, { text: `  ${lessons.length} 本・予定 ${planCount} 節・定義 ${DEFINITIONS.length}`, dim: true }], [{ text: "─".repeat(width), dim: true }]];
+  const head: Line[] = [[{ text: "教材", bold: true, color: C.accent }, { text: `  ${lessons.length} 本・予定 ${planCount} 節（各教材の下の 📖 は、その教材で使う定義）`, dim: true }], [{ text: "─".repeat(width), dim: true }]];
   // 選んだ行が見えるように、左の列を必要ならずらす
   const room = height - head.length;
   const top = Math.max(0, Math.min(selRow - Math.floor(room / 2), left.length - room));
@@ -200,6 +209,8 @@ function lessonCard(lessons: Lesson[], index: number, progress: Record<string, L
   if (pre.length) right.push(...wrapSegs([{ text: "前提  ", bold: true, color: C.accent }, { text: pre.join("、") }], rightW, "      "));
   right.push(...wrapSegs([{ text: "分量  ", bold: true, color: C.accent }, { text: `${l.steps.length} 手${l.content.minutes ? `・約 ${l.content.minutes} 分` : ""}` }], rightW, "      "));
   right.push([{ text: "記録  ", bold: true, color: C.accent }, { text: p ? `${p.visited.length}/${l.steps.length} 手を読んだ・確認の質問に ${p.checks} 回答えた` : "まだ開いていない" }]);
+  const defs = definitionsForLesson(l);
+  if (defs.length) right.push(...wrapSegs([{ text: "使う定義  ", bold: true, color: C.accent }, { text: defs.map((d) => `📖 ${d.title}`).join("  ") }], rightW, "          "));
   right.push([]);
   right.push(plain(`Enter ${p?.lastStepId ? "続きから開く" : "開く"}　↑↓ 選ぶ　Tab 学習画面へ`, { color: C.hl }));
   right.push(plain("「〇〇の教材を作って」と話す・打つと、新しい教材を作れる", { dim: true }));

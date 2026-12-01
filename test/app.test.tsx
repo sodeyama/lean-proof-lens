@@ -488,10 +488,12 @@ describe("マウス", () => {
 });
 
 describe("定義のページ", () => {
-  it("教材ページの「定義（用語集）」から開くと、紙の定義・説明・例・反例・使っている教材が出る", async () => {
-    const r = render(<App lessons={lessons()} initialLesson={DM()} size={{ columns: 170, rows: 70 }} services={{ providers: [fixed()] }} startInLibrary />);
+  it("定義は、それを使う教材のすぐ下に並び、開くと紙の定義・説明・例・反例・使っている教材が出る", async () => {
+    const i = lessons().findIndex((l) => l.content.id === "open-inter");
+    const r = render(<App lessons={lessons()} initialLesson={i} size={{ columns: 170, rows: 70 }} services={{ providers: [fixed()] }} startInLibrary />);
     await tick();
-    expect(r.lastFrame()).toContain("定義（用語集）");
+    expect(r.lastFrame()).not.toContain("定義（用語集）");
+    expect(r.lastFrame()).toMatch(/開集合 2 つの共通部分[^\n]*\n\s+📖 位相空間/); // 教材のすぐ下に、使う定義
     // 右の紹介欄に「定義：開集合」が出るまで下へ。そこで、その行をクリックして開く
     for (let i = 0; i < 120 && !(r.lastFrame() ?? "").includes("定義：開集合"); i++) {
       r.stdin.write("\x1b[B");

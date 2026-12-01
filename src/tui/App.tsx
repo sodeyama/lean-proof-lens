@@ -668,7 +668,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   // ---- マウス：クリックした行の動作（行に付けた action）を実行する。ホイールで前後へ
   function activateLibrary(k: string) {
     if (k.startsWith("def:")) {
-      setDefPage(k.slice(4));
+      setDefPage(k.slice(4).split("@")[0]!);
       setView("learn");
       return;
     }

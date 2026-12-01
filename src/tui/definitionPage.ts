@@ -7,12 +7,28 @@ import type { Lesson } from "../core/types.ts";
 import { plain, wrapSegs, type Line } from "./lines.tsx";
 import { C, inline } from "./panes.ts";
 
+const defsCache = new WeakMap<Lesson, Definition[]>();
+
+/** この教材で使う定義（Lean のコードかゴールに名前が出てくるもの）。教材ごとに覚えておく（教材ページを軽くする） */
+export function definitionsForLesson(lesson: Lesson): Definition[] {
+  let d = defsCache.get(lesson);
+  if (!d) {
+    d = DEFINITIONS.filter((x) => lessonsUsing(x, [lesson]).length > 0);
+    defsCache.set(lesson, d);
+  }
+  return d;
+}
+
 /** この定義を使っている教材（Lean のコードかゴールに名前が出てくるもの） */
 export function lessonsUsing(d: Definition, lessons: Lesson[]): number[] {
   const names = d.lean.filter((n) => /[A-Za-z]/.test(n));
+  // 記号だけの名前（ᶜ ⊆ '' ⁻¹' ‖）はそのまま探す。≤ は多くの教材に出てくるので、半順序の目印にしない
+  const symbols = d.lean.filter((n) => !/[A-Za-z]/.test(n) && n !== "≤");
   return lessons.flatMap((l, i) => {
     const text = `${l.proof.source}\n${l.steps.flatMap((s) => s.proof.goalsBefore.map((g) => g.pp)).join("\n")}`;
-    return names.some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n.replace(/\./g, "\\.")}(?![A-Za-z0-9_])`).test(text)) ? [i] : [];
+    const hit =
+      names.some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n.replace(/\./g, "\\.")}(?![A-Za-z0-9_])`).test(text)) || symbols.some((n) => text.includes(n));
+    return hit ? [i] : [];
   });
 }
 
