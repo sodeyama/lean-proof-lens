@@ -1,231 +1,317 @@
 /**
- * レンズの画面（学習画面の左）。いちばん上の焦点だけを画面いっぱいに見せ、上にパンくず、下に補助の 1 行（Lean の状態の前後）。
- * 焦点の候補（寄れるもの）は ↑↓ で選び、Enter / → で寄る。Esc / ← で引く。
+ * レンズの画面（学習画面の左）。最初に全容（定理の主張と、証明全体の Lean ⇄ 紙の対訳）を出し、
+ * 選んだ行の下に、その中身を「その場で」開く（他の行はそのまま、行が増える）。開いた中でさらに開くと入れ子になる。
+ *
+ * 見た目（案 X：カード）
+ * - 開いた中身は、左（Lean）を青みの地、右（紙）を生成りの地のカードで包み、左右を同じ高さの対で並べる。
+ * - 入れ子の段ごとに、左の帯の色を変える（黄 → 緑 → 桃 → 水色）。
+ * - 色の役割：Lean の名前は青、紙の文は生成り、数式は桃、選んだ行は紺の地、消えたゴールは赤の取り消し線、新しく出たものは緑。
  */
 import { DEFINITIONS } from "../core/definitions.ts";
-import { focusLabel, focusStep, leanNameOfDefinition, lensItems, type LensContext, type LensEntry, type LensItem, type LensTag, type NameInfo } from "../core/lens.ts";
-import { LEMMA_GLOSS, TACTIC_GLOSS } from "../core/leanGloss.ts";
+import { diffGoals } from "../core/goalDiff.ts";
+import { focusLabel, leanNameOfDefinition, lensItems, sameCursor, type Cursor, type Focus, type LensContext, type LensItem, type OpenLevel } from "../core/lens.ts";
+import { glossForCode, LEMMA_GLOSS, TACTIC_GLOSS } from "../core/leanGloss.ts";
 import { readHyp, readTarget } from "../core/leanReading.ts";
 import { pageOf } from "../core/lesson.ts";
 import type { ViewState } from "../core/state.ts";
+import stringWidth from "string-width";
 import { clipLine, plain, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { C, displayMath, inline } from "./panes.ts";
 import { leanSegs, stepCodeLines, stepStateLines } from "./stage.ts";
 
-const TAG_BG: Record<LensTag, string> = { 手: "green", 補題: "yellow", 定義: "cyan", 仮定: "green", タクティク: "magenta", 状態: "gray", 名前: "white" };
+export const LENS = {
+  leanBg: "#151b26",
+  paperBg: "#1d1b17",
+  paper: "#f1e7d0",
+  lean: "#8fc1ff",
+  sel: "#263449",
+  faint: "#3b404b",
+  rails: ["#f5c451", "#82d99a", "#f0a6dd", "#7fd6e8"],
+};
 
-function tagSeg(tag: string, bg: string): Seg {
-  return { text: ` ${tag} `, color: "black", bg };
+const PILL: Record<string, string> = { 定理: "#8fc1ff", 補題: "#f3cf7a", 定義: "#7fd6e8", 仮定: "#a6e3a1", タクティク: "#d7a6f0", 状態: "#5b616d", 手: "#a6e3a1", 名前: "#cfd3da", 教材: "#82d99a" };
+
+function pill(tag: string): Seg {
+  return { text: ` ${tag} `, color: tag === "状態" ? "#e6e8ec" : "#111111", bg: PILL[tag] ?? "#cfd3da", bold: true };
 }
 
-function head(text: string): Line {
-  return [{ text, bold: true, color: C.accent }];
+const width = (l: Line) => l.reduce((a, s) => a + stringWidth(s.text), 0);
+
+/** 幅 w に切って詰め、地の色を付ける（地の色が付いていない断片だけ） */
+function fill(line: Line, w: number, bg?: string): Line {
+  const l = clipLine(line, w);
+  const pad = Math.max(0, w - width(l));
+  const out = bg ? l.map((s) => (s.bg ? s : { ...s, bg })) : l;
+  return pad > 0 ? [...out, { text: " ".repeat(pad), ...(bg ? { bg } : {}) }] : out;
 }
 
-function para(segs: Seg[], width: number, indent = "  "): Line[] {
-  return wrapSegs([{ text: indent }, ...segs], width, indent);
+const paperSegs = (text: string, w: number, extra: Omit<Seg, "text"> = {}) => inline(text, w, { color: LENS.paper, ...extra });
+
+// ---------------------------------------------------------------------------
+// 開いた中身：左右の対
+
+interface Pair {
+  leftLabel: string;
+  left: Line[];
+  rightLabel: string;
+  right: Line[];
 }
 
-function infoKindTag(info: NameInfo | undefined, name: string): { tag: string; bg: string } {
-  const k = info?.kind;
-  if (k === "theorem") return { tag: "補題", bg: "yellow" };
-  if (k === "class") return { tag: "クラス（構造の定義）", bg: "cyan" };
-  if (k === "structure") return { tag: "構造の定義", bg: "cyan" };
-  if (k === "inductive") return { tag: "帰納的な定義", bg: "cyan" };
-  if (k === "def") return { tag: "定義", bg: "cyan" };
-  return /^[A-Z]/.test(name.split(".").pop()!) ? { tag: "定義", bg: "cyan" } : { tag: "補題", bg: "yellow" };
+function label(text: string): Line {
+  return text ? [{ text, color: "#7b818d", bold: true }] : [];
 }
 
-function leanBlock(title: string, text: string, width: number, max = 12): Line[] {
-  const out: Line[] = [plain(`  ${title}`, { dim: true })];
-  for (const l of text.split("\n").slice(0, max)) out.push(...wrapSegs([{ text: "    " }, { text: l, color: "blue" }], width, "      "));
-  return out;
+function wrapW(segs: Seg[], w: number, indent = ""): Line[] {
+  return wrapSegs(segs, w, indent);
 }
 
-function pending(inspect: boolean): Line {
-  return plain(inspect ? "  Lean に問い合わせています…（Lean の準備ができていれば数秒）" : "  （Lean への問い合わせが使えません。常駐の Lean が無効です）", { dim: true });
-}
-
-/** 焦点の本文（候補の一覧の前） */
-function bodyLines(entry: LensEntry, ctx: LensContext, state: ViewState, width: number, inspect: boolean): Line[] {
+/** 一手を開いたとき：左に Lean の状態と言葉、右に何が変わったか・なぜ正当か */
+function stepPairs(ctx: LensContext, state: ViewState, index: number, lw: number, rw: number): Pair[] {
   const { lesson } = ctx;
-  const f = entry.focus;
-  const out: Line[] = [];
+  const s = lesson.steps[index]!;
+  const diff = diffGoals(s.proof.goalsBefore, s.proof.goalsAfter);
+  const left: Line[] = [];
+  for (const v of diff.before.slice(0, 3)) {
+    left.push(...wrapW([{ text: "前 ", color: "#7b818d" }, { text: "⊢ " }, v.mark === "gone" ? { text: v.goal.target, color: "red", strike: true } : { text: v.goal.target }], lw, "     "));
+  }
+  if (diff.after.length === 0) left.push([{ text: "後 ", color: "#7b818d" }, { text: pageOf(lesson, index).last === index ? "✓ 証明が閉じた" : "✓ この枝は閉じた", color: "green", bold: true }]);
+  for (const v of diff.after.slice(0, 3)) {
+    for (const h of v.hyps.filter((x) => x.mark === "new").slice(0, 3)) left.push(...wrapW([{ text: "＋ ", color: "green" }, { text: `${h.hyp.name} : ${h.hyp.type}`, color: "green" }], lw, "     "));
+    left.push(...wrapW([{ text: "後 ", color: "#7b818d" }, { text: "⊢ " }, v.mark === "new" ? { text: v.goal.target, color: "green", bold: true } : { text: v.goal.target }], lw, "     "));
+  }
+  const code = lesson.proof.source.split("\n").slice(s.proof.range.start.line - 1, s.proof.range.end.line).join("\n");
+  const words: Line[] = [];
+  for (const g of glossForCode(code).slice(0, 4)) words.push(...wrapW([{ text: g.term, color: LENS.lean, bold: true }, { text: `  ${g.meaning}`, color: "#9aa0ab" }], lw, "   "));
+  if (s.content.syntax) words.push(...wrapW([{ text: "読み方  ", color: "#7b818d" }, ...inline(s.content.syntax, lw - 8)], lw, "        "));
+  const why: Line[] = [...wrapW(paperSegs(s.content.why || "", rw), rw)];
+  for (const t of s.tex.slice(0, 2)) why.push(...displayMath(t.tex, state, rw));
+  return [
+    { leftLabel: "LEAN の状態", left, rightLabel: "何が変わったか", right: wrapW(paperSegs(s.content.changed || "（説明なし）", rw), rw) },
+    { leftLabel: "LEAN の言葉", left: words, rightLabel: lesson.generated ? "なぜ正当か（AI・未検証）" : "なぜ正当か", right: why },
+  ];
+}
+
+function pendingLine(inspect: boolean): Line {
+  return [{ text: inspect ? "Lean に問い合わせています…" : "（常駐の Lean が無効）", color: "#7b818d" }];
+}
+
+function leanText(text: string, w: number, max = 10): Line[] {
+  return text
+    .split("\n")
+    .slice(0, max)
+    .flatMap((l) => wrapW([{ text: l, color: LENS.lean }], w, "    "));
+}
+
+/** 焦点ごとの、開いた中身の対 */
+function focusPairs(f: Focus, ctx: LensContext, state: ViewState, lw: number, rw: number, inspect: boolean): Pair[] | Line[] {
   switch (f.kind) {
-    case "theorem": {
-      const pg = pageOf(lesson, state.stepIndex);
-      const part = lesson.steps[pg.first]!.part;
-      out.push([tagSeg(pg.pages > 1 ? `定理 ${pg.page + 1}/${pg.pages}` : "定理", "blue"), { text: "  " }, { text: part.title, bold: true }]);
-      out.push([]);
-      out.push(...para(inline(part.statement.ja, width - 4), width));
-      out.push(...displayMath(part.statement.tex, state, width));
-      for (const n of (part.notes ?? []).slice(0, 2)) out.push(...para([{ text: "※ ", dim: true }, ...inline(n, width - 6, { dim: true })], width));
-      break;
-    }
-    case "step": {
-      const s = lesson.steps[f.index]!;
-      const src = lesson.proof.source.split("\n");
-      const start = /^\s*·\s*--/.test(src[s.proof.range.start.line - 2] ?? "") ? s.proof.range.start.line - 1 : s.proof.range.start.line;
-      for (const t of stepCodeLines(src, start, s.proof.range.end.line)) out.push(...wrapSegs([{ text: "  " }, ...leanSegs(t.replace(/\s*--\s*@step\s+\S+/, ""), "current")], width, "      "));
-      out.push([]);
-      out.push([{ text: "  " }, { text: s.content.title, bold: true, color: C.hl }, ...(lesson.generated ? [{ text: "  AI の説明・未検証", color: C.warn }] : [])]);
-      if (s.content.text) out.push(...para(inline(s.content.text, width - 4), width));
-      break;
-    }
+    case "step":
+      return stepPairs(ctx, state, f.index, lw, rw);
     case "def": {
       const d = DEFINITIONS.find((x) => x.key === f.key);
       if (!d) return [plain("（定義が見つかりません）", { dim: true })];
-      out.push([tagSeg("定義", "cyan"), { text: "  " }, { text: d.title, bold: true }]);
-      out.push(...para(inline(d.paper, width - 4), width));
-      if (d.explain) {
-        out.push([]);
-        out.push(head("  噛み砕くと"));
-        out.push(...para(inline(d.explain, width - 6), width, "    "));
-      }
-      if (d.examples?.length) out.push(...para([{ text: "例    ", bold: true, color: C.accent }, ...inline(d.examples.slice(0, 2).join("　／　"), width - 12)], width, "        "));
-      if (d.nonExamples?.length) out.push(...para([{ text: "反例  ", bold: true, color: C.accent }, ...inline(d.nonExamples.slice(0, 2).join("　／　"), width - 12)], width, "        "));
-      out.push([]);
       const main = leanNameOfDefinition(d);
       const info = main ? ctx.infos[main] : undefined;
-      out.push([{ text: "  Lean での名前  ", dim: true }, { text: d.lean.join("・"), color: "blue", bold: true }]);
-      if (main && info === undefined) out.push(pending(inspect));
-      else if (info && info.kind !== "missing") out.push(...leanBlock(info.print ? "Lean（#print）" : "Lean（#check）", info.print ?? info.check, width, 10));
-      break;
+      const lean: Line[] = [[{ text: d.lean.join("・"), color: LENS.lean, bold: true }]];
+      if (main && info === undefined) lean.push(pendingLine(inspect));
+      else if (info && info.kind !== "missing") lean.push(...leanText(info.print ?? info.check, lw));
+      const more: Line[] = [];
+      if (d.explain) more.push(...wrapW(paperSegs(d.explain, rw), rw));
+      if (d.examples?.length) more.push(...wrapW([{ text: "例  ", color: "#7b818d" }, ...paperSegs(d.examples.slice(0, 2).join("　／　"), rw - 4)], rw, "    "));
+      if (d.nonExamples?.length) more.push(...wrapW([{ text: "反例  ", color: "#7b818d" }, ...paperSegs(d.nonExamples.slice(0, 2).join("　／　"), rw - 6)], rw, "      "));
+      return [
+        { leftLabel: info?.print ? "#print" : "LEAN の名前", left: lean, rightLabel: "紙の定義", right: wrapW(paperSegs(d.paper, rw), rw) },
+        ...(more.length ? [{ leftLabel: "", left: [], rightLabel: "噛み砕くと", right: more }] : []),
+      ];
     }
     case "name": {
       const info = ctx.infos[f.name];
-      const t = infoKindTag(info, f.name);
       const gloss = LEMMA_GLOSS[f.name] ?? LEMMA_GLOSS[f.name.split(".").pop()!];
-      out.push([tagSeg(t.tag, t.bg), { text: "  " }, { text: f.name, bold: true }, ...(info?.resolved && info.resolved !== f.name ? [{ text: `（${info.resolved}）`, dim: true }] : [])]);
-      if (gloss) out.push(...para([{ text: "意味  ", bold: true, color: C.accent }, { text: gloss }], width));
-      out.push([]);
-      if (info === undefined) out.push(pending(inspect));
-      else if (info.kind === "missing") out.push(plain("  Lean で見つかりませんでした（局所の名前か、教材の中だけの名前かもしれません）", { dim: true }));
-      else {
-        out.push(...leanBlock("Lean（#check）", info.check, width, 6));
-        const stmt = /:\s*(.+)$/s.exec(info.check.replace(/\n\s*/g, " "))?.[1];
-        if (stmt && (info.kind === "theorem" || info.kind === "other")) out.push(...para([{ text: "読み  ", bold: true, color: C.accent }, { text: readTarget(stmt.replace(/^∀ \{[^}]*\}\s*/, "")), dim: true }], width, "        "));
-        if (info.print) {
-          out.push([]);
-          out.push(...leanBlock("Lean（#print）", info.print, width, 12));
+      const left: Line[] = info === undefined ? [pendingLine(inspect)] : info.kind === "missing" ? [[{ text: "Lean で見つからない（局所の名前かもしれない）", color: "#7b818d" }]] : leanText(info.check, lw, 6);
+      const right: Line[] = [];
+      if (gloss) right.push(...wrapW(paperSegs(gloss, rw), rw));
+      const stmt = info && info.kind !== "missing" ? /:\s*(.+)$/s.exec(info.check.replace(/\n\s*/g, " "))?.[1] : undefined;
+      if (stmt && info?.kind !== "class" && info?.kind !== "structure") right.push(...wrapW(paperSegs(readTarget(stmt.replace(/^∀\s*(?:\{[^}]*\}|\([^)]*\)|\[[^\]]*\]|⦃[^⦄]*⦄|\s)+,\s*/, "")), rw), rw));
+      if (right.length === 0) right.push([{ text: "（紙の言葉の説明はまだ無い。左の Lean の主張と、下の名前から読む）", color: "#7b818d" }]);
+      const pairs: Pair[] = [{ leftLabel: "#check", left, rightLabel: "紙では", right }];
+      if (info?.print) pairs.push({ leftLabel: "#print", left: leanText(info.print, lw, 12), rightLabel: "", right: [] });
+      return pairs;
+    }
+    case "hyp":
+      return [{ leftLabel: "仮定", left: wrapW([{ text: `${f.name} : ${f.type}`, color: LENS.lean }], lw, "   "), rightLabel: "紙では", right: wrapW(paperSegs(`${readHyp(f.name, f.type)}（定理の仮定。証明のはじめから使ってよい）`, rw), rw) }];
+    case "tactic": {
+      const s = ctx.lesson.steps[f.stepIndex]!;
+      return [
+        {
+          leftLabel: "LEAN の言葉",
+          left: [[{ text: f.name, color: LENS.lean, bold: true }], ...(s.content.syntax ? wrapW(inline(s.content.syntax, lw), lw) : [])],
+          rightLabel: "意味",
+          right: wrapW(paperSegs(TACTIC_GLOSS[f.name] ?? "", rw), rw),
+        },
+      ];
+    }
+    case "goals":
+      return stepStateLines(ctx.lesson, { ...state, stepIndex: f.stepIndex }, lw + rw + 3, 400);
+    case "theorem":
+      return [];
+  }
+}
+
+/** 候補の行の左右（左に Lean の名前、右に紙の言葉） */
+function itemCols(it: LensItem): { tag: string; left: string; right: string } {
+  if (it.kind === "lesson") return { tag: "教材", left: "教材を開く", right: it.label };
+  const f = it.focus;
+  if (f.kind === "def") return { tag: "定義", left: it.note ?? leanNameOfDefinition(DEFINITIONS.find((d) => d.key === f.key)!) ?? "", right: it.label };
+  if (f.kind === "name") return { tag: it.tag, left: f.name, right: it.note ?? "" };
+  if (f.kind === "tactic") return { tag: "タクティク", left: f.name, right: it.note ?? "" };
+  if (f.kind === "goals") return { tag: "状態", left: "仮定とゴールの全部", right: "前後の差分・読み・なぜ正当か" };
+  return { tag: "仮定", left: it.label, right: it.note ?? "" }; // 仮定（定理の仮定か、前の手で作ったもの）
+}
+
+// ---------------------------------------------------------------------------
+
+interface Built {
+  lines: Line[];
+  /** 選んだ行の位置 */
+  selLine: number;
+}
+
+/** レンズの画面（高さ height ちょうど。いちばん下に、開いている道筋と、Lean の状態の補助の行） */
+export function lensLines(
+  ctx: LensContext,
+  chain: OpenLevel[],
+  cursor: Cursor,
+  state: ViewState,
+  W: number,
+  height: number,
+  inspect: boolean,
+): Line[] {
+  const { lesson } = ctx;
+  const pg = pageOf(lesson, state.stepIndex);
+  const part = lesson.steps[pg.first]!.part;
+  const out: Built = { lines: [], selLine: -1 };
+  const push = (l: Line, sel = false) => {
+    if (sel) out.selLine = out.lines.length;
+    out.lines.push(l);
+  };
+
+  // 定理の主張（折り返して読みやすく。数式は画像）
+  push([pill(pg.pages > 1 ? `定理 ${pg.page + 1}/${pg.pages}` : "定理"), { text: "  " }, { text: part.title, bold: true }]);
+  for (const l of wrapW([{ text: "  " }, ...paperSegs(part.statement.ja, W - 4)], W, "  ")) push(l);
+  for (const l of displayMath(part.statement.tex, state, W)) push(l);
+  push([]);
+
+  // 対訳の表（全容）
+  const GUT = 5;
+  const lw = Math.max(24, Math.floor((W - GUT - 3) * 0.46));
+  const rw = W - GUT - 3 - lw;
+  const rule: Line = [{ text: "─".repeat(W), color: LENS.faint }];
+  push([{ text: " ".repeat(GUT) }, ...fill([{ text: "LEAN", color: "#7b818d", bold: true }], lw), { text: " │ ", color: LENS.faint }, { text: "紙の証明（省略しない）", color: "#7b818d", bold: true }]);
+  push(rule);
+  const src = lesson.proof.source.split("\n");
+  const firstLine = lesson.steps[pg.first]!.proof.range.start.line;
+  let head = firstLine - 1;
+  while (head > 1 && !/^\s*(theorem|lemma|example)\b/.test(src[head - 1] ?? "")) head--;
+  const headCode = stepCodeLines(src, head, firstLine - 1).map((t) => t.replace(/\s*--\s*@step\s+\S+/, ""));
+  const headLeft = headCode.flatMap((t) => wrapW(leanSegs(t, "done"), lw, "    "));
+  headLeft.forEach((l, i) => push([{ text: " ".repeat(GUT) }, ...fill(l, lw), { text: " │ ", color: LENS.faint }, ...(i === 0 ? [{ text: "主張は上", color: "#7b818d" }] : [])]));
+  push(rule);
+
+  for (let k = 0; k < pg.count; k++) {
+    const s = lesson.steps[pg.first + k]!;
+    const isOpen = chain[0]?.from === k;
+    const selected = sameCursor(cursor, [k]);
+    const current = s.index === state.stepIndex;
+    const bg = selected ? LENS.sel : undefined;
+    const start = /^\s*·\s*--/.test(src[s.proof.range.start.line - 2] ?? "") ? s.proof.range.start.line - 1 : s.proof.range.start.line;
+    const code = stepCodeLines(src, start, s.proof.range.end.line).map((t) => t.replace(/\s*--\s*@step\s+\S+/, ""));
+    const left = code.flatMap((t) => wrapW(leanSegs(t, current || isOpen ? "current" : "done"), lw, "    "));
+    const right: Line[] = wrapW([{ text: s.content.title, bold: true, color: current || selected ? C.hl : undefined }], rw);
+    if (selected || isOpen) right.push(...wrapW(paperSegs(s.content.text || "", rw), rw));
+    const n = Math.max(left.length, right.length);
+    for (let i = 0; i < n; i++) {
+      const gut: Seg[] =
+        i === 0
+          ? [
+              { text: selected ? "›" : " ", color: C.hl, bold: true, action: `lens:${k}`, ...(bg ? { bg } : {}) },
+              { text: `${String(k + 1).padStart(2)} `, color: current ? C.hl : "#7b818d", bold: current, ...(bg ? { bg } : {}) },
+              { text: isOpen ? "▾" : " ", color: C.hl, ...(bg ? { bg } : {}) },
+            ]
+          : [{ text: " ".repeat(GUT), action: `lens:${k}`, ...(bg ? { bg } : {}) }];
+      push([...gut, ...fill(left[i] ?? [], lw, bg), { text: " │ ", color: LENS.faint, ...(bg ? { bg } : {}) }, ...fill(right[i] ?? [], rw, bg)], selected && i === 0);
+    }
+    if (isOpen) renderLevel(0, [k]);
+  }
+
+  /** 開いた段 d（chain[d]）のカードを描く。prefix は、その段を開いた行の道筋 */
+  function renderLevel(d: number, prefix: Cursor) {
+    const level = chain[d]!;
+    const rails: Seg[] = [{ text: "  " }];
+    for (let j = 0; j <= d; j++) rails.push({ text: "▎", color: LENS.rails[j % LENS.rails.length] }, { text: " " });
+    const P = width(rails);
+    const iw = W - P;
+    const ilw = Math.max(18, Math.floor((iw - 3) * 0.46));
+    const irw = iw - 3 - ilw;
+    const body = focusPairs(level.focus, ctx, state, ilw, irw, inspect);
+    if (body.length > 0 && Array.isArray(body[0])) {
+      for (const l of body as Line[]) push([...rails, ...fill(l, iw)]);
+    } else {
+      for (const p of body as Pair[]) {
+        const L = [...label(p.leftLabel).length ? [label(p.leftLabel)] : [], ...p.left];
+        const R = [...label(p.rightLabel).length ? [label(p.rightLabel)] : [], ...p.right];
+        const n = Math.max(L.length, R.length);
+        for (let i = 0; i < n; i++) {
+          push([...rails, ...fill(L[i] ?? [], ilw, LENS.leanBg), { text: i === 0 && p.leftLabel && p.rightLabel ? " ⇄ " : "   ", color: "#7b818d", bg: LENS.paperBg }, ...fill(R[i] ?? [], irw, LENS.paperBg)]);
         }
       }
-      break;
     }
-    case "hyp": {
-      out.push([tagSeg("仮定", "green"), { text: "  " }, { text: f.name, bold: true }, { text: " : " }, { text: f.type }]);
-      out.push(...para([{ text: readHyp(f.name, f.type), dim: true }], width));
-      out.push(...para([{ text: "定理の仮定（証明のはじめから使ってよい）。中に出てくる言葉に寄って、意味を確かめられる。", dim: true }], width));
-      break;
+    const items = lensItems(level.focus, ctx, state.stepIndex);
+    if (items.length > 0) {
+      const head = level.focus.kind === "step" ? "この一手が使うもの" : "さらに開く";
+      push([...rails, ...fill([{ text: head, color: "#7b818d", bold: true }], ilw, LENS.leanBg), { text: "   ", bg: LENS.paperBg }, ...fill([{ text: "紙では", color: "#7b818d", bold: true }], irw, LENS.paperBg)]);
     }
-    case "tactic": {
-      const s = lesson.steps[f.stepIndex]!;
-      out.push([tagSeg("タクティク", "magenta"), { text: "  " }, { text: f.name, bold: true }]);
-      out.push(...para([{ text: TACTIC_GLOSS[f.name] ?? "" }], width));
-      if (s.content.syntax) {
-        out.push([]);
-        out.push(head("  この一手での読み方"));
-        out.push(...para(inline(s.content.syntax, width - 6), width, "    "));
-      }
-      break;
-    }
-    case "goals": {
-      out.push(...stepStateLines(lesson, { ...state, stepIndex: f.stepIndex }, width, 400));
-      break;
-    }
+    items.forEach((it, i) => {
+      const path = [...prefix, i];
+      const selected = sameCursor(cursor, path);
+      const isOpen = chain[d + 1]?.from === i;
+      const c = itemCols(it);
+      const lbg = selected ? LENS.sel : LENS.leanBg;
+      const rbg = selected ? LENS.sel : LENS.paperBg;
+      const leftSegs: Line = [
+        { text: selected ? "›" : isOpen ? "▾" : " ", color: C.hl, bold: true, action: `lens:${path.join(".")}` },
+        { text: " " },
+        pill(c.tag),
+        { text: " " },
+        { text: c.left, color: LENS.lean, bold: isOpen || selected },
+      ];
+      push([...rails, ...fill(leftSegs, ilw, lbg), { text: " ⇄ ", color: LENS.faint, bg: rbg }, ...fill(paperSegs(c.right, irw, { bold: isOpen }), irw, rbg)], selected);
+      if (isOpen) renderLevel(d + 1, path);
+    });
+    // カードの下の縁
+    push([...rails.slice(0, -2), { text: "▎", color: LENS.rails[d % LENS.rails.length] }, { text: "▁".repeat(Math.max(0, iw + 1)), color: LENS.faint }]);
   }
-  return out;
-}
 
-function itemLine(it: LensItem, i: number, selected: boolean, width: number): Line {
-  const mark: Seg = { text: selected ? "›" : " ", color: C.accent, bold: true, action: `lens:${i}` };
-  if (it.kind === "lesson") return clipLine([mark, { text: " → ", color: "green", action: `lens:${i}` }, { text: it.label, color: "green", inverse: selected }], width);
-  return clipLine(
-    [mark, { text: " ▸ ", dim: !selected, action: `lens:${i}` }, tagSeg(it.tag, TAG_BG[it.tag]), { text: " " }, { text: it.label, bold: selected, inverse: selected }, ...(it.note ? [{ text: `   ${it.note}`, dim: true }] : [])],
-    width,
-  );
-}
+  // 窓：選んだ行が見えるように（上に少し余白）
+  const room = Math.max(3, height - 2);
+  const start = out.lines.length <= room ? 0 : Math.max(0, Math.min(out.selLine - Math.floor(room / 3), out.lines.length - room));
+  const shown = out.lines.slice(start, start + room);
+  while (shown.length < room) shown.push([]);
 
-/** 下の補助の 1 行：焦点が見ている一手の、Lean の状態の前後 */
-function auxLine(stack: LensEntry[], ctx: LensContext, state: ViewState, width: number): Line {
-  const { lesson } = ctx;
-  if (stack.length === 1) {
-    const pg = pageOf(lesson, state.stepIndex);
-    const decl = lesson.steps[pg.first]!.proof.decl;
-    const d = lesson.proof.declarations.find((x) => x.name === decl);
-    const ok = lesson.proof.report.verified;
-    return clipLine(
-      [
-        { text: "Lean  ", color: C.accent, bold: true },
-        { text: ok ? (lesson.generated ? "受理（AI の例）" : "検証済み") : "検証に失敗", color: ok ? "green" : "red" },
-        { text: `   ${pg.count} 手`, dim: true },
-        ...(d ? [{ text: `   公理：${d.axioms.length ? d.axioms.join(", ") : "なし"}`, dim: true }] : []),
-      ],
-      width,
-    );
-  }
-  const si = focusStep(stack, state.stepIndex);
-  const s = lesson.steps[si]!;
-  const pg = pageOf(lesson, si);
+  // 下：開いている道筋と、いまの手の Lean の状態（補助）
+  const crumbs = chain.map((c) => (c.focus.kind === "step" ? `手 ${c.from + 1}` : focusLabel(c.focus, lesson, state.stepIndex)));
+  const foot: Line = [{ text: "── ", color: LENS.faint }, ...(crumbs.length ? [{ text: crumbs.join(" › "), color: C.accent, bold: true }] : [{ text: "全容", color: "#7b818d" }]), { text: " " }];
+  foot.push({ text: "─".repeat(Math.max(0, W - width(foot))), color: LENS.faint });
+  const s = lesson.steps[state.stepIndex]!;
   const targets = (gs: typeof s.proof.goalsBefore) => gs.map((g) => g.target.replace(/\s+/g, " ")).join(" ／ ");
-  const closed = s.proof.goalsAfter.length === 0;
-  return clipLine(
+  const aux = clipLine(
     [
       { text: "Lean  ", color: C.accent, bold: true },
-      { text: `手 ${pg.inPage + 1}  `, dim: true },
-      { text: "前 ", dim: true },
+      { text: `手 ${pg.inPage + 1}  前 `, color: "#7b818d" },
       { text: `⊢ ${targets(s.proof.goalsBefore)}` },
-      { text: "  →  後 ", dim: true },
-      closed ? { text: si === pg.last ? "✓ 証明が閉じた" : "✓ この枝は閉じた", color: "green", bold: true } : { text: `⊢ ${targets(s.proof.goalsAfter)}`, color: "green" },
+      { text: "  →  後 ", color: "#7b818d" },
+      s.proof.goalsAfter.length === 0 ? { text: "✓ 閉じた", color: "green", bold: true } : { text: `⊢ ${targets(s.proof.goalsAfter)}`, color: "green" },
     ],
-    width,
+    W,
   );
-}
-
-function itemsHeading(entry: LensEntry): string {
-  const k = entry.focus.kind;
-  return k === "theorem" ? "証明のあらすじ" : k === "step" ? "この一手が使うもの" : "さらに寄る";
-}
-
-/** レンズの画面（高さ height ちょうど。いちばん下に補助の行） */
-export function lensLines(ctx: LensContext, stack: LensEntry[], state: ViewState, width: number, height: number, inspect: boolean): Line[] {
-  const top = stack.at(-1)!;
-  const items = lensItems(top.focus, ctx, state.stepIndex);
-  // パンくず（クリックでその段へ）
-  const labels = stack.map((e) => focusLabel(e.focus, ctx.lesson, state.stepIndex));
-  const from = labels.length > 4 ? labels.length - 3 : 0;
-  const crumb: Seg[] = from > 0 ? [{ text: "… › ", dim: true, action: "crumb:0" }] : [];
-  labels.slice(from).forEach((l, j) => {
-    const i = from + j;
-    const last = i === labels.length - 1;
-    if (j > 0) crumb.push({ text: " › ", dim: true });
-    crumb.push({ text: l.length > 28 && !last ? `${l.slice(0, 27)}…` : l, bold: last, color: last ? C.accent : undefined, dim: !last, action: `crumb:${i}` });
-  });
-  const headLines: Line[] = [clipLine([...crumb, { text: `   倍率 ${stack.length}`, dim: true }], width), [{ text: "─".repeat(width), dim: true }]];
-
-  const content = bodyLines(top, ctx, state, width, inspect);
-  let selLine = -1;
-  if (items.length > 0) {
-    content.push([]);
-    content.push([{ text: itemsHeading(top), bold: true, color: C.accent }, { text: "   Enter で寄る", dim: true }]);
-    items.forEach((it, i) => {
-      if (i === top.sel) selLine = content.length;
-      content.push(itemLine(it, i, i === top.sel, width));
-    });
-  } else if (top.focus.kind !== "goals" && top.focus.kind !== "tactic") {
-    content.push([]);
-    content.push(plain("ここから先に寄れるものはありません（Esc で引く）", { dim: true }));
-  }
-
-  const room = Math.max(3, height - headLines.length - 2);
-  // 候補があれば選んだ行が見えるように、無ければ sel を行のずらしに使う（↑↓・ホイールで送る）
-  const start = items.length > 0 ? Math.max(0, Math.min(selLine - room + 2, content.length - room)) : Math.max(0, Math.min(top.sel, content.length - room));
-  const shown = content.slice(start, start + room);
-  while (shown.length < room) shown.push([]);
-  return [...headLines, ...shown, [{ text: "─".repeat(width), dim: true }], auxLine(stack, ctx, state, width)].slice(0, height);
-}
-
-/** 本文の行数（候補が無い焦点で、↑↓ で送れる範囲を決める） */
-export function lensContentLength(ctx: LensContext, stack: LensEntry[], state: ViewState, width: number, inspect: boolean): number {
-  return bodyLines(stack.at(-1)!, ctx, state, width, inspect).length + 2;
+  return [...shown, clipLine(foot, W), aux].slice(0, height);
 }

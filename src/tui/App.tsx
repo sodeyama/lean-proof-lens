@@ -14,8 +14,8 @@ import { parseMouse, type MouseEvent } from "../core/mouse.ts";
 import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
 import { libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
 import type { Curriculum } from "../core/curriculum.ts";
-import { leanNameOfDefinition, lensItems, type LensContext, type LensEntry, type NameInfo } from "../core/lens.ts";
-import { lensContentLength, lensLines } from "./lensPane.ts";
+import { activate, closeInnermost, leanNameOfDefinition, lensItems, sameCursor, visibleRows, type Cursor, type LensContext, type LensMove, type NameInfo, type OpenLevel } from "../core/lens.ts";
+import { lensLines } from "./lensPane.ts";
 import { DEFINITIONS } from "../core/definitions.ts";
 import { tourReply } from "../core/state.ts";
 import { pageFirstStep, pageOf } from "../core/lesson.ts";
@@ -128,9 +128,12 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   });
   const [progressTick, setProgressTick] = useState(0);
   const [making, setMaking] = useState<string | null>(null);
-  // レンズ：焦点の積み重ね（0 番目はいまの定理）。教材ページの 📖 から開くときは、開いた後に積む分を pendingLens に置く
-  const [lens, setLens] = useState<LensEntry[]>([{ focus: { kind: "theorem" }, sel: 0 }]);
-  const pendingLens = useRef<LensEntry[] | null>(null);
+  // レンズ：全容の行の下に開いている鎖（1 本だけ）と、選んでいる行。教材ページの 📖 から開くときは、開いた後の形を pendingLens に置く
+  const [chain, setChain] = useState<OpenLevel[]>([]);
+  const [cursor, setCursor] = useState<Cursor>([0]);
+  const pendingLens = useRef<{ chain: OpenLevel[]; cursor: Cursor } | null>(null);
+  /** 自分で手を移した（↑↓・開く）ときは、手の移動に合わせてレンズを動かさない */
+  const lensMovedStep = useRef(false);
   const [infos, setInfos] = useState<Record<string, NameInfo | undefined>>({});
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
@@ -414,41 +417,49 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   // 読み上げの失敗（Gemini の鍵・回数の上限など）は短い知らせに出す
   useEffect(() => services.onSpeakError?.((m) => dispatch({ type: "notice", text: `${m}（読み上げは Ctrl+O で OFF にできます）` })), [services]);
 
-  // レンズ：手や教材が変わったら、焦点をそれに合わせる（定理の段なら選ぶ行だけ、深く寄っていたら「定理 › その手」に戻す）
+  // レンズ：手や教材が外から変わったら（Ctrl+N・声・チューターの提案）、選ぶ行をその手に、開いていればその手を開く
   const lensLesson = useRef(state.lessonIndex);
   useEffect(() => {
     const l = lessonsRef.current[state.lessonIndex];
     if (!l) return;
-    const root: LensEntry = { focus: { kind: "theorem" }, sel: pageOf(l, state.stepIndex).inPage };
+    const pg = pageOf(l, state.stepIndex);
     const lessonChanged = lensLesson.current !== state.lessonIndex;
     lensLesson.current = state.lessonIndex;
     if (pendingLens.current) {
-      const extra = pendingLens.current;
+      const p = pendingLens.current;
       pendingLens.current = null;
-      return setLens([root, ...extra]);
+      lensMovedStep.current = false;
+      setChain(p.chain);
+      return setCursor(p.cursor);
     }
-    setLens((prev) => {
-      if (lessonChanged || prev.length <= 1) return [root];
-      const f1 = prev[1]!.focus;
-      if (f1.kind === "step" && f1.index === state.stepIndex) return prev;
-      return [root, { focus: { kind: "step", index: state.stepIndex }, sel: 0 }];
-    });
+    if (lessonChanged) {
+      setChain([]);
+      return setCursor([pg.inPage]);
+    }
+    if (lensMovedStep.current) {
+      lensMovedStep.current = false;
+      return;
+    }
+    setCursor([pg.inPage]);
+    setChain((prev) => (prev.length > 0 ? [{ focus: { kind: "step", index: state.stepIndex }, from: pg.inPage }] : []));
   }, [state.lessonIndex, state.stepIndex]);
 
-  // レンズの焦点が名前・定義なら、Lean に #check・#print で問い合わせる（結果は覚えておく）
-  const lensTop = lens.at(-1)!.focus;
+  // 開いた名前・定義は、Lean に #check・#print で問い合わせる（結果は覚えておく）
+  const asked = useRef(new Set<string>());
   useEffect(() => {
     if (!services.inspect) return;
-    const f = lensTop;
-    const d = f.kind === "def" ? DEFINITIONS.find((x) => x.key === f.key) : undefined;
-    const name = f.kind === "name" ? f.name : d ? leanNameOfDefinition(d) : undefined;
-    if (!name || infos[name] !== undefined) return;
-    services
-      .inspect(name)
-      .then((r) => setInfos((m) => ({ ...m, [name]: r })))
-      .catch((e: Error) => setInfos((m) => ({ ...m, [name]: { resolved: name, kind: "missing", check: `（問い合わせに失敗：${e.message.slice(0, 80)}）`, print: null } })));
+    for (const { focus: f } of chain) {
+      const d = f.kind === "def" ? DEFINITIONS.find((x) => x.key === f.key) : undefined;
+      const name = f.kind === "name" ? f.name : d ? leanNameOfDefinition(d) : undefined;
+      if (!name || asked.current.has(name)) continue;
+      asked.current.add(name);
+      services
+        .inspect(name)
+        .then((r) => setInfos((m) => ({ ...m, [name]: r })))
+        .catch((e: Error) => setInfos((m) => ({ ...m, [name]: { resolved: name, kind: "missing", check: `（問い合わせに失敗：${e.message.slice(0, 80)}）`, print: null } })));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lensTop]);
+  }, [chain]);
 
   // 会話を手元のファイルに残す（新しく増えた発言だけ）
   const loggedChat = useRef(0);
@@ -690,15 +701,31 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   // ---- マウス：クリックした行の動作（行に付けた action）を実行する。ホイールで前後へ
   function activateLibrary(k: string) {
     if (k.startsWith("def:")) {
-      // 📖 の定義は、その教材の定理の上に寄った形で開く（Esc で定理へ）
+      // 📖 の定義は、その教材でその定義を使う最初の手を開き、その中の定義も開いた形で出す（Esc で閉じる）
       const [key, at] = k.slice(4).split("@") as [string, string | undefined];
-      const entry: LensEntry = { focus: { kind: "def", key }, sel: 0 };
       const i = lessonsRef.current.findIndex((l) => `lesson:${l.content.id}` === (at ?? "").replace(/^c:/, ""));
-      if (i >= 0 && i !== stateRef.current.lessonIndex) {
-        pendingLens.current = [entry];
-        return openFromLibrary(i);
+      const l = lessonsRef.current[i >= 0 ? i : stateRef.current.lessonIndex]!;
+      const ctx: LensContext = { lessons: lessonsRef.current, lesson: l, infos };
+      let open: { chain: OpenLevel[]; cursor: Cursor; step: number } | null = null;
+      for (const st of l.steps) {
+        const j = lensItems({ kind: "step", index: st.index }, ctx, st.index).findIndex((x) => x.kind === "focus" && x.focus.kind === "def" && x.focus.key === key);
+        if (j < 0) continue;
+        const k0 = pageOf(l, st.index).inPage;
+        open = { chain: [{ focus: { kind: "step", index: st.index }, from: k0 }, { focus: { kind: "def", key }, from: j }], cursor: [k0, j], step: st.index };
+        break;
       }
-      setLens((prev) => [prev[0]!, entry]);
+      if (i >= 0 && i !== stateRef.current.lessonIndex) {
+        if (open) pendingLens.current = { chain: open.chain, cursor: open.cursor };
+        openFromLibrary(i);
+        if (open) dispatch({ type: "command", command: { name: "go_to_step", stepId: l.steps[open.step]!.stepId } });
+        return;
+      }
+      if (open) {
+        lensMovedStep.current = open.step !== stateRef.current.stepIndex;
+        dispatch({ type: "command", command: { name: "go_to_step", stepId: l.steps[open.step]!.stepId } });
+        setChain(open.chain);
+        setCursor(open.cursor);
+      }
       setView("learn");
       return;
     }
@@ -714,7 +741,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   // 描画・マウス・ページ送りで同じ寸法を使う（下の「配置」と同じ計算）
   const layout = () => {
     const { columns, rows } = dims;
-    const bodyH = Math.max(8, rows - 2 - 1);
+    const bodyH = Math.max(8, rows - 1 - 1); // 上の帯 1 行・下の案内 1 行
     const narrow = columns < 100;
     const wStage = narrow ? columns - 2 : Math.floor(columns * 0.64);
     const stageH = narrow ? bodyH - Math.max(6, Math.floor(bodyH * 0.35)) - 3 : bodyH;
@@ -748,46 +775,47 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const lensCtx = (): LensContext => ({ lessons: lessonsRef.current, lesson: lessonsRef.current[stateRef.current.lessonIndex]!, infos });
   const lensActive = () => view === "learn" && !state.tour && !practice && !showHelp;
 
-  /** 候補を選ぶ（候補が無い焦点では本文を送る）。定理の段で手を選んだら、その手をいまの手にする */
-  function lensSelect(to: (sel: number) => number) {
-    const top = lens.at(-1)!;
-    const items = lensItems(top.focus, lensCtx(), state.stepIndex);
-    const max = items.length > 0 ? items.length - 1 : lensContentLength(lensCtx(), lens, state, layout().wStage, !!services.inspect);
-    const sel = Math.max(0, Math.min(max, to(top.sel)));
-    setLens([...lens.slice(0, -1), { ...top, sel }]);
-    const it = items[sel];
-    if (lens.length === 1 && it?.kind === "focus" && it.focus.kind === "step") {
-      const st = lesson.steps[it.focus.index];
-      if (st && st.index !== state.stepIndex) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
+  /** レンズの動き（開く・閉じる・選ぶ）を画面に当てる */
+  function applyLens(m: LensMove) {
+    if (m.openLesson !== undefined) return dispatch({ type: "open_lesson", lessonIndex: m.openLesson });
+    setChain(m.chain);
+    setCursor(m.cursor);
+    if (m.goStep !== undefined && m.goStep !== state.stepIndex) {
+      lensMovedStep.current = true;
+      const st = lesson.steps[m.goStep];
+      if (st) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
     }
   }
 
-  /** 選んだ候補に寄る（教材の候補なら、その教材を開く） */
-  function lensZoom(i?: number) {
-    const top = lens.at(-1)!;
-    const sel = i ?? top.sel;
-    const it = lensItems(top.focus, lensCtx(), state.stepIndex)[sel];
-    if (!it) return;
-    if (it.kind === "lesson") return dispatch({ type: "open_lesson", lessonIndex: it.index });
-    setLens([...lens.slice(0, -1), { ...top, sel }, { focus: it.focus, sel: 0 }]);
-    // 定理の段から手に寄るときは、その手をいまの手にする（チューターへの質問もその手について）
-    if (lens.length === 1 && it.focus.kind === "step") {
-      const st = lesson.steps[it.focus.index];
-      if (st && st.index !== state.stepIndex) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
-    }
+  /** 見えている行を上下に選ぶ。全容の手の行を選んだら、その手をいまの手にする（チューターへの質問もその手について） */
+  function lensSelect(delta: number) {
+    const rows = visibleRows(lensCtx(), chain, state.stepIndex);
+    const pos = Math.max(0, rows.findIndex((r) => sameCursor(r, cursor)));
+    lensSelectRow(rows[Math.max(0, Math.min(rows.length - 1, pos + delta))]!);
   }
 
-  /** 1 段引く。引けなければ false */
-  function lensBack(): boolean {
-    if (lens.length <= 1) return false;
-    setLens(lens.slice(0, -1));
+  function lensSelectRow(to: Cursor) {
+    const pg = pageOf(lesson, state.stepIndex);
+    applyLens({ chain, cursor: to, ...(to.length === 1 ? { goStep: pg.first + to[0]! } : {}) });
+  }
+
+  /** Enter：選んだ行を開く（開いていれば閉じる） */
+  function lensOpen(at?: Cursor) {
+    applyLens(activate(lensCtx(), chain, at ?? cursor, state.stepIndex));
+  }
+
+  /** Esc / ←：いちばん内側を閉じる。閉じるものが無ければ false */
+  function lensClose(): boolean {
+    const m = closeInnermost(chain, cursor);
+    if (!m) return false;
+    applyLens(m);
     return true;
   }
 
   function handleMouse(m: MouseEvent) {
     if (!m.press) return;
     const { columns, libH, wStage, stageH } = layout();
-    const row = m.y - 1 - 2; // 上の帯 2 行を除いた、本体の中の行（0 始まり）
+    const row = m.y - 1 - 1; // 上の帯 1 行を除いた、本体の中の行（0 始まり）
     if (view === "library") {
       if (m.button === "wheelUp") return moveLibrary(-WHEEL_ROWS);
       if (m.button === "wheelDown") return moveLibrary(WHEEL_ROWS);
@@ -801,10 +829,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (m.button === "wheelUp" || m.button === "wheelDown") {
       const delta = m.button === "wheelUp" ? -1 : 1;
       if (state.tour) return dispatch({ type: "tour_move", delta });
-      if (lensActive()) {
-        const items = lensItems(lens.at(-1)!.focus, lensCtx(), state.stepIndex);
-        return lensSelect((s) => s + (items.length > 0 ? delta : delta * WHEEL_ROWS));
-      }
+      if (lensActive()) return lensSelect(delta);
       return dispatch({ type: "command", command: { name: delta < 0 ? "previous_step" : "next_step" } });
     }
     if (m.button !== "left" || row < 0) return;
@@ -817,11 +842,11 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       const st = lesson.steps[Number(arg)];
       if (st) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
     } else if (kind === "lens") {
-      // 選んである候補をもう一度クリックすると寄る
-      const i = Number(arg);
-      if (lens.at(-1)!.sel === i) lensZoom(i);
-      else lensSelect(() => i);
-    } else if (kind === "crumb") setLens(lens.slice(0, Number(arg) + 1));
+      // 選んである行をもう一度クリックすると開く（開いていれば閉じる）
+      const path = arg.split(".").map(Number);
+      if (sameCursor(path, cursor)) lensOpen(path);
+      else lensSelectRow(path);
+    }
   }
 
   useInput((ch, key) => {
@@ -892,12 +917,12 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         if (key.rightArrow || key.return) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: 1 }));
         if (key.leftArrow) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: -1 }));
       } else if (lensActive()) {
-        // レンズ：↑↓ 選ぶ・Enter / → 寄る・← 引く・Backspace 定理まで戻る
-        if (key.upArrow) return lensSelect((s) => s - 1);
-        if (key.downArrow) return lensSelect((s) => s + 1);
-        if (key.rightArrow || key.return) return lensZoom();
-        if (key.leftArrow) return void lensBack();
-        if (key.backspace || key.delete) return setLens(lens.slice(0, 1));
+        // レンズ：↑↓ 選ぶ・Enter / → 開く（開いていれば閉じる）・← 内側から閉じる・Backspace 全部閉じて全容へ
+        if (key.upArrow) return lensSelect(-1);
+        if (key.downArrow) return lensSelect(1);
+        if (key.rightArrow || key.return) return lensOpen();
+        if (key.leftArrow) return void lensClose();
+        if (key.backspace || key.delete) return applyLens({ chain: [], cursor: [cursor[0]!] });
       } else {
         if (key.rightArrow) return dispatch({ type: "command", command: { name: "next_step" } });
         if (key.leftArrow) return dispatch({ type: "command", command: { name: "previous_step" } });
@@ -910,7 +935,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (key.escape) {
       if (input) return setInput("");
       if (state.tour) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
-      if (lensActive() && lensBack()) return;
+      if (lensActive() && lensClose()) return;
       if (state.check) return (dispatch({ type: "check_clear" }), dispatch({ type: "notice", text: "確認の質問をとばしました。" }));
       if (practice) return (setPractice(null), dispatch({ type: "notice", text: "書くのをやめました（Ctrl+W で書いた内容に戻れます）。" }));
       if (showHelp) return setShowHelp(false);
@@ -947,24 +972,21 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       const idx = Math.floor((i * pg.count) / dotsN);
       dots.push({ text: "●", color: idx < pg.inPage ? "green" : idx === pg.inPage ? C.hl : "gray", bold: idx === pg.inPage });
     }
+    // 狭い端末で切れても困らないよう、定理の題名はいちばん後ろに
     const pageSeg: Seg[] = pg.pages > 1 ? [{ text: `定理 ${pg.page + 1}/${pg.pages}`, color: C.accent, bold: true }, { text: "  " }] : [];
+    const partTitle: Seg[] = [{ text: "   定理：", dim: true }, { text: lesson.steps[pg.first]!.part.title, color: C.accent }];
     return clipLine(
       [
         { text: view === "library" ? "教材ページ" : lesson.content.title, bold: true },
         { text: "  " },
-        ...(view === "learn" ? [badge, { text: "  " }, ...pageSeg, ...dots, { text: `  一手 ${pg.inPage + 1}/${pg.count}`, dim: true }] : []),
+        ...(view === "learn" ? [badge, { text: "  " }, ...pageSeg, ...dots, { text: `  一手 ${pg.inPage + 1}/${pg.count}`, dim: true }, ...partTitle] : []),
         { text: `   ${speakOn ? "🔊 " : ""}${services.speakLabel && speakOn ? services.speakLabel : ""}`, dim: true },
       ],
       columns - 2,
     );
   };
-  const statement: Line =
-    view === "learn"
-      ? clipLine([{ text: "定理  ", dim: true }, { text: `${step.part.title}　`, bold: true }, ...inline(`${step.part.statement.ja}　$${step.part.statement.tex}$`, columns - 8)], columns - 2)
-      : [];
-
   const narrow = columns < 100;
-  const headH = 2;
+  const headH = 1;
   const footH = 1;
   const inputH = 3;
   const bodyH = Math.max(8, rows - headH - footH);
@@ -977,7 +999,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       : (tourLines(lesson, state, w, h, practice ? { lines: practice.editor.lines, label: "自分で書いたコード" } : undefined) ??
         (practice && practiceLesson
           ? practiceLines(practiceLesson, practice, leanStatus, focus === "edit", w, h)
-          : lensLines({ lessons, lesson, infos }, lens, state, w, h, !!services.inspect)));
+          : lensLines({ lessons, lesson, infos }, chain, cursor, state, w, h, !!services.inspect)));
 
   const progressMap = (() => {
     void progressTick;
@@ -1031,7 +1053,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             ? "解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問はそのまま打つ／話す"
             : practice
               ? `←→ 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材`
-              : `↑↓ 選ぶ · Enter/→ 寄る · Esc/← 引く · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明して · Ctrl+W 書く · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+              : `↑↓ 選ぶ · Enter 開く/閉じる · Esc/← 内側から閉じる · Backspace 全容 · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明して · Ctrl+W 書く · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
     </Text>
   );
 
@@ -1070,7 +1092,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   return (
     <Box flexDirection="column" width={columns}>
-      <Lines lines={[titleBar(), statement]} width={columns - 2} height={headH} />
+      <Lines lines={[titleBar()]} width={columns - 2} height={headH} />
       {body}
       {footer}
     </Box>

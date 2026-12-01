@@ -52,48 +52,51 @@ function mount(services: Partial<Services> = {}, columns = 180) {
 
 
 describe("TUI", () => {
-  it("手を移すと、レンズはその手に寄った形になり、下の行に Lean の状態の前後が出る", async () => {
+  it("全容から始まり、Enter でその手の下に Lean と紙の対が開く。開いたまま次の手へ移れる", async () => {
     const app = mount();
-    expect(app.frame()).toContain("証明のあらすじ"); // 始めは定理の段
-    await app.type("\x0e"); // Ctrl+N：定理の段のまま、選ぶ手が移る
-    expect(app.frame()).toContain("一手 2/11");
-    expect(app.frame()).toContain("証明のあらすじ");
-    await app.type("\x1b[C"); // → で寄る
     let f = app.frame();
-    expect(f).toContain("› 2 所属を論理式に言い換える");
-    expect(f).toContain("simp only");
+    expect(f).toContain("紙の証明（省略しない）"); // 全容：証明全体の対訳
+    expect(f).toContain("── 全容");
+    await app.type("\x0e"); // Ctrl+N：選ぶ手が移る（開かない）
+    expect(app.frame()).toContain("一手 2/11");
+    expect(app.frame()).toContain("── 全容");
+    await app.type("\r"); // 開く
+    f = app.frame();
+    expect(f).toContain("── 手 2");
+    expect(f).toMatch(/LEAN の状態\s+⇄ 何が変わったか/);
+    expect(f).toMatch(/LEAN の言葉\s+⇄ なぜ正当か/);
     expect(f).toContain("この一手が使うもの");
+    expect(f).toContain("constructor"); // 開いた下に、残りの手がそのまま続く
     expect(f).toMatch(/Lean\s+手 2\s+前 ⊢ x ∈ \(A ∪ B\)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ/); // 下の補助の行
-    await app.type("\x0e"); // 寄ったまま次の手へ
-    expect(app.frame()).toContain("› 3 ↔ を二方向に分ける");
+    await app.type("\x0e"); // 開いたまま次の手へ（前の手は閉じる）
+    expect(app.frame()).toContain("── 手 3");
     await app.type("一つ戻って");
     await app.type("\r");
-    f = app.frame();
-    expect(f).toContain("一手 2/11");
-    expect(f).toContain("› 2 所属を論理式に言い換える");
+    expect(app.frame()).toContain("一手 2/11");
+    expect(app.frame()).toContain("── 手 2");
     app.unmount();
   });
 
-  it("↑↓ で選び、Enter で寄り、Esc / ← で 1 段ずつ引く。Backspace で定理まで戻る", async () => {
+  it("開いた中の補題でさらに開くと入れ子になる。Esc / ← で内側から閉じ、Backspace で全部閉じる", async () => {
     const app = mount();
-    await app.type("\x1b[B"); // 定理の段で 2 手目を選ぶ（いまの手も移る）
+    await app.type("\x1b[B"); // 2 手目を選ぶ（いまの手も移る）
     expect(app.frame()).toContain("一手 2/11");
     await app.type("\r");
-    expect(app.frame()).toContain("倍率 2");
-    // この一手が使うもののうち、最後の「Lean の状態」に寄る
-    for (let i = 0; i < 12; i++) await app.type("\x1b[B");
+    expect(app.frame()).toContain("── 手 2");
+    await app.type("\x1b[B"); // 開いた中の最初の候補（mem_compl_iff）
     await app.type("\r");
-    expect(app.frame()).toContain("倍率 3");
-    expect(app.frame()).toContain("示すことがどう変わったか");
-    await app.type("\x1b"); // Esc
-    expect(app.frame()).toContain("倍率 2");
-    await app.type("\x1b[D"); // ←
-    expect(app.frame()).toContain("倍率 1");
-    await app.type("\x1b[C");
-    await app.type("\x1b[C");
-    expect(app.frame()).toMatch(/倍率 3/);
-    await app.type("\x7f"); // Backspace
-    expect(app.frame()).toContain("倍率 1");
+    expect(app.frame()).toContain("── 手 2 › mem_compl_iff");
+    expect(app.frame()).toContain("#check");
+    await app.type("\x1b"); // Esc：内側を閉じる
+    expect(app.frame()).toContain("── 手 2 ─");
+    await app.type("\x1b[D"); // ←：手も閉じる
+    expect(app.frame()).toContain("── 全容");
+    await app.type("\r");
+    await app.type("\x1b[B");
+    await app.type("\r");
+    expect(app.frame()).toContain("── 手 2 › mem_compl_iff");
+    await app.type("\x7f"); // Backspace：全部閉じる
+    expect(app.frame()).toContain("── 全容");
     app.unmount();
   });
 
@@ -249,7 +252,7 @@ describe("TUI", () => {
     const f = app.frame();
     expect(f).toContain("一手 1/11");
     expect(f).toContain("チューター");
-    expect(f).toContain("証明のあらすじ");
+    expect(f).toContain("紙の証明（省略しない）");
     app.unmount();
   });
 });
@@ -366,7 +369,7 @@ describe("解説の道のり（真ん中のペインが段ごとに切り替わ�
     expect(app.frame()).toContain("前の状態（Lean の出力）");
     await app.type("\x1b");
     expect(app.frame()).not.toContain("解説 2/");
-    expect(app.frame()).toContain("証明のあらすじ");
+    expect(app.frame()).toContain("紙の証明（省略しない）");
     app.unmount();
   });
 
@@ -479,22 +482,22 @@ describe("カリキュラム（章・節の木）", () => {
 });
 
 describe("マウス", () => {
-  it("あらすじの手をクリックして選び、もう一度クリックで寄る。ホイールで選ぶ手が動く", async () => {
+  it("全容の手の行をクリックして選び、もう一度クリックで開く。ホイールで選ぶ行が動く", async () => {
     const { parseMouse } = await import("../src/core/mouse.ts");
     expect(parseMouse("[<0;12;5M")).toEqual({ button: "left", x: 12, y: 5, press: true });
     expect(parseMouse("[<65;1;1M")?.button).toBe("wheelDown");
     const app = mount({}, 180);
     await app.type("\x1b[<65;10;10M"); // ホイールを下へ
     expect(app.frame()).toContain("一手 2/11");
-    // 「↔ を二方向に分ける」（3 手目）の行を画面から探してクリックする
-    const y = app.frame().split("\n").findIndex((l) => /3\s+↔ を二方向に分ける/.test(l)) + 1;
+    // 「constructor」（3 手目）の行を画面から探してクリックする
+    const y = app.frame().split("\n").findIndex((l) => /^\s+3\s+constructor/.test(l)) + 1;
     expect(y).toBeGreaterThan(0);
     await app.type(`\x1b[<0;10;${y}M`);
     await app.type(`\x1b[<0;10;${y}m`);
     expect(app.frame()).toContain("一手 3/11");
-    expect(app.frame()).toContain("倍率 1");
-    await app.type(`\x1b[<0;10;${y}M`); // もう一度で寄る
-    expect(app.frame()).toContain("› 3 ↔ を二方向に分ける");
+    expect(app.frame()).toContain("── 全容");
+    await app.type(`\x1b[<0;10;${y}M`); // もう一度で開く
+    expect(app.frame()).toContain("── 手 3");
     expect(app.frame()).not.toContain("[<"); // 入力欄に文字が入らない
     app.unmount();
   });
@@ -515,23 +518,20 @@ describe("マウス", () => {
 });
 
 describe("1 ページ 1 定理", () => {
-  it("上の帯とレンズは、いまの定理と、その中の何手目かを出す。Ctrl+F / Ctrl+B で次・前の定理へ", async () => {
+  it("上の帯は、いまの定理と、その中の何手目かを出す。Ctrl+F / Ctrl+B で次・前の定理へ", async () => {
     const app = mount();
     let f = app.frame();
-    expect(f).toContain("定理 1/2");
-    expect(f).toContain("一手 1/11");
-    expect(f).toMatch(/\(A ∪ B\)ᶜ = Aᶜ ∩ Bᶜ\s+倍率 1/); // パンくずは定理の題名
+    expect(f).toMatch(/定理 1\/2\s+●+\s+一手 1\/11\s+定理：\(A ∪ B\)ᶜ = Aᶜ ∩ Bᶜ/);
     await app.type("\x06"); // Ctrl+F
     f = app.frame();
-    expect(f).toContain("定理 2/2");
-    expect(f).toContain("対の法則");
+    expect(f).toMatch(/定理 2\/2[^\n]*定理：対の法則/);
     expect(f).toContain("一手 1/8");
     expect(f).toContain("のページに移りました");
     await app.type("\x06");
     expect(app.frame()).toContain("これが最後の定理です。");
     await app.type("\x02"); // Ctrl+B
     expect(app.frame()).toContain("一手 1/11");
-    // 寄ったまま定理の最後の手から次へ進むと、次の定理の最初の手に寄った形になる
+    // 定理の最後の手から次へ進むと、次の定理の最初の手へ
     for (const c of "/go 11\r") await app.type(c);
     await app.type("\x0e"); // Ctrl+N
     expect(app.frame()).toContain("定理 2/2");
@@ -603,18 +603,18 @@ describe("定義のページ", () => {
     r.stdin.write(`\x1b[<0;6;${y}M`); // 選んである行をもう一度クリック → 開く
     await settled(f0);
     const f = r.lastFrame() ?? "";
-    expect(f).toMatch(/ライブラリの結果を使う › 開集合\s+倍率 2/); // 教材の定理の上に寄った形で開く
+    expect(f).toMatch(/── 手 1 › 開集合/); // その定義を使う手を開き、その中の定義も開いた形
+    expect(f).toContain("紙の定義");
     expect(f).toContain("噛み砕くと");
     expect(f).toContain("反例");
-    expect(f).toContain("この定義を使う教材「位相：開集合 2 つの共通部分」");
-    r.stdin.write("\x1b"); // Esc で定理の段へ
-    await waitFor(f0, "証明のあらすじ");
+    r.stdin.write("\x1b"); // Esc で定義を閉じる
+    await waitFor(f0, "── 手 1 ─");
     await settled(f0);
-    expect(r.lastFrame()).toContain("倍率 1");
+    expect(r.lastFrame()).not.toContain("› 開集合");
     r.unmount();
   });
 
-  it("定義から、Lean の #print に出てくる名前へさらに寄れる（パンくずが伸び、Esc で 1 段ずつ戻る）", async () => {
+  it("定義から、Lean の #print に出てくる名前へさらに開ける（道筋が伸び、Esc で内側から閉じる）", async () => {
     const asked: string[] = [];
     const inspect = async (n: string) => {
       asked.push(n);
@@ -622,34 +622,34 @@ describe("定義のページ", () => {
       return { resolved: n, kind: "class" as const, check: `${n} : Type u → Type u`, print: `class ${n}.{u} (X : Type u) : Type u\nfields:\n  ${n}.IsOpen : Set X → Prop\n  ${n}.isOpen_univ : IsOpen Set.univ` };
     };
     const i = lessons().findIndex((l) => l.content.id === "open-inter");
-    const r = render(<App lessons={lessons()} initialLesson={i} size={{ columns: 170, rows: 40 }} services={{ providers: [fixed()], inspect }} />);
+    const r = render(<App lessons={lessons()} initialLesson={i} size={{ columns: 170, rows: 50 }} services={{ providers: [fixed()], inspect }} />);
     const f0 = () => r.lastFrame() ?? "";
     await settled(f0);
-    r.stdin.write("\r"); // 1 手目に寄る
+    r.stdin.write("\r"); // 1 手目を開く
     await settled(f0);
-    // 「開集合」の候補まで下りて寄る
-    for (let k = 0; k < 10 && !/› ▸\s+定義\s+開集合/.test(f0()); k++) (r.stdin.write("\x1b[B"), await settled(f0));
+    // 「開集合」（IsOpen）の候補まで下りて開く
+    for (let k = 0; k < 10 && !/›\s+定義\s+IsOpen/.test(f0()); k++) (r.stdin.write("\x1b[B"), await settled(f0));
     r.stdin.write("\r");
-    await waitFor(f0, "Lean（#print）");
+    await waitFor(f0, "TopologicalSpace.IsOpen");
     await settled(f0);
     expect(asked).toContain("IsOpen");
-    expect(f0()).toContain("› 開集合");
-    expect(f0()).toContain("TopologicalSpace.IsOpen");
-    // #print に出てくる「位相空間」（TopologicalSpace）に寄る
-    for (let k = 0; k < 10 && !/› ▸\s+定義\s+位相空間/.test(f0()); k++) (r.stdin.write("\x1b[B"), await settled(f0));
+    expect(f0()).toContain("── 手 1 › 開集合");
+    // #print に出てくる TopologicalSpace（位相空間）を開く
+    for (let k = 0; k < 12 && !/›\s+定義\s+TopologicalSpace/.test(f0()); k++) (r.stdin.write("\x1b[B"), await settled(f0));
     r.stdin.write("\r");
-    await waitFor(f0, "倍率 4");
+    await waitFor(f0, "── 手 1 › 開集合 › 位相空間");
     await settled(f0);
-    expect(f0()).toContain("› 位相空間");
+    expect(f0()).toContain("── 手 1 › 開集合 › 位相空間");
     expect(asked).toContain("TopologicalSpace");
     r.stdin.write("\x1b");
     await settled(f0);
-    expect(f0()).toContain("倍率 3");
+    expect(f0()).toContain("── 手 1 › 開集合 ─");
     r.stdin.write("\x1b");
     await settled(f0);
-    expect(f0()).toContain("倍率 2");
+    expect(f0()).toContain("── 手 1 ─");
     r.unmount();
   }, 20000);
+
 });
 
 describe("読み上げ", () => {
