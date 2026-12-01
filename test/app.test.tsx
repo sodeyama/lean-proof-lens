@@ -138,6 +138,7 @@ describe("TUI", () => {
     await tick(50);
     expect(app.frame()).toContain("次の");
     expect(app.frame()).toContain("▇");
+    await tick(700);
     await app.type("\x12");
     await tick(150);
     expect(app.frame()).toContain("音声: 「次の一手」");
@@ -145,9 +146,24 @@ describe("TUI", () => {
     app.unmount();
   });
 
+  it("聞いている途中で補助コマンドが止まったら、理由をすぐ出す。押した直後の二重押しは無視する", async () => {
+    let push: ((u: { text: string; ended?: string }) => void) | undefined;
+    let stops = 0;
+    const app = mount({ voice: { supported: true, live: true, description: "Ctrl+R", start(onUpdate) { push = onUpdate; }, stop: async () => { stops++; return "x"; }, cancel() {} } }, 130);
+    await app.type("\x12");
+    await app.type("\x12"); // 直後の二重押し
+    expect(stops).toBe(0);
+    expect(app.frame()).toContain("マイクを準備中");
+    push!({ text: "", ended: "マイクが使えません" });
+    await tick(50);
+    expect(app.frame()).toContain("マイクが使えません");
+    app.unmount();
+  });
+
   it("音声の質問は外部に送る前に入力欄で確かめ、Enter で送る", async () => {
     const app = mount({ voice: { supported: true, description: "Ctrl+R", start() {}, stop: async () => "ここは何を証明しているの", cancel() {} } }, 130);
     await app.type("\x12");
+    await tick(700);
     await app.type("\x12");
     await tick(150);
     expect(app.frame()).toContain("確かめて Enter");
@@ -158,6 +174,7 @@ describe("TUI", () => {
   it("録音の失敗（許可拒否など）でもテキストで続けられる", async () => {
     const app = mount({ voice: { supported: true, description: "Ctrl+R", start() {}, stop: async () => { throw new Error("録音できませんでした（マイクの許可が拒否されているか…）"); }, cancel() {} } }, 130);
     await app.type("\x12");
+    await tick(700);
     await app.type("\x12");
     await tick(150);
     expect(app.frame()).toContain("マイクの許可が拒否");

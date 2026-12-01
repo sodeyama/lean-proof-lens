@@ -18,7 +18,7 @@ export interface VoiceService {
   description: string;
   /** 話している途中の文字が onUpdate で届く（端末内音声認識のとき） */
   live?: boolean;
-  start(onUpdate?: (u: { text: string; level?: number }) => void, hints?: string[]): void;
+  start(onUpdate?: (u: { text: string; level?: number; ready?: boolean; ended?: string }) => void, hints?: string[]): void;
   stop(): Promise<string>;
   cancel(): void;
 }
@@ -86,6 +86,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [recording, setRecording] = useState<"idle" | "recording" | "transcribing">("idle");
   const [liveText, setLiveText] = useState("");
   const [level, setLevel] = useState<number | undefined>(undefined);
+  const [micReady, setMicReady] = useState(false);
+  const recStartedAt = useRef(0);
+  const lastLiveChange = useRef(0);
   const [showHelp, setShowHelp] = useState(false);
   const [dims, setDims] = useState({ columns: size?.columns ?? stdout.columns ?? 120, rows: size?.rows ?? stdout.rows ?? 40 });
   const hintCount = useRef(0);
@@ -349,11 +352,24 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         services.stopSpeaking?.();
         setLiveText("");
         setLevel(undefined);
+        setMicReady(!v.live);
+        recStartedAt.current = Date.now();
+        lastLiveChange.current = Date.now();
         const cur = lessonsRef.current[stateRef.current.lessonIndex];
         v.start(
           (u) => {
-            setLiveText(u.text);
+            setLiveText((prev) => {
+              if (prev !== u.text) lastLiveChange.current = Date.now();
+              return u.text;
+            });
             if (u.level !== undefined) setLevel(u.level);
+            if (u.ready) setMicReady(true);
+            if (u.ended) {
+              setRecording("idle");
+              setLiveText("");
+              setLevel(undefined);
+              system(`${u.ended}　テキストで続けられます。`);
+            }
           },
           speechHints(cur?.content),
         );
@@ -364,6 +380,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       return;
     }
     if (recording === "recording") {
+      // 押した直後の 2 回目（キーの二重入力など）は無視する
+      if (Date.now() - recStartedAt.current < 700) return;
       setRecording("transcribing");
       v.stop()
         .then((text) => {
@@ -386,6 +404,16 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         });
     }
   };
+
+  // 話し終えて 1.5 秒、文字が変わらなければ自動で止める（端末内音声認識のとき）
+  useEffect(() => {
+    if (recording !== "recording" || !services.voice?.live || !liveText) return;
+    const t = setInterval(() => {
+      if (Date.now() - lastLiveChange.current > 1500) toggleRecording();
+    }, 250);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recording, liveText]);
 
   const chooseClarification = (i: number) => {
     const c = stateRef.current.clarification;
@@ -586,7 +614,10 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           <Text>
             <Text color="red" bold>{recording === "recording" ? `● ${levelBar(level)} ` : "… "}</Text>
             {input ? `${input} ` : ""}
-            <Text color="yellow">{liveText || (recording === "recording" ? "（聞いています…話し終えたら Ctrl+R）" : "（文字にしています…）")}</Text>
+            <Text color="yellow">
+              {liveText ||
+                (recording === "recording" ? (micReady ? "（聞いています…話してください。黙ると自動で止まります）" : "（マイクを準備中…）") : "（文字にしています…）")}
+            </Text>
           </Text>
         ) : input ? (
           <Text>
