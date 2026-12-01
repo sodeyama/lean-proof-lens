@@ -21,6 +21,9 @@ import { DEFINITIONS } from "../core/definitions.ts";
 import { tourReply } from "../core/state.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
+/** ホイール 1 目盛りで動かす行の数（教材ページ・定義のページ） */
+const WHEEL_ROWS = 3;
+
 export interface VoiceService {
   supported: boolean;
   description: string;
@@ -127,6 +130,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [making, setMaking] = useState<string | null>(null);
   const [deep, setDeep] = useState<number | null>(null);
   const [defPage, setDefPage] = useState<string | null>(null);
+  const [defTop, setDefTop] = useState(0); // 定義のページの、いちばん上に出している行
   const [lookups, setLookups] = useState<Record<string, string | undefined>>({});
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
@@ -424,6 +428,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   // 定義のページで、Lean の名前の主張を問い合わせる
   useEffect(() => {
+    setDefTop(0);
     if (!defPage || !services.lookup) return;
     const d = DEFINITIONS.find((x) => x.key === defPage);
     for (const n of (d?.lean ?? []).filter((x) => /^[A-Z][A-Za-z.]+$/.test(x)).slice(0, 2)) {
@@ -690,18 +695,47 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (i >= 0) openFromLibrary(i);
   }
 
-  function handleMouse(m: MouseEvent) {
-    if (!m.press) return;
+  // 描画・マウス・ページ送りで同じ寸法を使う（下の「配置」と同じ計算）
+  const layout = () => {
     const { columns, rows } = dims;
     const bodyH = Math.max(8, rows - 2 - 1);
+    const narrow = columns < 100;
+    const wStage = narrow ? columns - 2 : Math.floor(columns * 0.64);
+    const stageH = narrow ? bodyH - Math.max(6, Math.floor(bodyH * 0.35)) - 3 : bodyH;
+    return { columns, bodyH, narrow, wStage, stageH, libH: bodyH - 3 };
+  };
+
+  /** 教材ページ：選ぶ行を delta 個動かす。"page" は画面に見えている行の数だけ（Ctrl+F / Ctrl+B） */
+  function moveLibrary(delta: number, unit: "row" | "page" = "row") {
+    const { keys } = libraryItems(lessonsRef.current, curricula);
+    const pos = Math.max(0, keys.indexOf(libKey));
+    let step = delta;
+    if (unit === "page") {
+      const { columns, libH } = layout();
+      const shown = libraryLines(lessonsRef.current, curricula, libKey, services.progress?.all() ?? {}, columns - 2, libH).filter((l) => lineAction(l)?.startsWith("lib:")).length;
+      step = delta * Math.max(1, shown - 1); // 1 行は前のページと重ねて、どこから続くか分かるようにする
+    }
+    setLibKey(keys[Math.max(0, Math.min(keys.length - 1, pos + step))]!);
+  }
+
+  /** 定義のページ：lines 行ずつ送る。"page" は 1 画面分 */
+  function scrollDefinition(delta: number, unit: "line" | "page" = "line") {
+    if (defPage === null) return;
+    const { wStage, stageH } = layout();
+    const total = definitionPageLines(defPage, lessonsRef.current, lookups, wStage).length;
+    const step = unit === "page" ? delta * Math.max(1, stageH - 2) : delta;
+    setDefTop((t) => Math.max(0, Math.min(Math.max(0, total - stageH), t + step)));
+  }
+
+  function handleMouse(m: MouseEvent) {
+    if (!m.press) return;
+    const { columns, libH, wStage, stageH } = layout();
     const row = m.y - 1 - 2; // 上の帯 2 行を除いた、本体の中の行（0 始まり）
     if (view === "library") {
-      const { keys } = libraryItems(lessonsRef.current, curricula);
-      const pos = Math.max(0, keys.indexOf(libKey));
-      if (m.button === "wheelUp") return setLibKey(keys[Math.max(0, pos - 1)]!);
-      if (m.button === "wheelDown") return setLibKey(keys[Math.min(keys.length - 1, pos + 1)]!);
+      if (m.button === "wheelUp") return moveLibrary(-WHEEL_ROWS);
+      if (m.button === "wheelDown") return moveLibrary(WHEEL_ROWS);
       if (m.button !== "left" || row < 0) return;
-      const a = lineAction(libraryLines(lessons, curricula, libKey, progressMap, columns - 2, bodyH - 3)[row]);
+      const a = lineAction(libraryLines(lessons, curricula, libKey, progressMap, columns - 2, libH)[row]);
       if (!a?.startsWith("lib:")) return;
       const k = a.slice(4);
       // 選んである行をもう一度クリックすると開く（予定の節なら作る）
@@ -709,15 +743,13 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     }
     if (m.button === "wheelUp" || m.button === "wheelDown") {
       const delta = m.button === "wheelUp" ? -1 : 1;
+      if (defPage !== null) return scrollDefinition(delta * WHEEL_ROWS);
       if (state.tour) return dispatch({ type: "tour_move", delta });
       if (deep !== null) return setDeep(Math.max(0, deep + delta));
       return dispatch({ type: "command", command: { name: delta < 0 ? "previous_step" : "next_step" } });
     }
     if (m.button !== "left" || row < 0) return;
-    const narrow = columns < 100;
-    const wStage = narrow ? columns - 2 : Math.floor(columns * 0.64);
     if (m.x > wStage) return; // 右のチューター欄
-    const stageH = narrow ? bodyH - Math.max(6, Math.floor(bodyH * 0.35)) - 3 : bodyH;
     const a = lineAction(stage(wStage, stageH).slice(0, stageH)[row]);
     if (!a) return;
     const [kind, arg] = [a.slice(0, a.indexOf(":")), a.slice(a.indexOf(":") + 1)];
@@ -775,6 +807,13 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
     if (key.tab) return setView((v) => (v === "library" ? "learn" : "library"));
     if (key.ctrl && ch === "k") return setDeep((d) => (d === null ? 0 : null));
+    // ページ送り：教材ページは選ぶ行を 1 画面分、定義のページは 1 画面分の行を送る
+    if (key.ctrl && (ch === "f" || ch === "b")) {
+      const delta = ch === "f" ? 1 : -1;
+      if (view === "library") return moveLibrary(delta, "page");
+      if (defPage !== null) return scrollDefinition(delta, "page");
+      return;
+    }
     if (deep !== null && view === "learn" && input === "") {
       const items = deepItems(lessonsRef.current, lesson, state.stepIndex);
       if (key.upArrow) return setDeep(Math.max(0, deep - 1));
@@ -883,7 +922,10 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const practiceLesson = practice ? lessons.find((l) => l.content.id === practice.template.lessonId) : undefined;
   const stage = (w: number, h: number): Line[] =>
     defPage !== null
-      ? definitionPageLines(defPage, lessons, lookups, w)
+      ? (() => {
+          const all = definitionPageLines(defPage, lessons, lookups, w);
+          return all.slice(Math.min(defTop, Math.max(0, all.length - h)));
+        })()
       : deep !== null
       ? deepLines(lessons, deepItems(lessons, lesson, state.stepIndex), deep, lookups, state, w)
       : showHelp
@@ -938,7 +980,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       {focus === "edit"
         ? "Enter 改行 · 矢印 移動 · Ctrl+I 字下げ · Ctrl+T 見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 質問欄へ"
         : view === "library"
-          ? "↑↓ 選ぶ · Enter 開く · Tab 学習画面 · Ctrl+R 話す · Ctrl+O 読み上げ · Ctrl+C 終了"
+          ? "↑↓ 選ぶ · Ctrl+F / Ctrl+B ページ送り · Enter 開く · Tab 学習画面 · Ctrl+R 話す · Ctrl+O 読み上げ · Ctrl+C 終了"
+          : defPage !== null
+            ? "定義：Ctrl+F / Ctrl+B ページ送り（ホイールでも） · Esc 閉じる"
           : state.tour
             ? "解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問はそのまま打つ／話す"
             : deep !== null

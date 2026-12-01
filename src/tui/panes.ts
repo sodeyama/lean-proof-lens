@@ -439,6 +439,7 @@ export function helpLines(width: number): Line[] {
     ["Ctrl+O", "読み上げ ON / OFF"],
     ["Ctrl+G", "チューターの移動の提案に従う"],
     ["Tab", "教材ページ ⇄ 学習画面"],
+    ["Ctrl+F / Ctrl+B", "教材ページ・定義のページを 1 画面分送る／戻す（ホイールは 3 行ずつ）"],
     ["/tutor claude|codex|fixed", "チューターを切り替える"],
     ["/go 3 /go dm.split /diagram outside", "テキストでの操作"],
     ["Ctrl+C", "終了"],

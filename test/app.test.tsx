@@ -11,6 +11,16 @@ async function waitFor(frame: () => string, text: string, ms = 3000) {
   const end = Date.now() + ms;
   while (Date.now() < end && !frame().includes(text)) await tick(50);
 }
+/** 画面が落ち着く（続けて 2 回同じ）まで待つ。教材が多いと 1 回の描画が重く、決まった待ち時間では足りない */
+async function settled(frame: () => string) {
+  let prev = "";
+  for (let waited = 0, same = 0; waited < 2000 && same < 2; waited += 25) {
+    await tick(25);
+    const f = frame();
+    same = f === prev ? same + 1 : 0;
+    prev = f;
+  }
+}
 const DM = () => lessons().findIndex((l) => l.content.id === "de-morgan");
 
 function deferredProvider() {
@@ -35,13 +45,7 @@ function mount(services: Partial<Services> = {}, columns = 180) {
   // 打った後は、画面が落ち着く（続けて 2 回同じ）まで待つ。教材が多いと 1 回の描画が重く、決まった待ち時間では足りない
   const type = async (s: string) => {
     r.stdin.write(s);
-    let prev = "";
-    for (let waited = 0, same = 0; waited < 2000 && same < 2; waited += 25) {
-      await tick(25);
-      const f = r.lastFrame() ?? "";
-      same = f === prev ? same + 1 : 0;
-      prev = f;
-    }
+    await settled(() => r.lastFrame() ?? "");
   };
   return { ...r, type, frame: () => r.lastFrame() ?? "" };
 }
@@ -495,6 +499,49 @@ describe("マウス", () => {
   });
 });
 
+describe("ページ送りとホイール", () => {
+  const libApp = () => {
+    const r = render(<App lessons={lessons()} initialLesson={0} size={{ columns: 170, rows: 30 }} services={{ providers: [fixed()] }} startInLibrary />);
+    return { ...r, frame: () => r.lastFrame() ?? "" };
+  };
+  /** 教材ページの左の列で選んである行（› の付いた行）の名前 */
+  const selected = (f: string) => (f.split("\n").find((l) => l.includes("›")) ?? "").split("›")[1]!.slice(0, 50).replace(/\s+/g, " ").trim();
+
+  it("教材ページ：ホイール 1 目盛りで 3 行、Ctrl+F で 1 画面分進み、Ctrl+B で戻る", async () => {
+    const a = libApp();
+    await settled(a.frame);
+    const start = selected(a.frame());
+    a.stdin.write("\x1b[<65;10;10M"); // ホイールを下へ 1 目盛り
+    await settled(a.frame);
+    const byWheel = selected(a.frame());
+
+    const b = libApp();
+    await settled(b.frame);
+    for (let i = 0; i < 3; i++) (b.stdin.write("\x1b[B"), await settled(b.frame));
+    expect(byWheel).toBe(selected(b.frame()));
+    b.unmount();
+
+    a.stdin.write("\x1b[<64;10;10M"); // 上へ 1 目盛りで元に戻る
+    await settled(a.frame);
+    expect(selected(a.frame())).toBe(start);
+    a.stdin.write("\x06"); // Ctrl+F
+    await settled(a.frame);
+    const paged = selected(a.frame());
+    expect(paged).not.toBe(start);
+    // ↓ で同じ行まで何回かかるか：1 画面分（30 行の画面なら 10 行より多い）
+    const c = libApp();
+    await settled(c.frame);
+    let n = 0;
+    while (n < 60 && selected(c.frame()) !== paged) (c.stdin.write("\x1b[B"), await settled(c.frame), n++);
+    c.unmount();
+    expect(n).toBeGreaterThan(10);
+    a.stdin.write("\x02"); // Ctrl+B
+    await settled(a.frame);
+    expect(selected(a.frame())).toBe(start);
+    a.unmount();
+  }, 30000);
+});
+
 describe("定義のページ", () => {
   it("定義は、それを使う教材のすぐ下に並び、開くと紙の定義・説明・例・反例・使っている教材が出る", async () => {
     const i = lessons().findIndex((l) => l.content.id === "open-inter");
@@ -503,15 +550,16 @@ describe("定義のページ", () => {
     expect(r.lastFrame()).not.toContain("定義（用語集）");
     expect(r.lastFrame()).toMatch(/開集合 2 つの共通部分[^\n]*\n\s+📖 位相空間/); // 教材のすぐ下に、使う定義
     // 右の紹介欄に「定義：開集合」が出るまで下へ。そこで、その行をクリックして開く
-    for (let i = 0; i < 120 && !(r.lastFrame() ?? "").includes("定義：開集合"); i++) {
+    const f0 = () => r.lastFrame() ?? "";
+    for (let i = 0; i < 120 && !f0().includes("定義：開集合"); i++) {
       r.stdin.write("\x1b[B");
-      await tick(20);
+      await settled(f0);
     }
     const lines = (r.lastFrame() ?? "").split("\n");
     const y = lines.findIndex((l) => /📖 開集合/.test(l)) + 1;
     expect(y).toBeGreaterThan(0);
     r.stdin.write(`\x1b[<0;6;${y}M`); // 選んである行をもう一度クリック → 開く
-    await tick();
+    await settled(f0);
     const f = r.lastFrame() ?? "";
     expect(f).toContain("定義：開集合");
     expect(f).toContain("紙の定義");
@@ -520,10 +568,37 @@ describe("定義のページ", () => {
     expect(f).toContain("この定義を使っている教材");
     expect(f).toContain("→ 位相：開集合 2 つの共通部分");
     r.stdin.write("\x1b"); // Esc で閉じる
-    await tick();
+    await waitFor(f0, "教材");
+    await settled(f0);
     expect(r.lastFrame()).not.toContain("定義：開集合");
     r.unmount();
   });
+
+  it("画面に入りきらない定義のページは、Ctrl+F / Ctrl+B とホイールで送る", async () => {
+    const i = lessons().findIndex((l) => l.content.id === "open-inter");
+    const r = render(<App lessons={lessons()} initialLesson={i} size={{ columns: 170, rows: 24 }} services={{ providers: [fixed()] }} startInLibrary />);
+    await tick();
+    const f0 = () => r.lastFrame() ?? "";
+    for (let k = 0; k < 120 && !f0().includes("定義：開集合"); k++) (r.stdin.write("\x1b[B"), await settled(f0));
+    r.stdin.write("\r"); // Enter で定義のページを開く
+    await settled(f0);
+    const top = r.lastFrame() ?? "";
+    expect(top).toContain("紙の定義");
+    expect(top).not.toContain("→ 位相：開集合 2 つの共通部分"); // 使っている教材の一覧は画面の外
+    r.stdin.write("\x06"); // Ctrl+F
+    await settled(f0);
+    expect(r.lastFrame()).not.toContain("紙の定義");
+    r.stdin.write("\x02"); // Ctrl+B
+    await settled(f0);
+    expect(r.lastFrame()).toContain("紙の定義");
+    r.stdin.write("\x1b[<65;10;10M"); // ホイール 2 目盛りで 6 行下へ
+    await settled(f0);
+    r.stdin.write("\x1b[<65;10;10M");
+    await settled(f0);
+    expect(r.lastFrame()).toContain("→ 位相：開集合 2 つの共通部分");
+    expect(r.lastFrame()).toContain("1/4"); // ホイールで一手は動かさない
+    r.unmount();
+  }, 20000);
 });
 
 describe("読み上げ", () => {
