@@ -56,14 +56,14 @@ describe("TUI", () => {
     const app = mount();
     await app.type("\x0e"); // Ctrl+N
     await app.type("\x1b[C"); // →（入力欄が空なら次の一手）
-    expect(app.frame()).toContain("一手 3/19  ↔ を二方向に分ける");
+    expect(app.frame()).toContain("一手 3/11  ↔ を二方向に分ける");
     expect(app.frame()).toMatch(/┃\s*3\s+constructor/); // 対訳でいまの手に太線
     expect(app.frame()).toContain("ゴールが 1 つから 2 つになった");
 
     await app.type("一つ戻って");
     await app.type("\r");
     const f = app.frame();
-    expect(f).toContain("一手 2/19  所属を論理式に言い換える");
+    expect(f).toContain("一手 2/11  所属を論理式に言い換える");
     expect(f).toMatch(/┃\s*2\s+simp only/);
     expect(f).toContain("¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B");
     app.unmount();
@@ -73,14 +73,14 @@ describe("TUI", () => {
     const app = mount();
     // 21 行（1 手目）→ 22 行（印の行。どの手にも入らないのでカーソルだけ）→ 23 行（2 手目）
     await app.type("\x1b[B");
-    expect(app.frame()).toContain("一手 1/19");
+    expect(app.frame()).toContain("一手 1/11");
     await app.type("\x1b[B");
-    expect(app.frame()).toContain("一手 2/19  所属を論理式に言い換える");
+    expect(app.frame()).toContain("一手 2/11  所属を論理式に言い換える");
     for (let i = 0; i < 4; i++) await app.type("\x1b[B");
-    expect(app.frame()).toContain("一手 4/19");
+    expect(app.frame()).toContain("一手 4/11");
     await app.type("\x1b[A");
     await app.type("\x1b[A");
-    expect(app.frame()).toContain("一手 3/19");
+    expect(app.frame()).toContain("一手 3/11");
     app.unmount();
   });
 
@@ -99,7 +99,7 @@ describe("TUI", () => {
     calls[0]!.resolve({ answer: "所属を論理式に読み替えています。", reading: null, reason: null, hint: null, refs: ["dm.unfold"], tex: [], lean: null, suggest: { name: "go_to_step", stepId: "dm.unfold" } });
     await waitFor(app.frame, "所属を論理式に読み替えています。");
     const f = app.frame();
-    expect(f).toContain("一手 4/19");
+    expect(f).toContain("一手 4/11");
     expect(f).toContain("所属を論理式に読み替えています。");
     expect(f).toContain("（dm.unfold について）");
     expect(f).toContain("AI（fake）");
@@ -116,7 +116,7 @@ describe("TUI", () => {
     const f = app.frame();
     expect(f).toContain("返答を得られませんでした");
     expect(f).toContain("固定ヒント（AI ではない）");
-    expect(f).toContain("1/19"); // 画面は動かない
+    expect(f).toContain("一手 1/11"); // 画面は動かない
     app.unmount();
   });
 
@@ -150,7 +150,7 @@ describe("TUI", () => {
     await app.type("\x12");
     await tick(150);
     expect(app.frame()).toContain("音声: 「次の一手」");
-    expect(app.frame()).toContain("一手 2/19");
+    expect(app.frame()).toContain("一手 2/11");
     app.unmount();
   });
 
@@ -183,7 +183,7 @@ describe("TUI", () => {
     // 離す（届かなくなる）と止まる
     await tick(600);
     expect(stops).toBe(1);
-    expect(app.frame()).toContain("一手 2/19");
+    expect(app.frame()).toContain("一手 2/11");
     expect(app.frame().match(/録音していません/g)).toBeNull();
     app.unmount();
   });
@@ -195,7 +195,7 @@ describe("TUI", () => {
     await app.type("\x12");
     await tick(150);
     expect(app.frame()).toContain("確かめて Enter");
-    expect(app.frame()).toContain("一手 1/19");
+    expect(app.frame()).toContain("一手 1/11");
     app.unmount();
   });
 
@@ -218,7 +218,7 @@ describe("TUI", () => {
     expect(app.frame()).toContain("[1] 次の一手へ移動する");
     expect(app.frame()).toContain("[2] いまの一手についての質問として送る");
     await app.type("1");
-    expect(app.frame()).toContain("一手 2/19");
+    expect(app.frame()).toContain("一手 2/11");
     app.unmount();
   });
 
@@ -227,14 +227,14 @@ describe("TUI", () => {
     await app.type("/go ghost");
     await app.type("\r");
     expect(app.frame()).toContain("そのステップはありません");
-    expect(app.frame()).toContain("一手 1/19");
+    expect(app.frame()).toContain("一手 1/11");
     app.unmount();
   });
 
   it("狭い画面では、ステージの下にチューターと入力欄を出す", async () => {
     const app = mount({}, 90);
     const f = app.frame();
-    expect(f).toContain("一手 1/19");
+    expect(f).toContain("一手 1/11");
     expect(f).toContain("チューター");
     expect(f).toContain("示すことがどう変わったか");
     app.unmount();
@@ -400,7 +400,7 @@ describe("教材ページと確認の質問", () => {
     r.stdin.write("\r");
     await tick();
     // 続きから（最後に開いた手 dm.split）
-    expect(r.lastFrame()).toContain("一手 3/19");
+    expect(r.lastFrame()).toContain("一手 3/11");
     expect(visits).toContain("de-morgan/dm.split");
     r.unmount();
   });
@@ -477,9 +477,9 @@ describe("マウス", () => {
     expect(y).toBeGreaterThan(0);
     await app.type(`\x1b[<0;10;${y}M`);
     await app.type(`\x1b[<0;10;${y}m`);
-    expect(app.frame()).toContain("一手 3/19");
+    expect(app.frame()).toContain("一手 3/11");
     await app.type("\x1b[<65;10;10M"); // ホイールを下へ
-    expect(app.frame()).toContain("一手 4/19");
+    expect(app.frame()).toContain("一手 4/11");
     expect(app.frame()).not.toContain("[<"); // 入力欄に文字が入らない
     app.unmount();
   });
@@ -494,9 +494,36 @@ describe("マウス", () => {
     expect(r.lastFrame()).toMatch(/命題と証明：→ と intro\s+Lean 検証済み/); // 右に紹介が出る
     r.stdin.write(`\x1b[<0;6;${y}M`);
     await tick();
-    expect(r.lastFrame()).toContain("一手 1/6");
+    expect(r.lastFrame()).toContain("一手 1/2");
     r.unmount();
   });
+});
+
+describe("1 ページ 1 定理", () => {
+  it("上の帯とステージは、いまの定理と、その中の何手目かを出す。Ctrl+F / Ctrl+B で次・前の定理へ", async () => {
+    const app = mount();
+    let f = app.frame();
+    expect(f).toContain("定理 1/2");
+    expect(f).toContain("一手 1/11");
+    expect(f).toContain("定理 1/2：(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ");
+    await app.type("\x06"); // Ctrl+F
+    f = app.frame();
+    expect(f).toContain("定理 2/2：対の法則");
+    expect(f).toContain("一手 1/8");
+    expect(f).toContain("のページに移りました");
+    expect(f).not.toContain("compl_union_eq"); // 前の定理の Lean は出さない
+    await app.type("\x06");
+    expect(app.frame()).toContain("これが最後の定理です。");
+    await app.type("\x02"); // Ctrl+B
+    expect(app.frame()).toContain("一手 1/11");
+    // 定理の最後の手では、次のページがあることを示し、→ で次の定理へ
+    for (const c of "/go 11\r") await app.type(c);
+    expect(app.frame()).toContain("この定理はここまで");
+    await app.type("\x1b[C");
+    expect(app.frame()).toContain("定理 2/2");
+    expect(app.frame()).toContain("一手 1/8");
+    app.unmount();
+  }, 20000);
 });
 
 describe("ページ送りとホイール", () => {
@@ -596,7 +623,7 @@ describe("定義のページ", () => {
     r.stdin.write("\x1b[<65;10;10M");
     await settled(f0);
     expect(r.lastFrame()).toContain("→ 位相：開集合 2 つの共通部分");
-    expect(r.lastFrame()).toContain("1/4"); // ホイールで一手は動かさない
+    expect(r.lastFrame()).toContain("一手 1/1"); // ホイールで一手は動かさない
     r.unmount();
   }, 20000);
 });

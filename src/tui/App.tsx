@@ -19,6 +19,7 @@ import { deepItems, deepLines } from "./deepPane.ts";
 import { definitionPageLines } from "./definitionPage.ts";
 import { DEFINITIONS } from "../core/definitions.ts";
 import { tourReply } from "../core/state.ts";
+import { pageFirstStep, pageOf } from "../core/lesson.ts";
 import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
 /** ホイール 1 目盛りで動かす行の数（教材ページ・定義のページ） */
@@ -480,7 +481,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const stepForSpeech = lessonForSpeech?.steps[state.stepIndex];
   useEffect(() => {
     if (!speakOn || !services.speak || !stepForSpeech) return;
-    services.speak(speechText(`${stepForSpeech.index + 1}。${stepForSpeech.content.title}。${stepForSpeech.content.text}`));
+    services.speak(speechText(`${pageOf(lessonsRef.current[stateRef.current.lessonIndex]!, stepForSpeech.index).inPage + 1}。${stepForSpeech.content.title}。${stepForSpeech.content.text}`));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speakOn, stepForSpeech?.stepId, state.lessonIndex]);
 
@@ -524,7 +525,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const submit = (text: string) => {
     setInput("");
     if (!text.trim()) return;
-    handleParsed(parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!));
+    handleParsed(parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!, stateRef.current.stepIndex));
   };
 
   // ---- 音声入力 -------------------------------------------------------
@@ -588,7 +589,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     setRec("transcribing");
     v.stop()
       .then((text) => {
-        const parsed = parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!);
+        const parsed = parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!, stateRef.current.stepIndex);
         // 画面の操作（次の一手・戻る・図など）はすぐ実行する。質問は外部に送るので、確かめてから Enter
         if (parsed.kind === "command" || parsed.kind === "clarify") {
           voiceNotice(`音声: 「${text}」`);
@@ -718,6 +719,16 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     setLibKey(keys[Math.max(0, Math.min(keys.length - 1, pos + step))]!);
   }
 
+  /** 学習画面：次・前の定理（1 ページ 1 定理）の最初の手へ */
+  function turnPage(delta: number) {
+    const l = lessonsRef.current[stateRef.current.lessonIndex]!;
+    const pg = pageOf(l, stateRef.current.stepIndex);
+    const to = pageFirstStep(l, pg.page + delta);
+    if (!to) return dispatch({ type: "notice", text: pg.pages === 1 ? "この教材の定理は 1 つです。" : delta > 0 ? "これが最後の定理です。" : "これが最初の定理です。" });
+    services.stopSpeaking?.();
+    dispatch({ type: "command", command: { name: "go_to_step", stepId: to.stepId } });
+  }
+
   /** 定義のページ：lines 行ずつ送る。"page" は 1 画面分 */
   function scrollDefinition(delta: number, unit: "line" | "page" = "line") {
     if (defPage === null) return;
@@ -812,7 +823,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       const delta = ch === "f" ? 1 : -1;
       if (view === "library") return moveLibrary(delta, "page");
       if (defPage !== null) return scrollDefinition(delta, "page");
-      return;
+      return turnPage(delta);
     }
     if (deep !== null && view === "learn" && input === "") {
       const items = deepItems(lessonsRef.current, lesson, state.stepIndex);
@@ -894,23 +905,29 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const badge: Seg = lesson.generated
       ? { text: r.verified ? " Lean が受理（AI 作） " : " Lean 未通過（AI 作） ", color: "black", bg: r.verified ? "green" : "red" }
       : { text: r.verified ? " Lean 検証済み " : " Lean 検証に失敗 ", color: "black", bg: r.verified ? "green" : "red" };
-    const dotsN = Math.min(lesson.steps.length, 40);
+    // 1 ページ 1 定理：点と数は、いまの定理の手だけを数える
+    const pg = pageOf(lesson, state.stepIndex);
+    const dotsN = Math.min(pg.count, 40);
     const dots: Seg[] = [];
     for (let i = 0; i < dotsN; i++) {
-      const idx = Math.floor((i * lesson.steps.length) / dotsN);
-      dots.push({ text: "●", color: idx < state.stepIndex ? "green" : idx === state.stepIndex ? C.hl : "gray", bold: idx === state.stepIndex });
+      const idx = Math.floor((i * pg.count) / dotsN);
+      dots.push({ text: "●", color: idx < pg.inPage ? "green" : idx === pg.inPage ? C.hl : "gray", bold: idx === pg.inPage });
     }
+    const pageSeg: Seg[] = pg.pages > 1 ? [{ text: `定理 ${pg.page + 1}/${pg.pages}`, color: C.accent, bold: true }, { text: "  " }] : [];
     return clipLine(
       [
         { text: view === "library" ? "教材ページ" : lesson.content.title, bold: true },
         { text: "  " },
-        ...(view === "learn" ? [badge, { text: "  " }, ...dots, { text: `  ${state.stepIndex + 1}/${lesson.steps.length}`, dim: true }] : []),
+        ...(view === "learn" ? [badge, { text: "  " }, ...pageSeg, ...dots, { text: `  一手 ${pg.inPage + 1}/${pg.count}`, dim: true }] : []),
         { text: `   ${speakOn ? "🔊 " : ""}${services.speakLabel && speakOn ? services.speakLabel : ""}`, dim: true },
       ],
       columns - 2,
     );
   };
-  const statement: Line = view === "learn" ? clipLine([{ text: "定理  ", dim: true }, ...inline(`${step.part.statement.ja}　$${step.part.statement.tex}$`, columns - 8)], columns - 2) : [];
+  const statement: Line =
+    view === "learn"
+      ? clipLine([{ text: "定理  ", dim: true }, { text: `${step.part.title}　`, bold: true }, ...inline(`${step.part.statement.ja}　$${step.part.statement.tex}$`, columns - 8)], columns - 2)
+      : [];
 
   const narrow = columns < 100;
   const headH = 2;
@@ -987,7 +1004,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             ? "解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問はそのまま打つ／話す"
             : deep !== null
               ? "深掘り：↑↓ 選ぶ · Enter 教材へ · Ctrl+K / Esc 閉じる"
-              : `Ctrl+R 話す · ←→ 一手 · Ctrl+K 深掘り（定義・定理） · Ctrl+E 説明して · Ctrl+W 自分で書く${practice ? " · Ctrl+T 見てもらう" : ""} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+              : `Ctrl+R 話す · ←→ 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F / Ctrl+B 定理" : ""} · Ctrl+K 深掘り（定義・定理） · Ctrl+E 説明して · Ctrl+W 自分で書く${practice ? " · Ctrl+T 見てもらう" : ""} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
     </Text>
   );
 

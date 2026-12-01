@@ -6,6 +6,7 @@ import { curriculumRows, type Curriculum, type PlannedLesson } from "../core/cur
 import { DEFINITIONS } from "../core/definitions.ts";
 import { definitionsForLesson } from "./definitionPage.ts";
 import type { Lesson } from "../core/types.ts";
+import { pageDecls } from "../core/lesson.ts";
 import { clipLine, plain, sideBySide, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { texToUnicode } from "../core/tex.ts";
 import { inlineMathSeg } from "./math.ts";
@@ -207,7 +208,7 @@ function lessonCard(lessons: Lesson[], index: number, progress: Record<string, L
   }
   const pre = (l.content.prerequisites ?? []).map((id) => lessons.find((x) => x.content.id === id)?.content.title ?? id);
   if (pre.length) right.push(...wrapSegs([{ text: "前提  ", bold: true, color: C.accent }, { text: pre.join("、") }], rightW, "      "));
-  right.push(...wrapSegs([{ text: "分量  ", bold: true, color: C.accent }, { text: `${l.steps.length} 手${l.content.minutes ? `・約 ${l.content.minutes} 分` : ""}` }], rightW, "      "));
+  right.push(...wrapSegs([{ text: "分量  ", bold: true, color: C.accent }, { text: `${pageDecls(l).length > 1 ? `定理 ${pageDecls(l).length} つ・` : ""}${l.steps.length} 手${l.content.minutes ? `・約 ${l.content.minutes} 分` : ""}` }], rightW, "      "));
   right.push([{ text: "記録  ", bold: true, color: C.accent }, { text: p ? `${p.visited.length}/${l.steps.length} 手を読んだ・確認の質問に ${p.checks} 回答えた` : "まだ開いていない" }]);
   const defs = definitionsForLesson(l);
   if (defs.length) right.push(...wrapSegs([{ text: "使う定義  ", bold: true, color: C.accent }, { text: defs.map((d) => `📖 ${d.title}`).join("  ") }], rightW, "          "));

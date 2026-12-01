@@ -5,6 +5,7 @@
 import type { EditorState } from "../core/editor.ts";
 import { goalsAtLine, matchReferenceStep, type PracticeResult, type PracticeTemplate } from "../core/practice.ts";
 import type { Goal, Lesson } from "../core/types.ts";
+import { pageOf } from "../core/lesson.ts";
 import { clipLine, plain, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { leanSegs } from "./stage.ts";
 
@@ -89,7 +90,7 @@ export function practiceLines(lesson: Lesson, p: PracticeView, lean: LeanStatusV
     const g0 = at?.goals[0];
     const ref = g0 ? matchReferenceStep(lesson, p.template.partId, g0) : null;
     if (ref) {
-      rest.push(...wrapSegs([{ text: "  教材と同じ状態：", color: "blue", bold: true }, { text: `手 ${ref.index + 1}「${ref.content.title}」の前と同じです（固定の照合。AI ではない）` }], width, "    "));
+      rest.push(...wrapSegs([{ text: "  教材と同じ状態：", color: "blue", bold: true }, { text: `手 ${pageOf(lesson, ref.index).inPage + 1}「${ref.content.title}」の前と同じです（固定の照合。AI ではない）` }], width, "    "));
     }
     // メッセージ
     const msgs = r.messages.filter((m) => m.severity !== "information");

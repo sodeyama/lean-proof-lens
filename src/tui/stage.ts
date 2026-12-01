@@ -9,6 +9,7 @@ import { isAutoName, readHyp, readTarget } from "../core/leanReading.ts";
 import { definitionsIn } from "../core/definitions.ts";
 import type { ViewState } from "../core/state.ts";
 import type { Lesson } from "../core/types.ts";
+import { pageLabel, pageOf } from "../core/lesson.ts";
 import stringWidth from "string-width";
 import { clipLine, plain, sideBySide, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { C, diagramLines, displayMath, inline } from "./panes.ts";
@@ -147,6 +148,7 @@ function bilingualBlock(lesson: Lesson, state: ViewState, width: number, maxLine
   const step = lesson.steps[state.stepIndex]!;
   const src = lesson.proof.source.split("\n");
   const same = lesson.steps.filter((s) => s.proof.decl === step.proof.decl);
+  const pg = pageOf(lesson, state.stepIndex);
   const leftW = Math.max(28, Math.floor(width * 0.44));
   const rightW = width - leftW - 3;
   // 定理の頭：左に theorem … := by、右に定理の主張
@@ -174,7 +176,7 @@ function bilingualBlock(lesson: Lesson, state: ViewState, width: number, maxLine
     const code = stepCodeLines(src, start, s.proof.range.end.line).map((t) => t.replace(/\s*--\s*@step\s+\S+/, ""));
     const left = code.flatMap((t, i) =>
       wrapSegs(
-        [{ text: `${i === 0 ? String(s.index + 1).padStart(2) : "  "} `, color: mode === "current" ? C.hl : undefined, bold: mode === "current", dim: mode !== "current" }, ...leanSegs(t, mode)],
+        [{ text: `${i === 0 ? String(s.index - pg.first + 1).padStart(2) : "  "} `, color: mode === "current" ? C.hl : undefined, bold: mode === "current", dim: mode !== "current" }, ...leanSegs(t, mode)],
         leftW - 1,
         "      ",
       ),
@@ -208,6 +210,10 @@ function bilingualBlock(lesson: Lesson, state: ViewState, width: number, maxLine
   if (lo > 0) out.push(plain(`      ⋮（前の ${lo} 手）`, { dim: true }));
   blocks.slice(lo, hi + 1).forEach((b) => out.push(...b.rows));
   if (hi < blocks.length - 1) out.push(plain(`      ⋮（このあと ${blocks.length - 1 - hi} 手）`, { dim: true }));
+  // この定理の最後の手なら、次の定理のページがあることを示す
+  if (state.stepIndex === pg.last && pg.page < pg.pages - 1) {
+    out.push(plain(`      この定理はここまで。→ か Ctrl+F で次のページ（${pageLabel(lesson, pg.last + 1)}）へ`, { color: C.hl }));
+  }
   return out;
 }
 
@@ -217,10 +223,12 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   const diff = diffGoals(step.proof.goalsBefore, step.proof.goalsAfter);
 
   // 題名
+  const pg = pageOf(lesson, state.stepIndex);
   lines.push([
-    { text: `一手 ${step.index + 1}/${lesson.steps.length}  `, color: C.hl, bold: true },
+    { text: pageLabel(lesson, state.stepIndex), color: C.accent, bold: true },
+    { text: "   " },
+    { text: `一手 ${pg.inPage + 1}/${pg.count}  `, color: C.hl, bold: true },
     { text: step.content.title, bold: true },
-    ...(lesson.content.parts.length > 1 ? [{ text: `   ◆ ${step.part.title}`, dim: true }] : []),
   ]);
   lines.push([]);
 
