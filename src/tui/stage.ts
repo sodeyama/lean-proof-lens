@@ -119,6 +119,78 @@ function leanBlock(lesson: Lesson, state: ViewState, width: number, maxLines: nu
   return out;
 }
 
+/** Lean の一手の表示用の行（印の行を隠し、「· -- @step」の「·」は次の行の頭に付ける） */
+function stepCodeLines(src: string[], from: number, to: number): string[] {
+  const out: string[] = [];
+  let bullet: string | null = null;
+  for (let ln = from; ln <= to; ln++) {
+    const raw = src[ln - 1] ?? "";
+    const b = /^(\s*)·\s*--/.exec(raw);
+    if (b) {
+      bullet = b[1]!;
+      continue;
+    }
+    if (isMarkerOrCommentLine(raw) || raw.trim() === "") continue;
+    out.push(bullet !== null ? `${bullet}· ${raw.trimStart()}` : raw);
+    bullet = null;
+  }
+  return out;
+}
+
+/** 対訳の表：一手ごとに「左に Lean・右に紙の証明」。いまの手を中心に、入りきらなければ前後を省く */
+function bilingualBlock(lesson: Lesson, state: ViewState, width: number, maxLines: number): Line[] {
+  const step = lesson.steps[state.stepIndex]!;
+  const src = lesson.proof.source.split("\n");
+  const same = lesson.steps.filter((s) => s.proof.decl === step.proof.decl);
+  const leftW = Math.max(28, Math.floor(width * 0.44));
+  const rightW = width - leftW - 3;
+  // 定理の頭：左に theorem … := by、右に定理の主張
+  const first = Math.min(...same.map((s) => s.proof.range.start.line));
+  let head = first - 1;
+  while (head > 1 && !/^\s*(theorem|lemma|example)\b/.test(src[head - 1] ?? "")) head--;
+  const headCode = stepCodeLines(src, head, first - 1).map((t) => t.replace(/\s*--\s*@step\s+\S+/, ""));
+  const headLeft = headCode.flatMap((t) => wrapSegs([{ text: "     " }, ...leanSegs(t, "done")], leftW, "       "));
+  const headRight = wrapSegs([{ text: "定理  ", bold: true, color: C.accent }, ...inline(`${step.part.statement.ja}`, rightW - 6)], rightW, "      ");
+  const blocks: { rows: Line[]; index: number }[] = same.map((s) => {
+    const mode = s.index === step.index ? "current" : s.index < step.index ? "done" : "future";
+    const code = stepCodeLines(src, s.proof.range.start.line, s.proof.range.end.line).map((t) => t.replace(/\s*--\s*@step\s+\S+/, ""));
+    const left = code.flatMap((t, i) =>
+      wrapSegs(
+        [
+          { text: mode === "current" && i === 0 ? "▶" : " ", color: C.hl, bold: true },
+          { text: `${String(s.index + 1).padStart(2)}. `, color: mode === "current" ? C.hl : undefined, dim: mode !== "current" || i > 0 },
+          ...leanSegs(t, mode),
+        ],
+        leftW,
+        "       ",
+      ),
+    );
+    const base: Omit<Seg, "text"> = mode === "future" ? { dim: true } : mode === "current" ? { bold: true } : {};
+    const right = wrapSegs([...inline(s.content.text || s.content.title, rightW, base)], rightW, "");
+    return { rows: sideBySide(left, right, leftW, 3).map((l, i) => (mode === "current" && i > 0 ? l : l)), index: s.index };
+  });
+  // 入りきらなければ、いまの手を中心に前後を省く
+  const total = (bs: typeof blocks) => bs.reduce((a, b) => a + b.rows.length + 1, 0);
+  let lo = blocks.findIndex((b) => b.index === step.index);
+  let hi = lo;
+  const budget = maxLines - headLeft.length - 1;
+  while (true) {
+    const canLo = lo > 0 && total(blocks.slice(lo - 1, hi + 1)) <= budget;
+    const canHi = hi < blocks.length - 1 && total(blocks.slice(lo, hi + 2)) <= budget;
+    if (!canLo && !canHi) break;
+    if (canHi && (hi - (blocks.findIndex((b) => b.index === step.index)) <= (blocks.findIndex((b) => b.index === step.index)) - lo || !canLo)) hi++;
+    else lo--;
+  }
+  const out: Line[] = [...sideBySide(headLeft, headRight, leftW, 3)];
+  if (lo > 0) out.push(plain(`      ⋮（前の ${lo} 手）`, { dim: true }));
+  blocks.slice(lo, hi + 1).forEach((b) => {
+    out.push(...b.rows);
+    out.push([{ text: " ".repeat(leftW + 1) }, { text: "", dim: true }]);
+  });
+  if (hi < blocks.length - 1) out.push(plain(`      ⋮（このあと ${blocks.length - 1 - hi} 手）`, { dim: true }));
+  return out;
+}
+
 export function stageLines(lesson: Lesson, state: ViewState, width: number, height: number): Line[] {
   const step = lesson.steps[state.stepIndex]!;
   const lines: Line[] = [];
@@ -132,15 +204,17 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   ]);
   lines.push([]);
 
-  // 紙の証明
-  lines.push(box(lesson.generated ? "紙の証明（AI の説明・未検証）" : "紙の証明", width));
+  // 対訳：左に Lean、右にその手の紙の証明（省略しない文）。一手ごとに高さをそろえる
+  lines.push(box(`対訳　Lean（${lesson.generated ? "AI の例" : lesson.content.leanFile.split("/").pop()}） ⇄ 紙の証明${lesson.generated ? "（AI の説明・未検証）" : ""}`, width));
+  lines.push(...bilingualBlock(lesson, state, width, Math.max(10, Math.floor(height * 0.55))));
+  // いまの手で使ったタクティク・補題の意味と、この手の数式
+  const src0 = lesson.proof.source.split("\n");
+  const code0 = src0.slice(step.proof.range.start.line - 1, step.proof.range.end.line).join("\n");
+  for (const g of glossForCode(code0)) {
+    lines.push(...wrapSegs([{ text: "  ", }, { text: g.term, color: g.kind === "tactic" ? "cyan" : "blue", bold: true }, { text: `  ${g.meaning}` }], width, "      "));
+  }
+  if (step.content.syntax) lines.push(...wrapSegs([{ text: "  読み方  ", color: C.hl, bold: true }, ...inline(step.content.syntax, width - 12)], width, "          "));
   for (const t of step.tex) lines.push(...displayMath(t.tex, state, width));
-  if (step.content.text) lines.push(...wrapSegs([{ text: "  " }, ...inline(step.content.text, width - 2)], width, "  "));
-  lines.push([]);
-
-  // Lean：定理の証明全体（印の行は隠す）。済んだ手は普通、いまの手は光らせ、この先は薄く。下に読み下し
-  lines.push(box(`Lean（${lesson.generated ? "AI の例" : lesson.content.leanFile.split("/").pop()}）`, width));
-  lines.push(...leanBlock(lesson, state, width, Math.max(8, Math.floor(height * 0.4))));
   lines.push([]);
 
   // 前後の状態の差分

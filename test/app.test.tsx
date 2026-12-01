@@ -39,26 +39,21 @@ function mount(services: Partial<Services> = {}, columns = 180) {
   return { ...r, type, frame: () => r.lastFrame() ?? "" };
 }
 
-/** ステージの Lean で ▶ が付いた行番号 */
-function highlightedLines(frame: string): number[] {
-  return [...frame.matchAll(/(?:^|\n)▶\s*(\d+) /g)].map((m) => Number(m[1]));
-}
 
 describe("TUI", () => {
   it("次へ・一つ戻って で、ステージの紙の証明・Lean の行・前後の状態がそろって動く", async () => {
     const app = mount();
-    const l = lessons()[DM()]!;
     await app.type("\x0e"); // Ctrl+N
     await app.type("\x1b[C"); // →（入力欄が空なら次の一手）
     expect(app.frame()).toContain("一手 3/19  ↔ を二方向に分ける");
-    expect(highlightedLines(app.frame())).toEqual([l.steps[2]!.proof.range.start.line]);
+    expect(app.frame()).toMatch(/▶\s*3\.\s+constructor/); // 対訳でいまの手に ▶
     expect(app.frame()).toContain("ゴールが 1 つから 2 つになった");
 
     await app.type("一つ戻って");
     await app.type("\r");
     const f = app.frame();
     expect(f).toContain("一手 2/19  所属を論理式に言い換える");
-    expect(highlightedLines(f)).toEqual([l.steps[1]!.proof.range.start.line]);
+    expect(f).toMatch(/▶\s*2\.\s+simp only/);
     expect(f).toContain("¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B");
     app.unmount();
   });
