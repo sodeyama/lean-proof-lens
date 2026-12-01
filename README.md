@@ -295,9 +295,10 @@ Most figures are written as a kind plus numbers; `src/core/figureGallery.ts` has
 | `graph` | states and arrows (for example a Markov chain) |
 | `function` | graphs of `y = f(x)` from expressions such as `x^2` or `sin(2*x)`, with a shaded area, points, and vertical lines |
 | `sequence` | a sequence converging to a limit, with an ε band |
-| `density` | normal, uniform, and exponential densities, with a shaded probability |
+| `density` | normal, uniform, exponential, chi-squared, and gamma densities, with a shaded probability |
+| `simulation` | a seeded random experiment: draw a sample, compute a statistic (sum, mean, sum of squares, max, min, variance) many times, and overlay the theoretical density |
 | `histogram` | a histogram from counts or samples |
-| `scatter` | a scatter plot with group means, a line, or a direction arrow |
+| `scatter` | a scatter plot with group means, a line, a direction arrow, or covariance ellipses |
 | `boxplot` | box plots of several groups |
 | `svg` | anything else: an SVG body with named colours such as `{blue}`; no scripts or external references |
 
@@ -427,6 +428,7 @@ If Lean accepts the code, `o` opens it step by step. Goals and hypotheses come f
 | Statistics | Descriptive statistics | `speed-zones` | A bar chart of synthetic speeds split into half-open zones: boundary values and disjoint neighbouring zones | `SpeedZones.lean` |
 |  | Multivariate analysis | `fisher-lda` | Fisher's discriminant analysis: with the inner product given by the within-class scatter, the criterion is bounded by Cauchy–Schwarz and maximized by w = S_W⁻¹(μ₁ − μ₀) | `Fisher.lean` |
 |  | Bayesian statistics | `metropolis-hastings` | The Metropolis–Hastings algorithm: with acceptance probability min(1, π(y)q(y→x) / (π(x)q(x→y))) both flows equal the smaller weight, so detailed balance holds; the acceptance probability lies in (0, 1] | `Metropolis.lean` |
+|  |  | `wishart` | The Wishart density read part by part (formula lens): the trace inside exp and the p = 1 case (a gamma density) are proved in Lean; the other parts are tied to Mathlib definitions or checked with random numbers | `Wishart.lean` |
 | Linear algebra | Linear maps | `linear-zero` | A linear map sends 0 to 0 (0 = 0 · 0, map_smul, zero_smul) | `LinearZero.lean` |
 |  |  | `linear-ker-add` | The kernel is closed under addition (map_add, rewriting with the hypotheses) | `KernelAdd.lean` |
 | Calculus | Derivatives | `deriv-square` | (x · x)' = 2x by the product rule (HasDerivAt.mul) | `DerivSquare.lean` |
@@ -459,5 +461,23 @@ The axiom check shows that `compl_union_eq` uses only `propext` and `Quot.sound`
    - `npm run lean:extract -- --server <lesson id>…` runs them all with the resident Lean, loading Mathlib once.
    - `npm run lean:extract -- <lesson id>` runs one lesson.
 5. Run `npm test`. Loading stops if a step ID is missing or extra between the lesson and the Lean file, or if a TeX fragment or diagram region does not exist.
+
+### Formula pages (fields where the proof is not the point)
+
+In statistics, optimization, and similar fields, a lesson usually explains a formula rather than proves a theorem. Such a lesson adds `formulas` to `lesson.json`: one page per formula, split into parts (`factors`). The overview shows the formula, with the selected part coloured, and the parts with a mark that says how sure each one is:
+
+| Mark (`evidence`) | Meaning | What opens |
+| --- | --- | --- |
+| Proved in Lean (`proved`) | the part is a theorem in the Lean file (`decls`) | the statement and each step, Lean on the left and words on the right |
+| Checked with random numbers (`sampled`) | a seeded simulation matches the formula | the reading of the formula, a note that it is not proved, and the figure |
+| Definition (`definition`) | the part is tied to Mathlib names (`names`) | the reading, and the names to open with `#check` and `#print` |
+| Explanation only (`explained`) | words only | the reading and a note that it is not proved |
+
+- `formulas[].decls` lists the theorems gathered on that page; a formula page needs at least one.
+- `factors[].tex` must be a piece of the formula's TeX; it is the part that gets coloured.
+- `factors[].children` nests parts inside a part.
+- Loading stops if a proved part has no theorem, a sampled part has no figure, or a part's TeX is not in the formula.
+
+`wishart` is the example. Lessons that follow a commercial book go in `content/private/`, which is not committed.
 
 The TeX, diagrams, and prose are written by people and are not formally verified. On screen, only the before/after proof states are marked as Lean's output.

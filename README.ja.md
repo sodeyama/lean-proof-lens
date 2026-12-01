@@ -248,9 +248,10 @@ Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲
 | `graph` | 状態と矢印（マルコフ連鎖など） |
 | `function` | 関数のグラフ（`x^2`・`sin(2*x)` のような式で書く。面積の塗り・点・縦線） |
 | `sequence` | 点列の収束（ε の帯） |
-| `density` | 確率密度（正規・一様・指数。区間の確率に色） |
+| `density` | 確率密度（正規・一様・指数・カイ二乗・ガンマ。区間の確率に色） |
+| `simulation` | 種を固定した乱数の実験。標本を引いて統計量（和・平均・二乗和・最大・最小・分散）を何度も作り、理論の密度を重ねる |
 | `histogram` | ヒストグラム（度数か標本から） |
-| `scatter` | 散布図（群の平均・直線・向きの矢印） |
+| `scatter` | 散布図（群の平均・直線・向きの矢印・共分散の楕円） |
 | `boxplot` | 箱ひげ図 |
 | `svg` | それ以外は SVG の本体を書く（色は `{blue}` などの名前。script と外部の参照は使えない） |
 
@@ -330,6 +331,7 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 | 統計学 | 記述統計 | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値と、隣のゾーンが交わらないこと | `SpeedZones.lean` |
 |  | 多変量解析 | `fisher-lda` | フィッシャーの判別分析。クラス内の散らばりで決まる内積で書くと、判別基準はコーシー＝シュワルツで押さえられ、w = S_W⁻¹(μ₁ − μ₀) で最大 | `Fisher.lean` |
 |  | ベイズ統計 | `metropolis-hastings` | メトロポリス・ヘイスティングス法。受理確率 min(1, π(y)q(y→x) / (π(x)q(x→y))) で、両向きの流れが重みの小さいほうに等しくなり、詳細釣り合いが成り立つ。受理確率は 0 より大きく 1 以下 | `Metropolis.lean` |
+|  |  | `wishart` | ウィシャート分布の密度を部品に分けて読む（式の lens）。exp の中のトレースと、p = 1 でガンマ分布に戻ることは Lean で証明。ほかの部品は Mathlib の定義か、乱数で確かめる | `Wishart.lean` |
 | 線形代数 | 線形写像 | `linear-zero` | 線形写像は 0 を 0 に送る（0 = 0 · 0、map_smul、zero_smul） | `LinearZero.lean` |
 |  |  | `linear-ker-add` | 核は和で閉じる（map_add、仮定で書き換え） | `KernelAdd.lean` |
 | 微分積分 | 微分 | `deriv-square` | 積の微分で (x · x)' = 2x（HasDerivAt.mul） | `DerivSquare.lean` |
@@ -351,5 +353,23 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 3. `content/lessons/<教材 ID>/lesson.json` を書く（英語版は同じ骨組みで `lesson.en.json`）（`course`・`learn`・`prerequisites`・`minutes` は教材ページに出る）（`src/core/types.ts` の `LessonContent`）。`parts[].decl` は定理の完全名（example なら `example@<行>`）。各 `steps[]` に stepId・TeX 断片 ID・図の領域 ID・何が変わったか／なぜ正当か／文法・固定ヒントを書く。図は `venn`（領域 `outside` `a` `b` `ab`）か `bars`（領域 `zone<i>` と `edge:<値>`）か `none`。
 4. `npm run lean:extract -- --server <教材 ID>…`（常駐の Lean でまとめて。Mathlib の読み込みは 1 回）か `npm run lean:extract -- <教材 ID>` で `content/generated/<教材 ID>.proof.json` を作る。検証に失敗すると終了コード 1。
 5. `npm test`。教材と Lean の stepId の過不足、存在しない TeX 断片・図の領域があれば読み込みで止まる。
+
+### 式のページ（証明が主役でない分野）
+
+統計・最適化などでは、定理の証明より、式の意味を説明する教材が多い。そうした教材は `lesson.json` に `formulas` を足す。式ごとに 1 ページで、式を部品（`factors`）に分ける。全容には式（選んだ部品に色が付く）と部品の一覧が出て、部品ごとに確かさの印が付く。
+
+| 印（`evidence`） | 意味 | 開くと出るもの |
+| --- | --- | --- |
+| Lean で証明（`proved`） | 部品が Lean のファイルの定理（`decls`） | 主張と手の一行ずつ（左が Lean、右が言葉） |
+| 乱数で確認（`sampled`） | 種を固定した乱数の結果が式と合う | 式の読み、証明していないことの断り、図 |
+| 定義（`definition`） | Mathlib の名前（`names`）につながる | 式の読みと、`#check`・`#print` で開ける名前 |
+| 説明のみ（`explained`） | 言葉だけ | 式の読みと、証明していないことの断り |
+
+- `formulas[].decls` は、そのページにまとめる定理。式のページには少なくとも 1 つ要る。
+- `factors[].tex` は式の TeX の一部で、選ぶとそこに色が付く。
+- `factors[].children` で、部品の中に部品を入れられる。
+- 証明の印なのに定理が無い、乱数の印なのに図が無い、部品の TeX が式に無い、のどれかがあれば読み込みで止まる。
+
+見本は `wishart`。市販の本に沿う教材は、git に入れない `content/private/` に置く。
 
 TeX と図と日本語は人が書いたもので、形式検証はされていない。画面でも「Lean の出力」は前後の状態だけと区別している。
