@@ -168,6 +168,8 @@ export interface LessonContent {
   prerequisites?: string[];
   /** おおよその時間（分） */
   minutes?: number;
+  /** カリキュラムの予定の節から作った教材なら、その予定の id */
+  planId?: string;
   parts: LessonPart[];
   tex: TexFragment[];
   diagram: Diagram;

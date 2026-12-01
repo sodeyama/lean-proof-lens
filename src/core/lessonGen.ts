@@ -143,7 +143,7 @@ export function parseLessonGen(raw: unknown): LessonGen {
 }
 
 /** Lean が受理した案から教材を作る（proof は Lean で処理した結果） */
-export function lessonFromGen(id: string, gen: LessonGen, proof: ProofData, meta: { topic: string; createdAt: string }): LessonContent {
+export function lessonFromGen(id: string, gen: LessonGen, proof: ProofData, meta: { topic: string; createdAt: string; planId?: string; course?: string }): LessonContent {
   const byId = new Map(gen.steps.map((s) => [s.stepId, s]));
   const tex = proof.steps.flatMap((p) => {
     const g = byId.get(p.stepId);
@@ -171,7 +171,8 @@ export function lessonFromGen(id: string, gen: LessonGen, proof: ProofData, meta
     order: 10_000,
     leanFile: `${id}.lean`,
     intro: `${gen.intro}（「${meta.topic}」から ${meta.createdAt.slice(0, 10)} に作った教材。説明と数式は AI の提案で未検証、ゴールと仮定は Lean の出力）`,
-    course: "チャットから作った教材",
+    course: meta.course ?? "チャットから作った教材",
+    ...(meta.planId ? { planId: meta.planId } : {}),
     learn: gen.learn,
     prerequisites: [],
     minutes: Math.max(5, proof.steps.length * 2),

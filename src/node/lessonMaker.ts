@@ -35,6 +35,9 @@ export async function makeLesson(
     maxAttempts?: number;
     now?: () => Date;
     save?: boolean;
+    /** カリキュラムの予定の節から作るとき */
+    planId?: string;
+    course?: string;
   },
 ): Promise<MakeResult> {
   if (!deps.provider.generate) return { ok: false, reason: `${deps.provider.label} では教材を作れません（AI のチューター claude か codex を選んでください：/tutor claude）`, attempts: 0 };
@@ -74,7 +77,7 @@ export async function makeLesson(
       deps.onProgress?.({ stage: "saving", attempt });
       const createdAt = (deps.now?.() ?? new Date()).toISOString();
       const id = `gen-${createdAt.replace(/[^0-9]/g, "").slice(0, 14)}`;
-      const content = lessonFromGen(id, gen, proof, { topic, createdAt });
+      const content = lessonFromGen(id, gen, proof, { topic, createdAt, planId: deps.planId, course: deps.course });
       const lesson = generatedLesson(content, proof);
       if (deps.save !== false) saveGenerated(content, proof);
       return { ok: true, lesson, attempts: attempt };
@@ -108,4 +111,13 @@ export function loadGeneratedLessons(dir = generatedDir()): { lessons: Lesson[];
     }
   }
   return { lessons, errors };
+}
+
+/** content/courses/*.json のカリキュラムを読む */
+export function loadCurricula(dir: string): import("../core/curriculum.ts").Curriculum[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
 }
