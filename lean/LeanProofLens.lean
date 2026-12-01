@@ -25,3 +25,4 @@ import LeanProofLens.Lessons.OpenUnion
 import LeanProofLens.Lessons.ClosedSets
 import LeanProofLens.Lessons.ContComp
 import LeanProofLens.Lessons.BallOpen
+import LeanProofLens.Lessons.Wishart

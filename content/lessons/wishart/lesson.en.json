@@ -1,0 +1,882 @@
+{
+  "id": "wishart",
+  "title": "Statistics: reading the Wishart density",
+  "order": 350,
+  "leanFile": "LeanProofLens/Lessons/Wishart.lean",
+  "field": "Statistics",
+  "course": "Multivariate analysis",
+  "intro": "Read the density of the Wishart distribution — the law of the scatter matrix S made from normal points — part by part. Parts proved in Lean (the trace inside exp, and the reduction to a gamma density for p = 1), parts tied to Mathlib definitions, and parts checked with random numbers are marked as such.",
+  "learn": [
+    "Split the density into parts and read what each part means",
+    "Check tr(Σ⁻¹S) = Σᵢ xᵢᵀΣ⁻¹xᵢ in Lean and see that the exponent comes from the product of n normal densities",
+    "Check in Lean that p = 1 gives the gamma distribution (σ²χ²ₙ)"
+  ],
+  "prerequisites": [
+    "fisher-lda"
+  ],
+  "minutes": 25,
+  "parts": [
+    {
+      "id": "trace",
+      "decl": "LeanProofLens.Wishart.trace_scatter",
+      "title": "Inside exp: the trace as a sum",
+      "statement": {
+        "ja": "For a p×p matrix A and points x₁, …, xₙ, tr(A Σᵢ xᵢxᵢᵀ) = Σᵢ xᵢᵀ A xᵢ.",
+        "tex": "\\operatorname{tr}\\Big(A \\sum_{i=1}^{n} x_i x_i^{\\top}\\Big) = \\sum_{i=1}^{n} x_i^{\\top} A\\, x_i"
+      }
+    },
+    {
+      "id": "one",
+      "decl": "LeanProofLens.Wishart.wishartOne_eq_gamma",
+      "title": "For p = 1, a gamma distribution",
+      "statement": {
+        "ja": "For v > 0 and s ≥ 0, the Wishart density with p = 1 equals the gamma density with shape n/2 and rate 1/(2v) (σ²χ²ₙ when v = σ²).",
+        "tex": "\\frac{s^{(n-2)/2}\\, e^{-s/(2v)}}{2^{n/2}\\, v^{n/2}\\,\\Gamma(n/2)} = \\frac{(1/(2v))^{n/2}}{\\Gamma(n/2)}\\, s^{n/2-1} e^{-s/(2v)}"
+      },
+      "figureIds": [
+        "f.chisq"
+      ]
+    }
+  ],
+  "tex": [],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "wt.sum",
+      "title": "Move the trace inside the sum",
+      "text": "Distribute $A$ over the sum and swap the trace with the sum: $\\operatorname{tr}(A\\sum_i x_ix_i^\\top) = \\sum_i \\operatorname{tr}(A\\,x_ix_i^\\top)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal became ∑ i, (A * vecMulVec (x i) (x i)).trace = ∑ i, x i ⬝ᵥ A *ᵥ x i (the trace moved inside the sum).",
+      "why": "Matrix products distribute over sums (Matrix.mul_sum). The trace is a sum of diagonal entries, so it commutes with sums (Matrix.trace_sum).",
+      "syntax": "rw [Matrix.mul_sum, Matrix.trace_sum]. Rewrites from left to right.",
+      "hints": [
+        "Are A Σᵢ (…) and Σᵢ A (…) the same?"
+      ]
+    },
+    {
+      "stepId": "wt.each",
+      "title": "It is enough to show it term by term",
+      "text": "Both sides are sums over $i$, so it is enough to show the terms are equal for each $i$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal became a single term: (A * vecMulVec (x i) (x i)).trace = x i ⬝ᵥ A *ᵥ x i.",
+      "why": "Finset.sum_congr: if the index sets are the same and each term is equal, the sums are equal.",
+      "syntax": "refine Finset.sum_congr rfl fun i _ => ?_. The ?_ is the goal left over (the equation for each term).",
+      "hints": [
+        "How do we reduce an equation of sums to an equation of terms?"
+      ]
+    },
+    {
+      "stepId": "wt.outer",
+      "title": "The trace of an outer product is an inner product",
+      "text": "$A\\,(x x^\\top) = (Ax)\\,x^\\top$ and $\\operatorname{tr}(u v^\\top) = u \\cdot v$, so $\\operatorname{tr}(A\\,x_ix_i^\\top) = (Ax_i)\\cdot x_i$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal became A *ᵥ x i ⬝ᵥ x i = x i ⬝ᵥ A *ᵥ x i (the two sides differ only in the order of the dot product).",
+      "why": "Matrix.mul_vecMulVec: $M(xy^\\top) = (Mx)y^\\top$. Matrix.trace_vecMulVec: $\\operatorname{tr}(ab^\\top) = a\\cdot b$ (the sum of the diagonal entries $a_jb_j$).",
+      "syntax": "rw [Matrix.mul_vecMulVec, Matrix.trace_vecMulVec].",
+      "hints": [
+        "What are the diagonal entries of x xᵀ?"
+      ]
+    },
+    {
+      "stepId": "wt.comm",
+      "title": "Swap the order of the inner product",
+      "text": "$(Ax_i)\\cdot x_i = x_i\\cdot(Ax_i) = x_i^\\top A x_i$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "The dot product is symmetric (dotProduct_comm).",
+      "syntax": "exact dotProduct_comm _ _. Each _ is an argument Lean fills in.",
+      "hints": [
+        "Are u · v and v · u the same?"
+      ]
+    },
+    {
+      "stepId": "w1.unfold",
+      "title": "Unfold both sides",
+      "text": "Unfold wishartOne on the left and the gamma density gammaPDFReal on the right. Since $s \\ge 0$, the case split of the density takes the \"$0 \\le s$\" branch.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal became the equation with both sides unfolded: s ^ ((n − 1 − 1)/2) * exp(…) / (…) = (1/(2v)) ^ (n/2) / Γ(n/2) * s ^ (n/2 − 1) * exp(…).",
+      "why": "Both are just definitions. if_pos hs picks the branch where 0 ≤ s holds.",
+      "syntax": "rw [wishartOne, ProbabilityTheory.gammaPDFReal, if_pos hs].",
+      "hints": [
+        "What is the gamma density when s < 0?"
+      ]
+    },
+    {
+      "stepId": "w1.rate",
+      "title": "Split the power of the rate",
+      "text": "$\\left(\\frac{1}{2v}\\right)^{n/2} = \\frac{1}{2^{n/2}\\, v^{n/2}}$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis hr : (1 / (2 * v)) ^ (n / 2) = 1 / (2 ^ (n / 2) * v ^ (n / 2)) was added.",
+      "why": "Powers of positive numbers split over inverses and products (Real.inv_rpow, Real.mul_rpow).",
+      "syntax": "have hr : … := by rw [...]. Names the proved equation hr and adds it as a hypothesis.",
+      "hints": [
+        "When can we use (ab)^c = a^c b^c?"
+      ]
+    },
+    {
+      "stepId": "w1.pow",
+      "title": "Match the exponent of s",
+      "text": "$(n-1-1)/2 = n/2 - 1$. The exponent of $|S|$ for p = 1 takes the same form as the $s^{a-1}$ of the gamma density ($a = n/2$).",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis he : (n - 1 - 1) / 2 = n / 2 - 1 was added.",
+      "why": "Plain algebra (ring).",
+      "syntax": "have he : … := by ring.",
+      "hints": [
+        "What is (n − p − 1)/2 with p = 1?"
+      ]
+    },
+    {
+      "stepId": "w1.arg",
+      "title": "Match the argument of exp",
+      "text": "$-\\frac{1}{2}(v^{-1}s) = -\\left(\\frac{1}{2v}\\,s\\right)$.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis ha : -(1 / 2) * (v⁻¹ * s) = -(1 / (2 * v) * s) was added.",
+      "why": "Fraction arithmetic (field_simp).",
+      "syntax": "have ha : … := by field_simp.",
+      "hints": [
+        "What is ½ · s/v as one fraction?"
+      ]
+    },
+    {
+      "stepId": "w1.close",
+      "title": "Rewrite and finish by calculation",
+      "text": "After rewriting with hr, he and ha, both sides are the same products and quotients in a different order.",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "After the rewrites, commutative ring arithmetic (ring) makes both sides equal.",
+      "syntax": "rw [hr, he, ha, mul_one], then ring. mul_one turns n * 1 into n.",
+      "hints": [
+        "Is what remains only a reordering?"
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "id": "wishart",
+      "title": "The Wishart density",
+      "statement": {
+        "ja": "If x₁, …, xₙ are independent N_p(0, Σ), then S = Σᵢ xᵢxᵢᵀ follows W_p(Σ, n), and for n ≥ p its density is",
+        "tex": "f(S) = \\frac{|S|^{(n-p-1)/2}\\,\\exp\\left(-\\frac{1}{2}\\operatorname{tr}(\\Sigma^{-1}S)\\right)}{2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)}, \\qquad S = \\sum_{i=1}^{n} x_i x_i^{\\top}"
+      },
+      "decls": [
+        "LeanProofLens.Wishart.trace_scatter",
+        "LeanProofLens.Wishart.wishartOne_eq_gamma"
+      ],
+      "factors": [
+        {
+          "id": "w.S",
+          "expr": "S = Σᵢ xᵢxᵢᵀ",
+          "tex": "S = \\sum_{i=1}^{n} x_i x_i^{\\top}",
+          "evidence": "definition",
+          "means": "The scatter matrix (p×p): the spreads of the n points added up",
+          "explain": "Take n points $x_i$ with mean 0 and add up $x_i x_i^\\top$. It is n times the sample covariance matrix (when the mean is known to be 0). If n ≥ p it is positive definite with probability 1.",
+          "lines": [
+            "S = x₁x₁ᵀ + x₂x₂ᵀ + … + xₙxₙᵀ",
+            "(S)ⱼₖ = Σᵢ xᵢⱼ xᵢₖ"
+          ],
+          "names": [
+            "Matrix.vecMulVec"
+          ],
+          "children": [
+            {
+              "id": "w.outer",
+              "expr": "xᵢxᵢᵀ",
+              "tex": "x_i x_i^{\\top}",
+              "evidence": "definition",
+              "means": "The spread made by one point (p×p, rank 1)",
+              "explain": "The product of the column vector $x$ and the row vector $x^\\top$ (outer product). Entry (j, k) is $x_j x_k$. For p = 1 it is $x^2$. Its trace is $x^\\top x = \\|x\\|^2$.",
+              "lines": [
+                "(x xᵀ)ⱼₖ = xⱼ xₖ",
+                "tr(x xᵀ) = xᵀx = ‖x‖²"
+              ],
+              "names": [
+                "Matrix.vecMulVec",
+                "Matrix.trace_vecMulVec"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "w.mean",
+          "expr": "E[S] = nΣ",
+          "evidence": "sampled",
+          "means": "The mean is n times the true covariance, so S/n estimates Σ",
+          "explain": "Each term has mean $E[x_i x_i^\\top] = \\Sigma$ (the definition of covariance with mean 0). Adding n of them gives $E[S] = n\\Sigma$. The figure shows the ellipse of S/n from 200 points (green) and that of the true Σ (yellow).",
+          "lines": [
+            "E[xᵢxᵢᵀ] = Σ",
+            "E[S] = Σᵢ E[xᵢxᵢᵀ] = nΣ"
+          ],
+          "figureIds": [
+            "f.cov"
+          ]
+        },
+        {
+          "id": "w.exp",
+          "expr": "exp(−½ tr(Σ⁻¹S))",
+          "tex": "\\exp\\left(-\\frac{1}{2}\\operatorname{tr}(\\Sigma^{-1}S)\\right)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Wishart.trace_scatter"
+          ],
+          "means": "The n normal factors exp(−½ xᵀΣ⁻¹x) multiplied together",
+          "explain": "What Lean checks is $\\operatorname{tr}(A S) = \\sum_i x_i^\\top A x_i$. With $A = \\Sigma^{-1}$, $\\prod_i \\exp(-\\tfrac12 x_i^\\top\\Sigma^{-1}x_i) = \\exp(-\\tfrac12 \\operatorname{tr}(\\Sigma^{-1}S))$. This is why the density can be written with S alone, without looking at the points one by one.",
+          "names": [
+            "Matrix.trace",
+            "Matrix.trace_vecMulVec",
+            "Matrix.mul_vecMulVec"
+          ]
+        },
+        {
+          "id": "w.det",
+          "expr": "|S|^((n−p−1)/2)",
+          "tex": "|S|^{(n-p-1)/2}",
+          "evidence": "sampled",
+          "means": "How volume stretches when we change variables from the points to S",
+          "explain": "We gather np numbers (the coordinates of the points) into p(p+1)/2 numbers (the entries of S). The size of the set of points giving the same S is proportional to $|S|^{(n-p-1)/2}$. For p = 1 this is $s^{n/2-1}$, exactly the $s^{k/2-1}$ in the chi-squared density. The figure shows a histogram of $S_{11}/\\sigma_{11}$ made with random numbers (chi-squared with 5 degrees of freedom) and the density from the formula.",
+          "lines": [
+            "p = 1: |S|^((n−2)/2) = s^(n/2 − 1)",
+            "χ²ₙ: density ∝ s^(n/2 − 1) e^(−s/2)",
+            "n < p: S is not positive definite (no density)"
+          ],
+          "figureIds": [
+            "f.sim"
+          ]
+        },
+        {
+          "id": "w.const",
+          "expr": "2^(np/2) |Σ|^(n/2) Γ_p(n/2)",
+          "tex": "2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)",
+          "evidence": "definition",
+          "means": "The constant that makes the total integral 1. Γ_p is the multivariate gamma function",
+          "explain": "$\\Gamma_p(a) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\!\\left(a - \\tfrac{j-1}{2}\\right)$. For p = 1 it is the ordinary gamma function. $|\\Sigma|$ is the determinant. Mathlib has Γ (Real.Gamma) and the determinant (Matrix.det).",
+          "lines": [
+            "Γ_p(a) = π^(p(p−1)/4) Πⱼ Γ(a − (j−1)/2)",
+            "Γ₁(a) = Γ(a)"
+          ],
+          "names": [
+            "Real.Gamma",
+            "Matrix.det"
+          ]
+        },
+        {
+          "id": "w.one",
+          "expr": "when p = 1",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Wishart.wishartOne_eq_gamma"
+          ],
+          "means": "It becomes the density of σ²χ²ₙ (the gamma distribution Gamma(n/2, 1/(2σ²)))",
+          "explain": "Put p = 1, $S = s$, $\\Sigma = v\\,(=\\sigma^2)$ into the general formula, and it agrees with Mathlib's gamma density gammaPDFReal (shape n/2, rate 1/(2v)). The figure shows chi-squared densities with 2, 5 and 10 degrees of freedom.",
+          "names": [
+            "ProbabilityTheory.gammaPDFReal"
+          ],
+          "figureIds": [
+            "f.chisq"
+          ]
+        }
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.cov",
+      "kind": "scatter",
+      "points": [
+        {
+          "x": -0.36,
+          "y": 0.23
+        },
+        {
+          "x": -0.32,
+          "y": -0.47
+        },
+        {
+          "x": -1.32,
+          "y": -0.98
+        },
+        {
+          "x": 1.57,
+          "y": 1.32
+        },
+        {
+          "x": 1.47,
+          "y": 1.1
+        },
+        {
+          "x": 0.56,
+          "y": 0.5
+        },
+        {
+          "x": -2.36,
+          "y": -0.66
+        },
+        {
+          "x": 0.72,
+          "y": 0.87
+        },
+        {
+          "x": -2.39,
+          "y": -2.98
+        },
+        {
+          "x": -1.26,
+          "y": -1.17
+        },
+        {
+          "x": 0.43,
+          "y": 0.22
+        },
+        {
+          "x": 0.74,
+          "y": -0.13
+        },
+        {
+          "x": 0.44,
+          "y": 0.61
+        },
+        {
+          "x": -0.93,
+          "y": 0.96
+        },
+        {
+          "x": 0.79,
+          "y": 1.53
+        },
+        {
+          "x": -0.88,
+          "y": -1.18
+        },
+        {
+          "x": -0.49,
+          "y": -0.39
+        },
+        {
+          "x": 0.89,
+          "y": 0.76
+        },
+        {
+          "x": -0.63,
+          "y": -1.22
+        },
+        {
+          "x": -0.74,
+          "y": 0.64
+        },
+        {
+          "x": -1.14,
+          "y": -0.47
+        },
+        {
+          "x": 0.6,
+          "y": -0.95
+        },
+        {
+          "x": 0.07,
+          "y": 1.19
+        },
+        {
+          "x": -2.85,
+          "y": -1.99
+        },
+        {
+          "x": -0.15,
+          "y": -0.81
+        },
+        {
+          "x": 0.7,
+          "y": 0.37
+        },
+        {
+          "x": -2.07,
+          "y": -0.51
+        },
+        {
+          "x": 0.95,
+          "y": 1.4
+        },
+        {
+          "x": 2.04,
+          "y": 1.54
+        },
+        {
+          "x": 0.17,
+          "y": -1.05
+        },
+        {
+          "x": 0.87,
+          "y": -0.02
+        },
+        {
+          "x": -0.64,
+          "y": -1.5
+        },
+        {
+          "x": -1.37,
+          "y": -1.29
+        },
+        {
+          "x": 1.82,
+          "y": -0.7
+        },
+        {
+          "x": -2.06,
+          "y": -1.03
+        },
+        {
+          "x": 2.04,
+          "y": 1.74
+        },
+        {
+          "x": -2.69,
+          "y": -3.84
+        },
+        {
+          "x": 0.51,
+          "y": -0.35
+        },
+        {
+          "x": -1.58,
+          "y": -0.09
+        },
+        {
+          "x": 1.56,
+          "y": 1.07
+        },
+        {
+          "x": 0.35,
+          "y": 0.59
+        },
+        {
+          "x": 2.25,
+          "y": 1.9
+        },
+        {
+          "x": 0.73,
+          "y": 0.92
+        },
+        {
+          "x": -2.22,
+          "y": -0.2
+        },
+        {
+          "x": 1.35,
+          "y": 1.28
+        },
+        {
+          "x": -2.79,
+          "y": -2.23
+        },
+        {
+          "x": 1.19,
+          "y": -0.88
+        },
+        {
+          "x": -0.26,
+          "y": 0.74
+        },
+        {
+          "x": -1.85,
+          "y": 0.31
+        },
+        {
+          "x": 0.78,
+          "y": 0.34
+        },
+        {
+          "x": 0.46,
+          "y": 0.85
+        },
+        {
+          "x": 0.17,
+          "y": 1.11
+        },
+        {
+          "x": -0.94,
+          "y": -0.93
+        },
+        {
+          "x": 1.47,
+          "y": 0.91
+        },
+        {
+          "x": -1.25,
+          "y": 0.09
+        },
+        {
+          "x": 2.07,
+          "y": 0.85
+        },
+        {
+          "x": -1.95,
+          "y": -1.29
+        },
+        {
+          "x": -0.21,
+          "y": -0.39
+        },
+        {
+          "x": 1.99,
+          "y": 0.29
+        },
+        {
+          "x": 1.78,
+          "y": -0.05
+        },
+        {
+          "x": -1.11,
+          "y": -0.11
+        },
+        {
+          "x": 1.6,
+          "y": 1.72
+        },
+        {
+          "x": 0.49,
+          "y": 0.42
+        },
+        {
+          "x": 0.22,
+          "y": 0.64
+        },
+        {
+          "x": -0.25,
+          "y": 0.1
+        },
+        {
+          "x": 0.81,
+          "y": 0.49
+        },
+        {
+          "x": 1.08,
+          "y": 1.15
+        },
+        {
+          "x": 2.84,
+          "y": 1.99
+        },
+        {
+          "x": -0.6,
+          "y": -0.69
+        },
+        {
+          "x": -0.02,
+          "y": 0.8
+        },
+        {
+          "x": -0.48,
+          "y": 0.06
+        },
+        {
+          "x": 2.6,
+          "y": -0.71
+        },
+        {
+          "x": -1.59,
+          "y": -0.74
+        },
+        {
+          "x": 0.56,
+          "y": 0.55
+        },
+        {
+          "x": -0.61,
+          "y": 0.21
+        },
+        {
+          "x": 0.4,
+          "y": -0.22
+        },
+        {
+          "x": 3.44,
+          "y": 2.38
+        },
+        {
+          "x": -0.78,
+          "y": -0.56
+        },
+        {
+          "x": -0.32,
+          "y": -0.25
+        },
+        {
+          "x": -3.86,
+          "y": -2.74
+        },
+        {
+          "x": 1.43,
+          "y": -0.18
+        },
+        {
+          "x": -0.09,
+          "y": 0.79
+        },
+        {
+          "x": 1.21,
+          "y": 2.04
+        },
+        {
+          "x": -2.41,
+          "y": -1.76
+        },
+        {
+          "x": -0.48,
+          "y": 0.26
+        },
+        {
+          "x": 1.54,
+          "y": -1.44
+        },
+        {
+          "x": 1.54,
+          "y": -0.35
+        },
+        {
+          "x": 0.97,
+          "y": -0.74
+        },
+        {
+          "x": 0.25,
+          "y": 1.2
+        },
+        {
+          "x": -0.21,
+          "y": 0.04
+        },
+        {
+          "x": 1.13,
+          "y": 0.8
+        },
+        {
+          "x": -0.13,
+          "y": 1.28
+        },
+        {
+          "x": 1.48,
+          "y": 0.63
+        },
+        {
+          "x": 3.88,
+          "y": 1.32
+        },
+        {
+          "x": 1.29,
+          "y": 0.54
+        },
+        {
+          "x": 0.19,
+          "y": 0.73
+        },
+        {
+          "x": 0.31,
+          "y": 0.75
+        },
+        {
+          "x": -2.16,
+          "y": -2.63
+        },
+        {
+          "x": 0.87,
+          "y": -0.33
+        },
+        {
+          "x": -1.45,
+          "y": -2.17
+        },
+        {
+          "x": 1.79,
+          "y": 1.73
+        },
+        {
+          "x": 2.08,
+          "y": 0.42
+        },
+        {
+          "x": 0.0,
+          "y": -1.01
+        },
+        {
+          "x": 1.08,
+          "y": 2.05
+        },
+        {
+          "x": -1.26,
+          "y": 0.62
+        },
+        {
+          "x": 1.4,
+          "y": 0.68
+        },
+        {
+          "x": -2.79,
+          "y": -0.43
+        },
+        {
+          "x": -0.14,
+          "y": -0.61
+        },
+        {
+          "x": 0.57,
+          "y": 0.7
+        },
+        {
+          "x": 2.12,
+          "y": 0.37
+        },
+        {
+          "x": 1.61,
+          "y": 2.28
+        },
+        {
+          "x": 2.05,
+          "y": 1.07
+        },
+        {
+          "x": -1.05,
+          "y": 0.27
+        },
+        {
+          "x": 0.16,
+          "y": 0.21
+        },
+        {
+          "x": 2.01,
+          "y": 0.98
+        },
+        {
+          "x": -3.25,
+          "y": -2.29
+        },
+        {
+          "x": -2.62,
+          "y": -0.85
+        },
+        {
+          "x": 0.45,
+          "y": -0.27
+        },
+        {
+          "x": -0.01,
+          "y": 0.73
+        },
+        {
+          "x": 0.11,
+          "y": 1.24
+        }
+      ],
+      "ellipses": [
+        {
+          "center": [
+            0,
+            0
+          ],
+          "cov": [
+            [
+              2.0,
+              1.2
+            ],
+            [
+              1.2,
+              1.5
+            ]
+          ],
+          "label": "Σ",
+          "color": "yellow"
+        },
+        {
+          "center": [
+            0,
+            0
+          ],
+          "cov": [
+            [
+              2.234,
+              1.2
+            ],
+            [
+              1.2,
+              1.344
+            ]
+          ],
+          "label": "S/n (n = 120)",
+          "color": "green",
+          "dashed": true
+        }
+      ],
+      "caption": "120 points from N(0, Σ). The ellipse of S/n (green, dashed) is close to that of the true Σ (yellow)"
+    },
+    {
+      "id": "f.sim",
+      "kind": "simulation",
+      "sample": {
+        "family": "normal",
+        "params": [
+          0,
+          1
+        ]
+      },
+      "size": 5,
+      "stat": "sumsq",
+      "draws": 4000,
+      "seed": 11,
+      "range": [
+        0,
+        20
+      ],
+      "bins": 32,
+      "overlay": {
+        "family": "chisq",
+        "params": [
+          5
+        ],
+        "label": "χ²₅ density"
+      },
+      "xlabel": "S₁₁/σ₁₁",
+      "caption": "A histogram of S₁₁/σ₁₁ made 4000 times with random numbers, and the chi-squared density with 5 degrees of freedom (n = 5)"
+    },
+    {
+      "id": "f.chisq",
+      "kind": "density",
+      "x": [
+        0,
+        20
+      ],
+      "dists": [
+        {
+          "family": "chisq",
+          "params": [
+            2
+          ],
+          "label": "χ²₂"
+        },
+        {
+          "family": "chisq",
+          "params": [
+            5
+          ],
+          "label": "χ²₅",
+          "color": "yellow"
+        },
+        {
+          "family": "chisq",
+          "params": [
+            10
+          ],
+          "label": "χ²₁₀",
+          "color": "green"
+        }
+      ],
+      "caption": "Chi-squared densities with 2, 5 and 10 degrees of freedom (the Wishart with p = 1 and σ² = 1)"
+    }
+  ]
+}

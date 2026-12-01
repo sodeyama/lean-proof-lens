@@ -1,0 +1,882 @@
+{
+  "id": "wishart",
+  "title": "統計：ウィシャート分布の式を読む",
+  "order": 350,
+  "leanFile": "LeanProofLens/Lessons/Wishart.lean",
+  "field": "統計学",
+  "course": "多変量解析",
+  "intro": "正規分布の点から作る散らばりの行列 S の分布（ウィシャート分布）の密度を、部品に分けて読む。Lean で証明した部品（exp の中のトレース、p = 1 でガンマ分布に戻ること）、Mathlib の定義につながる部品、乱数で確かめる部品を、印で分けて示す。",
+  "learn": [
+    "密度の式を部品に分け、各部品が何を表すかを読む",
+    "tr(Σ⁻¹S) = Σᵢ xᵢᵀΣ⁻¹xᵢ を Lean で確かめ、exp の中身が正規分布の n 個の積から来ることを見る",
+    "p = 1 でガンマ分布（σ²χ²ₙ）に戻ることを Lean で確かめる"
+  ],
+  "prerequisites": [
+    "fisher-lda"
+  ],
+  "minutes": 25,
+  "parts": [
+    {
+      "id": "trace",
+      "decl": "LeanProofLens.Wishart.trace_scatter",
+      "title": "exp の中身：トレースを和に",
+      "statement": {
+        "ja": "p×p の行列 A と点 x₁, …, xₙ について、tr(A Σᵢ xᵢxᵢᵀ) = Σᵢ xᵢᵀ A xᵢ。",
+        "tex": "\\operatorname{tr}\\Big(A \\sum_{i=1}^{n} x_i x_i^{\\top}\\Big) = \\sum_{i=1}^{n} x_i^{\\top} A\\, x_i"
+      }
+    },
+    {
+      "id": "one",
+      "decl": "LeanProofLens.Wishart.wishartOne_eq_gamma",
+      "title": "p = 1 ならガンマ分布",
+      "statement": {
+        "ja": "v > 0, s ≥ 0 のとき、p = 1 のウィシャートの密度は、形 n/2・率 1/(2v) のガンマ分布の密度に等しい（v = σ² なら σ²χ²ₙ）。",
+        "tex": "\\frac{s^{(n-2)/2}\\, e^{-s/(2v)}}{2^{n/2}\\, v^{n/2}\\,\\Gamma(n/2)} = \\frac{(1/(2v))^{n/2}}{\\Gamma(n/2)}\\, s^{n/2-1} e^{-s/(2v)}"
+      },
+      "figureIds": [
+        "f.chisq"
+      ]
+    }
+  ],
+  "tex": [],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "wt.sum",
+      "title": "トレースを和の中へ",
+      "text": "$A$ を和の各項に配り、トレースと和を入れ替える：$\\operatorname{tr}(A\\sum_i x_ix_i^\\top) = \\sum_i \\operatorname{tr}(A\\,x_ix_i^\\top)$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが ∑ i, (A * vecMulVec (x i) (x i)).trace = ∑ i, x i ⬝ᵥ A *ᵥ x i になった（トレースが和の内側に入った）。",
+      "why": "行列の積は和に分配する（Matrix.mul_sum）。トレースは対角成分の和なので、和と入れ替えられる（Matrix.trace_sum）。",
+      "syntax": "rw [Matrix.mul_sum, Matrix.trace_sum]。左から順に書き換える。",
+      "hints": [
+        "A Σᵢ (…) と Σᵢ A (…) は同じ？"
+      ]
+    },
+    {
+      "stepId": "wt.each",
+      "title": "各項ごとに示せばよい",
+      "text": "両辺とも $i$ についての和なので、各 $i$ で項が等しいことを示せば足りる。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが一つの項 (A * vecMulVec (x i) (x i)).trace = x i ⬝ᵥ A *ᵥ x i になった。",
+      "why": "Finset.sum_congr：和の範囲が同じで、各項が等しければ、和も等しい。",
+      "syntax": "refine Finset.sum_congr rfl fun i _ => ?_。?_ が残るゴール（各項の等式）。",
+      "hints": [
+        "和どうしが等しいことを、項どうしに分けるには？"
+      ]
+    },
+    {
+      "stepId": "wt.outer",
+      "title": "外積のトレースは内積",
+      "text": "$A\\,(x x^\\top) = (Ax)\\,x^\\top$ で、$\\operatorname{tr}(u v^\\top) = u \\cdot v$ だから、$\\operatorname{tr}(A\\,x_ix_i^\\top) = (Ax_i)\\cdot x_i$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが A *ᵥ x i ⬝ᵥ x i = x i ⬝ᵥ A *ᵥ x i になった（左右は内積の順が違うだけ）。",
+      "why": "Matrix.mul_vecMulVec：$M(xy^\\top) = (Mx)y^\\top$。Matrix.trace_vecMulVec：$\\operatorname{tr}(ab^\\top) = a\\cdot b$（対角成分 $a_jb_j$ の和）。",
+      "syntax": "rw [Matrix.mul_vecMulVec, Matrix.trace_vecMulVec]。",
+      "hints": [
+        "x xᵀ の対角成分は？"
+      ]
+    },
+    {
+      "stepId": "wt.comm",
+      "title": "内積の順を入れ替える",
+      "text": "$(Ax_i)\\cdot x_i = x_i\\cdot(Ax_i) = x_i^\\top A x_i$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "内積は対称（dotProduct_comm）。",
+      "syntax": "exact dotProduct_comm _ _。_ は Lean に埋めさせる引数。",
+      "hints": [
+        "u · v と v · u は同じ？"
+      ]
+    },
+    {
+      "stepId": "w1.unfold",
+      "title": "両辺の定義を開く",
+      "text": "左辺の wishartOne と、右辺のガンマ分布の密度 gammaPDFReal を開く。$s \\ge 0$ なので、密度の場合分けは「$0 \\le s$」の側。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが、両辺を定義で書いた等式 s ^ ((n − 1 − 1)/2) * exp(…) / (…) = (1/(2v)) ^ (n/2) / Γ(n/2) * s ^ (n/2 − 1) * exp(…) になった。",
+      "why": "どちらも定義そのもの。if_pos hs で、条件 0 ≤ s が成り立つ側を選んだ。",
+      "syntax": "rw [wishartOne, ProbabilityTheory.gammaPDFReal, if_pos hs]。",
+      "hints": [
+        "ガンマ分布の密度は、s < 0 のとき何？"
+      ]
+    },
+    {
+      "stepId": "w1.rate",
+      "title": "率のべきを分ける",
+      "text": "$\\left(\\frac{1}{2v}\\right)^{n/2} = \\frac{1}{2^{n/2}\\, v^{n/2}}$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 hr : (1 / (2 * v)) ^ (n / 2) = 1 / (2 ^ (n / 2) * v ^ (n / 2)) が加わった。",
+      "why": "正の数のべきは、逆数と積に分けられる（Real.inv_rpow、Real.mul_rpow）。",
+      "syntax": "have hr : … := by rw [...]。証明した等式に名前 hr を付けて、仮定にする。",
+      "hints": [
+        "(ab)^c = a^c b^c はいつ使える？"
+      ]
+    },
+    {
+      "stepId": "w1.pow",
+      "title": "s の指数をそろえる",
+      "text": "$(n-1-1)/2 = n/2 - 1$。p = 1 の $|S|$ の指数が、ガンマ分布の $s^{a-1}$（$a = n/2$）と同じ形になる。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 he : (n - 1 - 1) / 2 = n / 2 - 1 が加わった。",
+      "why": "ただの式の計算（ring）。",
+      "syntax": "have he : … := by ring。",
+      "hints": [
+        "(n − p − 1)/2 に p = 1 を入れると？"
+      ]
+    },
+    {
+      "stepId": "w1.arg",
+      "title": "exp の中身をそろえる",
+      "text": "$-\\frac{1}{2}(v^{-1}s) = -\\left(\\frac{1}{2v}\\,s\\right)$。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 ha : -(1 / 2) * (v⁻¹ * s) = -(1 / (2 * v) * s) が加わった。",
+      "why": "分数の計算（field_simp）。",
+      "syntax": "have ha : … := by field_simp。",
+      "hints": [
+        "½ · s/v を一つの分数にすると？"
+      ]
+    },
+    {
+      "stepId": "w1.close",
+      "title": "書き換えて、計算で閉じる",
+      "text": "hr・he・ha で書き換えると、両辺は同じ量の掛け算と割り算の並べ替えになる。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "rw で書き換えたあと、可換環の計算（ring）で両辺が一致する。",
+      "syntax": "rw [hr, he, ha, mul_one] のあと ring。mul_one は n * 1 を n にする。",
+      "hints": [
+        "残りは、並べ替えだけ？"
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "id": "wishart",
+      "title": "ウィシャート分布の密度",
+      "statement": {
+        "ja": "x₁, …, xₙ が独立に N_p(0, Σ) に従うとき、S = Σᵢ xᵢxᵢᵀ は W_p(Σ, n) に従い、n ≥ p なら密度は次のとおり。",
+        "tex": "f(S) = \\frac{|S|^{(n-p-1)/2}\\,\\exp\\left(-\\frac{1}{2}\\operatorname{tr}(\\Sigma^{-1}S)\\right)}{2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)}, \\qquad S = \\sum_{i=1}^{n} x_i x_i^{\\top}"
+      },
+      "decls": [
+        "LeanProofLens.Wishart.trace_scatter",
+        "LeanProofLens.Wishart.wishartOne_eq_gamma"
+      ],
+      "factors": [
+        {
+          "id": "w.S",
+          "expr": "S = Σᵢ xᵢxᵢᵀ",
+          "tex": "S = \\sum_{i=1}^{n} x_i x_i^{\\top}",
+          "evidence": "definition",
+          "means": "n 個の点の「広がり」を足し合わせた、散らばりの行列（p×p）",
+          "explain": "平均 0 の点 $x_i$ を n 個とって、$x_i x_i^\\top$ を足したもの。標本の共分散行列の n 倍（平均が 0 と分かっている場合）。n ≥ p なら、確率 1 で正定値になる。",
+          "lines": [
+            "S = x₁x₁ᵀ + x₂x₂ᵀ + … + xₙxₙᵀ",
+            "(S)ⱼₖ = Σᵢ xᵢⱼ xᵢₖ"
+          ],
+          "names": [
+            "Matrix.vecMulVec"
+          ],
+          "children": [
+            {
+              "id": "w.outer",
+              "expr": "xᵢxᵢᵀ",
+              "tex": "x_i x_i^{\\top}",
+              "evidence": "definition",
+              "means": "1 点が作る「広がり」の行列（p×p、階数 1）",
+              "explain": "縦ベクトル $x$ と横ベクトル $x^\\top$ の積（外積）。(j, k) 成分は $x_j x_k$。p = 1 なら $x^2$。トレースは $x^\\top x = \\|x\\|^2$。",
+              "lines": [
+                "(x xᵀ)ⱼₖ = xⱼ xₖ",
+                "tr(x xᵀ) = xᵀx = ‖x‖²"
+              ],
+              "names": [
+                "Matrix.vecMulVec",
+                "Matrix.trace_vecMulVec"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "w.mean",
+          "expr": "E[S] = nΣ",
+          "evidence": "sampled",
+          "means": "平均は真の共分散の n 倍。だから S/n で Σ を推定する",
+          "explain": "各項の平均は $E[x_i x_i^\\top] = \\Sigma$（平均 0 の共分散の定義）。n 個足すので $E[S] = n\\Sigma$。図は 200 点から作った S/n の楕円（緑）と、真の Σ の楕円（黄）。",
+          "lines": [
+            "E[xᵢxᵢᵀ] = Σ",
+            "E[S] = Σᵢ E[xᵢxᵢᵀ] = nΣ"
+          ],
+          "figureIds": [
+            "f.cov"
+          ]
+        },
+        {
+          "id": "w.exp",
+          "expr": "exp(−½ tr(Σ⁻¹S))",
+          "tex": "\\exp\\left(-\\frac{1}{2}\\operatorname{tr}(\\Sigma^{-1}S)\\right)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Wishart.trace_scatter"
+          ],
+          "means": "正規分布の exp(−½ xᵀΣ⁻¹x) を n 個掛けたもの",
+          "explain": "Lean で確かめたのは $\\operatorname{tr}(A S) = \\sum_i x_i^\\top A x_i$。$A = \\Sigma^{-1}$ とすると $\\prod_i \\exp(-\\tfrac12 x_i^\\top\\Sigma^{-1}x_i) = \\exp(-\\tfrac12 \\operatorname{tr}(\\Sigma^{-1}S))$。点を一つずつ見なくても、S だけで密度が書ける理由がこれ。",
+          "names": [
+            "Matrix.trace",
+            "Matrix.trace_vecMulVec",
+            "Matrix.mul_vecMulVec"
+          ]
+        },
+        {
+          "id": "w.det",
+          "expr": "|S|^((n−p−1)/2)",
+          "tex": "|S|^{(n-p-1)/2}",
+          "evidence": "sampled",
+          "means": "点から S へ変数を変えたときの「体積の伸び縮み」",
+          "explain": "np 個の数（点の座標）を、p(p+1)/2 個の数（S の成分）にまとめる。同じ S になる点の集まりの大きさが $|S|^{(n-p-1)/2}$ に比例する。p = 1 なら $s^{n/2-1}$ で、カイ二乗分布の密度の $s^{k/2-1}$ そのもの。図は、乱数で作った $S_{11}/\\sigma_{11}$（自由度 5 のカイ二乗に従う）のヒストグラムと、式の密度。",
+          "lines": [
+            "p = 1: |S|^((n−2)/2) = s^(n/2 − 1)",
+            "χ²ₙ: density ∝ s^(n/2 − 1) e^(−s/2)",
+            "n < p: S is not positive definite (no density)"
+          ],
+          "figureIds": [
+            "f.sim"
+          ]
+        },
+        {
+          "id": "w.const",
+          "expr": "2^(np/2) |Σ|^(n/2) Γ_p(n/2)",
+          "tex": "2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)",
+          "evidence": "definition",
+          "means": "全体の積分を 1 にする定数。Γ_p は多変量ガンマ関数",
+          "explain": "$\\Gamma_p(a) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\!\\left(a - \\tfrac{j-1}{2}\\right)$。p = 1 ならふつうのガンマ関数。$|\\Sigma|$ は行列式。Mathlib には Γ（Real.Gamma）と行列式（Matrix.det）がある。",
+          "lines": [
+            "Γ_p(a) = π^(p(p−1)/4) Πⱼ Γ(a − (j−1)/2)",
+            "Γ₁(a) = Γ(a)"
+          ],
+          "names": [
+            "Real.Gamma",
+            "Matrix.det"
+          ]
+        },
+        {
+          "id": "w.one",
+          "expr": "p = 1 のとき",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Wishart.wishartOne_eq_gamma"
+          ],
+          "means": "σ²χ²ₙ（ガンマ分布 Gamma(n/2, 1/(2σ²))）の密度に戻る",
+          "explain": "一般の式に p = 1、$S = s$、$\\Sigma = v\\,(=\\sigma^2)$ を入れると、Mathlib のガンマ分布の密度 gammaPDFReal（形 n/2、率 1/(2v)）と一致する。図は自由度 2・5・10 のカイ二乗の密度。",
+          "names": [
+            "ProbabilityTheory.gammaPDFReal"
+          ],
+          "figureIds": [
+            "f.chisq"
+          ]
+        }
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.cov",
+      "kind": "scatter",
+      "points": [
+        {
+          "x": -0.36,
+          "y": 0.23
+        },
+        {
+          "x": -0.32,
+          "y": -0.47
+        },
+        {
+          "x": -1.32,
+          "y": -0.98
+        },
+        {
+          "x": 1.57,
+          "y": 1.32
+        },
+        {
+          "x": 1.47,
+          "y": 1.1
+        },
+        {
+          "x": 0.56,
+          "y": 0.5
+        },
+        {
+          "x": -2.36,
+          "y": -0.66
+        },
+        {
+          "x": 0.72,
+          "y": 0.87
+        },
+        {
+          "x": -2.39,
+          "y": -2.98
+        },
+        {
+          "x": -1.26,
+          "y": -1.17
+        },
+        {
+          "x": 0.43,
+          "y": 0.22
+        },
+        {
+          "x": 0.74,
+          "y": -0.13
+        },
+        {
+          "x": 0.44,
+          "y": 0.61
+        },
+        {
+          "x": -0.93,
+          "y": 0.96
+        },
+        {
+          "x": 0.79,
+          "y": 1.53
+        },
+        {
+          "x": -0.88,
+          "y": -1.18
+        },
+        {
+          "x": -0.49,
+          "y": -0.39
+        },
+        {
+          "x": 0.89,
+          "y": 0.76
+        },
+        {
+          "x": -0.63,
+          "y": -1.22
+        },
+        {
+          "x": -0.74,
+          "y": 0.64
+        },
+        {
+          "x": -1.14,
+          "y": -0.47
+        },
+        {
+          "x": 0.6,
+          "y": -0.95
+        },
+        {
+          "x": 0.07,
+          "y": 1.19
+        },
+        {
+          "x": -2.85,
+          "y": -1.99
+        },
+        {
+          "x": -0.15,
+          "y": -0.81
+        },
+        {
+          "x": 0.7,
+          "y": 0.37
+        },
+        {
+          "x": -2.07,
+          "y": -0.51
+        },
+        {
+          "x": 0.95,
+          "y": 1.4
+        },
+        {
+          "x": 2.04,
+          "y": 1.54
+        },
+        {
+          "x": 0.17,
+          "y": -1.05
+        },
+        {
+          "x": 0.87,
+          "y": -0.02
+        },
+        {
+          "x": -0.64,
+          "y": -1.5
+        },
+        {
+          "x": -1.37,
+          "y": -1.29
+        },
+        {
+          "x": 1.82,
+          "y": -0.7
+        },
+        {
+          "x": -2.06,
+          "y": -1.03
+        },
+        {
+          "x": 2.04,
+          "y": 1.74
+        },
+        {
+          "x": -2.69,
+          "y": -3.84
+        },
+        {
+          "x": 0.51,
+          "y": -0.35
+        },
+        {
+          "x": -1.58,
+          "y": -0.09
+        },
+        {
+          "x": 1.56,
+          "y": 1.07
+        },
+        {
+          "x": 0.35,
+          "y": 0.59
+        },
+        {
+          "x": 2.25,
+          "y": 1.9
+        },
+        {
+          "x": 0.73,
+          "y": 0.92
+        },
+        {
+          "x": -2.22,
+          "y": -0.2
+        },
+        {
+          "x": 1.35,
+          "y": 1.28
+        },
+        {
+          "x": -2.79,
+          "y": -2.23
+        },
+        {
+          "x": 1.19,
+          "y": -0.88
+        },
+        {
+          "x": -0.26,
+          "y": 0.74
+        },
+        {
+          "x": -1.85,
+          "y": 0.31
+        },
+        {
+          "x": 0.78,
+          "y": 0.34
+        },
+        {
+          "x": 0.46,
+          "y": 0.85
+        },
+        {
+          "x": 0.17,
+          "y": 1.11
+        },
+        {
+          "x": -0.94,
+          "y": -0.93
+        },
+        {
+          "x": 1.47,
+          "y": 0.91
+        },
+        {
+          "x": -1.25,
+          "y": 0.09
+        },
+        {
+          "x": 2.07,
+          "y": 0.85
+        },
+        {
+          "x": -1.95,
+          "y": -1.29
+        },
+        {
+          "x": -0.21,
+          "y": -0.39
+        },
+        {
+          "x": 1.99,
+          "y": 0.29
+        },
+        {
+          "x": 1.78,
+          "y": -0.05
+        },
+        {
+          "x": -1.11,
+          "y": -0.11
+        },
+        {
+          "x": 1.6,
+          "y": 1.72
+        },
+        {
+          "x": 0.49,
+          "y": 0.42
+        },
+        {
+          "x": 0.22,
+          "y": 0.64
+        },
+        {
+          "x": -0.25,
+          "y": 0.1
+        },
+        {
+          "x": 0.81,
+          "y": 0.49
+        },
+        {
+          "x": 1.08,
+          "y": 1.15
+        },
+        {
+          "x": 2.84,
+          "y": 1.99
+        },
+        {
+          "x": -0.6,
+          "y": -0.69
+        },
+        {
+          "x": -0.02,
+          "y": 0.8
+        },
+        {
+          "x": -0.48,
+          "y": 0.06
+        },
+        {
+          "x": 2.6,
+          "y": -0.71
+        },
+        {
+          "x": -1.59,
+          "y": -0.74
+        },
+        {
+          "x": 0.56,
+          "y": 0.55
+        },
+        {
+          "x": -0.61,
+          "y": 0.21
+        },
+        {
+          "x": 0.4,
+          "y": -0.22
+        },
+        {
+          "x": 3.44,
+          "y": 2.38
+        },
+        {
+          "x": -0.78,
+          "y": -0.56
+        },
+        {
+          "x": -0.32,
+          "y": -0.25
+        },
+        {
+          "x": -3.86,
+          "y": -2.74
+        },
+        {
+          "x": 1.43,
+          "y": -0.18
+        },
+        {
+          "x": -0.09,
+          "y": 0.79
+        },
+        {
+          "x": 1.21,
+          "y": 2.04
+        },
+        {
+          "x": -2.41,
+          "y": -1.76
+        },
+        {
+          "x": -0.48,
+          "y": 0.26
+        },
+        {
+          "x": 1.54,
+          "y": -1.44
+        },
+        {
+          "x": 1.54,
+          "y": -0.35
+        },
+        {
+          "x": 0.97,
+          "y": -0.74
+        },
+        {
+          "x": 0.25,
+          "y": 1.2
+        },
+        {
+          "x": -0.21,
+          "y": 0.04
+        },
+        {
+          "x": 1.13,
+          "y": 0.8
+        },
+        {
+          "x": -0.13,
+          "y": 1.28
+        },
+        {
+          "x": 1.48,
+          "y": 0.63
+        },
+        {
+          "x": 3.88,
+          "y": 1.32
+        },
+        {
+          "x": 1.29,
+          "y": 0.54
+        },
+        {
+          "x": 0.19,
+          "y": 0.73
+        },
+        {
+          "x": 0.31,
+          "y": 0.75
+        },
+        {
+          "x": -2.16,
+          "y": -2.63
+        },
+        {
+          "x": 0.87,
+          "y": -0.33
+        },
+        {
+          "x": -1.45,
+          "y": -2.17
+        },
+        {
+          "x": 1.79,
+          "y": 1.73
+        },
+        {
+          "x": 2.08,
+          "y": 0.42
+        },
+        {
+          "x": 0.0,
+          "y": -1.01
+        },
+        {
+          "x": 1.08,
+          "y": 2.05
+        },
+        {
+          "x": -1.26,
+          "y": 0.62
+        },
+        {
+          "x": 1.4,
+          "y": 0.68
+        },
+        {
+          "x": -2.79,
+          "y": -0.43
+        },
+        {
+          "x": -0.14,
+          "y": -0.61
+        },
+        {
+          "x": 0.57,
+          "y": 0.7
+        },
+        {
+          "x": 2.12,
+          "y": 0.37
+        },
+        {
+          "x": 1.61,
+          "y": 2.28
+        },
+        {
+          "x": 2.05,
+          "y": 1.07
+        },
+        {
+          "x": -1.05,
+          "y": 0.27
+        },
+        {
+          "x": 0.16,
+          "y": 0.21
+        },
+        {
+          "x": 2.01,
+          "y": 0.98
+        },
+        {
+          "x": -3.25,
+          "y": -2.29
+        },
+        {
+          "x": -2.62,
+          "y": -0.85
+        },
+        {
+          "x": 0.45,
+          "y": -0.27
+        },
+        {
+          "x": -0.01,
+          "y": 0.73
+        },
+        {
+          "x": 0.11,
+          "y": 1.24
+        }
+      ],
+      "ellipses": [
+        {
+          "center": [
+            0,
+            0
+          ],
+          "cov": [
+            [
+              2.0,
+              1.2
+            ],
+            [
+              1.2,
+              1.5
+            ]
+          ],
+          "label": "Σ",
+          "color": "yellow"
+        },
+        {
+          "center": [
+            0,
+            0
+          ],
+          "cov": [
+            [
+              2.234,
+              1.2
+            ],
+            [
+              1.2,
+              1.344
+            ]
+          ],
+          "label": "S/n (n = 120)",
+          "color": "green",
+          "dashed": true
+        }
+      ],
+      "caption": "N(0, Σ) から 120 点。S/n の楕円（緑の点線）は、真の Σ の楕円（黄）に近い"
+    },
+    {
+      "id": "f.sim",
+      "kind": "simulation",
+      "sample": {
+        "family": "normal",
+        "params": [
+          0,
+          1
+        ]
+      },
+      "size": 5,
+      "stat": "sumsq",
+      "draws": 4000,
+      "seed": 11,
+      "range": [
+        0,
+        20
+      ],
+      "bins": 32,
+      "overlay": {
+        "family": "chisq",
+        "params": [
+          5
+        ],
+        "label": "χ²₅ density"
+      },
+      "xlabel": "S₁₁/σ₁₁",
+      "caption": "乱数で S₁₁/σ₁₁ を 4000 回作ったヒストグラムと、自由度 5 のカイ二乗の密度（n = 5）"
+    },
+    {
+      "id": "f.chisq",
+      "kind": "density",
+      "x": [
+        0,
+        20
+      ],
+      "dists": [
+        {
+          "family": "chisq",
+          "params": [
+            2
+          ],
+          "label": "χ²₂"
+        },
+        {
+          "family": "chisq",
+          "params": [
+            5
+          ],
+          "label": "χ²₅",
+          "color": "yellow"
+        },
+        {
+          "family": "chisq",
+          "params": [
+            10
+          ],
+          "label": "χ²₁₀",
+          "color": "green"
+        }
+      ],
+      "caption": "自由度 2・5・10 のカイ二乗の密度（p = 1 のウィシャート、σ² = 1）"
+    }
+  ]
+}

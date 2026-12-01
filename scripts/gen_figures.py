@@ -367,6 +367,41 @@ F["product-max"] = {
 }
 
 
+def _cov_points():
+    """N(0, Σ) から 120 点（種を固定）。Σ = [[2, 1.2], [1.2, 1.5]]"""
+    import math
+    import random
+    rnd = random.Random(7)
+    a, b, c = 2.0, 1.2, 1.5
+    l11 = math.sqrt(a)
+    l21 = b / l11
+    l22 = math.sqrt(c - l21 * l21)
+    pts = []
+    for _ in range(120):
+        z1, z2 = rnd.gauss(0, 1), rnd.gauss(0, 1)
+        pts.append({"x": round(l11 * z1, 2), "y": round(l21 * z1 + l22 * z2, 2)})
+    n = len(pts)
+    sxx = sum(q["x"] ** 2 for q in pts) / n
+    sxy = sum(q["x"] * q["y"] for q in pts) / n
+    syy = sum(q["y"] ** 2 for q in pts) / n
+    return pts, [[a, b], [b, c]], [[round(sxx, 3), round(sxy, 3)], [round(sxy, 3), round(syy, 3)]]
+
+
+_PTS, _SIG, _SN = _cov_points()
+F["wishart"] = {
+    "figures": [
+        kind("f.cov", {"kind": "scatter", "points": _PTS, "ellipses": [{"center": [0, 0], "cov": _SIG, "label": "Σ", "color": "yellow"}, {"center": [0, 0], "cov": _SN, "label": "S/n (n = 120)", "color": "green", "dashed": True}]},
+             "N(0, Σ) から 120 点。S/n の楕円（緑の点線）は、真の Σ の楕円（黄）に近い", "120 points from N(0, Σ). The ellipse of S/n (green, dashed) is close to that of the true Σ (yellow)"),
+        kind("f.sim", {"kind": "simulation", "sample": {"family": "normal", "params": [0, 1]}, "size": 5, "stat": "sumsq", "draws": 4000, "seed": 11, "range": [0, 20], "bins": 32, "overlay": {"family": "chisq", "params": [5], "label": "χ²₅ density"}, "xlabel": "S₁₁/σ₁₁"},
+             "乱数で S₁₁/σ₁₁ を 4000 回作ったヒストグラムと、自由度 5 のカイ二乗の密度（n = 5）", "A histogram of S₁₁/σ₁₁ made 4000 times with random numbers, and the chi-squared density with 5 degrees of freedom (n = 5)"),
+        kind("f.chisq", {"kind": "density", "x": [0, 20], "dists": [{"family": "chisq", "params": [2], "label": "χ²₂"}, {"family": "chisq", "params": [5], "label": "χ²₅", "color": "yellow"}, {"family": "chisq", "params": [10], "label": "χ²₁₀", "color": "green"}]},
+             "自由度 2・5・10 のカイ二乗の密度（p = 1 のウィシャート、σ² = 1）", "Chi-squared densities with 2, 5 and 10 degrees of freedom (the Wishart with p = 1 and σ² = 1)"),
+    ],
+    "parts": {"one": ["f.chisq"]},
+    "steps": {},
+}
+
+
 def apply(lang_file, lang):
     for lid, spec in F.items():
         p = ROOT / lid / lang_file
