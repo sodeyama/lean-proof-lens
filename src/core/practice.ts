@@ -1,0 +1,194 @@
+/**
+ * 練習：学習者が自分で Lean を書き、Lean に検査させ、結果を読み解く（Web と共用。Node に依存しない）。
+ *
+ * - 雛形：教材の定理の主張だけを残し（名前は example に替える）、証明の中身を学習者が書く。
+ * - 検査結果：Lean の出力（エラー・各タクティクの後の状態）を、学習者が書いた行に対応させる。
+ * - 日本語の説明：よくあるエラーを、固定の文（AI ではない）で言い換える。
+ * - 教材との照合：学習者のゴールが教材のどの手の前の状態と同じかを探し、その手の固定ヒントを出す。
+ */
+import type { RawExtraction } from "./proofData.ts";
+import type { Goal, JoinedStep, Lesson, LessonPart } from "./types.ts";
+
+export interface PracticeTemplate {
+  lessonId: string;
+  partId: string;
+  title: string;
+  /** 学習者が触らない前半（import・open・variable・定理の主張 `… := by`） */
+  prefix: string;
+  /** 学習者が書く部分の初期値 */
+  initialBody: string;
+}
+
+/** 教材の部分（定理）から練習の雛形を作る */
+export function practiceTemplate(lesson: Lesson, part: LessonPart): PracticeTemplate {
+  const src = lesson.proof.source.split("\n");
+  const partSteps = lesson.steps.filter((s) => s.part.id === part.id);
+  const decl = lesson.proof.declarations.find((d) => d.name === part.decl);
+  const isHead = (n: number) => /^\s*(theorem|lemma|example)\b/.test(src[n - 1] ?? "");
+  let head: number;
+  if (decl?.range) {
+    // 宣言の範囲は doc コメントから始まることがあるので、前へ探す
+    head = decl.range.start.line;
+    while (head < src.length && !isHead(head)) head++;
+  } else {
+    // 範囲が無ければ（example）、最初の手から後ろへ探す
+    head = Math.min(...partSteps.map((s) => s.proof.range.start.line));
+    while (head > 1 && !isHead(head)) head--;
+  }
+  let tail = head;
+  while (tail <= src.length && !/:=\s*by\s*$/.test(src[tail - 1] ?? "")) tail++;
+  const statement = src
+    .slice(head - 1, tail)
+    .join("\n")
+    .replace(/^(\s*)(theorem|lemma)\s+\S+/, "$1example");
+  // 宣言より前の open と variable（namespace は使わない。example なので名前がぶつからない）
+  const preamble = src.slice(0, head - 1).filter((l) => /^\s*(open|variable)\b/.test(l));
+  const prefix = ["import Mathlib", "", ...preamble, "", statement].join("\n");
+  return {
+    lessonId: lesson.content.id,
+    partId: part.id,
+    title: part.title,
+    prefix,
+    initialBody: "  ",
+  };
+}
+
+export function practiceSource(t: PracticeTemplate, body: string): string {
+  return `${t.prefix}\n${body}\n`;
+}
+
+/** 前半の行数（学習者の 1 行目は、ファイルの prefixLines + 1 行目） */
+export function prefixLineCount(t: PracticeTemplate): number {
+  return t.prefix.split("\n").length;
+}
+
+// ---------------------------------------------------------------------------
+// 検査結果
+
+export interface PracticeMessage {
+  severity: "error" | "warning" | "information";
+  /** 学習者の行（0 始まり）。前半で起きたものは、最後の行に寄せる */
+  line: number;
+  col: number;
+  text: string;
+  /** 固定の日本語の説明（AI ではない） */
+  ja: string | null;
+}
+
+export interface PracticeResult {
+  status: "solved" | "error" | "incomplete" | "empty";
+  messages: PracticeMessage[];
+  /** 学習者の各行の、その行で終わる最後のタクティクの後の状態（その行にタクティクが無ければ undefined） */
+  goalsAfterLine: (Goal[] | undefined)[];
+  /** 使った公理（solved のとき） */
+  axioms: string[];
+  /** 想定外の公理や sorry */
+  problems: string[];
+}
+
+const CONTAINER_KINDS = new Set([
+  "Lean.Parser.Term.byTactic", "Lean.Parser.Tactic.tacticSeq", "Lean.Parser.Tactic.tacticSeq1Indented",
+  "Lean.Parser.Tactic.tacticSeqBracketed", "Lean.cdot", "Lean.cdotTk", "null", "ident",
+]);
+
+const EXPLANATIONS: [RegExp, string][] = [
+  [/^unsolved goals/, "まだ示していないゴールが残っています。下の「いまの状態」の ⊢ の右を、次の一手で示してください。"],
+  [/^No goals to be solved|^no goals/, "ゴールはもう全部閉じています。この行は要りません（前の行までで証明が終わっています）。"],
+  [/^unknown identifier '([^']+)'/, "「$1」という名前が見つかりません。仮定の名前（いまの状態の : の左）か、定理の名前を確かめてください。"],
+  [/^unknown constant '([^']+)'/, "「$1」という定理・定義はありません。名前を確かめてください。"],
+  [/^type mismatch/, "形が合いません。示すべき命題（⊢ の右）と、渡したものの命題を見比べてください。"],
+  [/^application type mismatch/, "関数に渡した引数の形が合いません。何を渡すべきかを、関数の型で確かめてください。"],
+  [/^unexpected token|^expected/, "書き方の誤りです。字下げ（空白 2 つずつ）・括弧・記号（⟨ ⟩、·）を確かめてください。"],
+  [/^simp made no progress/, "simp では何も変わりませんでした。使う補題を [ ] に名指しするか、別の手を考えてください。"],
+  [/linarith failed/, "linarith では示せませんでした。必要な不等式が仮定にそろっているか確かめてください。"],
+  [/^The rfl tactic failed|^tactic 'rfl' failed|Not a definitional equality/, "両辺が「定義どおりに同じ」ではないので rfl では閉じません。"],
+  [/^failed to synthesize/, "必要な型クラスのインスタンスが見つかりません。型（α など）に付けた条件を確かめてください。"],
+  [/^invalid field '([^']+)'/, "「.$1」は使えません。その仮定の形（∧ なら .1 .2、↔ なら .mp .mpr）を確かめてください。"],
+  [/^function expected/, "関数ではないものに引数を渡しています。仮定の形を確かめてください。"],
+  [/^declaration uses 'sorry'/, "sorry（未完成の印）が残っています。"],
+  [/^The rintro tactic failed|^rcases tactic failed|^rintro/, "分解のパターンが仮定の形と合いません。∧ は ⟨h1, h2⟩、∨ は (h1 | h2) です。"],
+  [/^Case tag .* not found|^ambiguous/, "名前の指し方があいまいか、見つかりません。"],
+  [/^exact\?|^apply\?/, "（探索の結果）"],
+];
+
+export function explainLeanMessage(text: string): string | null {
+  const first = text.split("\n")[0] ?? "";
+  for (const [re, ja] of EXPLANATIONS) {
+    const m = re.exec(first);
+    if (m) return ja.replace(/\$(\d)/g, (_, i: string) => m[Number(i)] ?? "");
+  }
+  return null;
+}
+
+const STANDARD = new Set(["propext", "Classical.choice", "Quot.sound"]);
+
+/** 検査の生の結果を、学習者の行に対応させて読み解く */
+export function readPractice(t: PracticeTemplate, body: string, raw: RawExtraction): PracticeResult {
+  const offset = prefixLineCount(t);
+  const bodyLines = body.split("\n");
+  const last = Math.max(0, bodyLines.length - 1);
+  const toBody = (fileLine: number) => Math.min(last, Math.max(0, fileLine - offset - 1));
+  const messages: PracticeMessage[] = raw.messages.map((m) => {
+    const inBody = m.pos.line > offset;
+    // 「unsolved goals」は主張の := by の位置に出るので、最後の行に寄せる
+    const line = inBody ? toBody(m.pos.line) : lastNonEmpty(bodyLines);
+    return { severity: m.severity, line, col: inBody ? m.pos.col : 0, text: m.text, ja: explainLeanMessage(m.text) };
+  });
+  const goalsAfterLine: (Goal[] | undefined)[] = bodyLines.map(() => undefined);
+  // 行ごとに、その行で終わるタクティクのうち最後に終わるもの（入れ物は除く）
+  const ends = new Map<number, { col: number; goals: Goal[] }>();
+  for (const tac of raw.tactics) {
+    if (CONTAINER_KINDS.has(tac.kind) || tac.end.line <= offset) continue;
+    const l = toBody(tac.end.line);
+    const prev = ends.get(l);
+    if (!prev || tac.end.col >= prev.col) ends.set(l, { col: tac.end.col, goals: tac.goalsAfter });
+  }
+  for (const [l, v] of ends) goalsAfterLine[l] = v.goals;
+  const hasError = messages.some((m) => m.severity === "error");
+  const usesSorry = messages.some((m) => /declaration uses 'sorry'/.test(m.text));
+  const axioms = [...new Set(raw.declarations.flatMap((d) => d.axioms))];
+  const problems = [
+    ...(usesSorry ? ["sorry が残っている"] : []),
+    ...axioms.filter((a) => !STANDARD.has(a) && a !== "sorryAx").map((a) => `標準外の公理 ${a} を使っている`),
+  ];
+  const empty = bodyLines.every((l) => l.trim() === "");
+  const status: PracticeResult["status"] = empty
+    ? "empty"
+    : hasError
+      ? messages.some((m) => m.severity === "error" && !/^unsolved goals/.test(m.text))
+        ? "error"
+        : "incomplete"
+      : problems.length > 0
+        ? "incomplete"
+        : "solved";
+  return { status, messages, goalsAfterLine, axioms: axioms.filter((a) => a !== "sorryAx"), problems };
+}
+
+function lastNonEmpty(lines: string[]): number {
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i]!.trim() !== "") return i;
+  return 0;
+}
+
+/** カーソルの行の時点の状態：その行かそれより上で、最後に状態が分かる行の後の状態 */
+export function goalsAtLine(result: PracticeResult, line: number): { goals: Goal[]; fromLine: number } | null {
+  for (let l = Math.min(line, result.goalsAfterLine.length - 1); l >= 0; l--) {
+    const g = result.goalsAfterLine[l];
+    if (g) return { goals: g, fromLine: l };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// 教材との照合
+
+function norm(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
+
+/** 学習者のゴールと同じ「前の状態」を持つ教材の手を探す（ゴールの命題で比べる） */
+export function matchReferenceStep(lesson: Lesson, partId: string, goal: Goal): JoinedStep | null {
+  const target = norm(goal.target);
+  return (
+    lesson.steps.find((s) => s.part.id === partId && s.proof.goalsBefore.some((g) => norm(g.target) === target)) ?? null
+  );
+}
