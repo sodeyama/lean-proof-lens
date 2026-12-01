@@ -65,6 +65,8 @@ export interface LiveUpdate {
   ready?: boolean;
   /** 聞いている途中で補助コマンドが止まった（理由） */
   ended?: string;
+  /** 使っているマイクの名前 */
+  device?: string;
 }
 
 /**
@@ -79,6 +81,7 @@ export class LiveListener {
   private ready = false;
   private maxLevel = -120;
   private stopping = false;
+  private device = "";
   private done: Promise<void> | null = null;
 
   get recording(): boolean {
@@ -93,13 +96,15 @@ export class LiveListener {
     this.ready = false;
     this.maxLevel = -120;
     this.stopping = false;
-    const args = ["--locale", process.env.LPL_VOICE_LOCALE ?? "ja-JP", ...hints.flatMap((h) => ["--hint", h])];
+    this.device = "";
+    const mic = process.env.LPL_MIC_NAME;
+    const args = ["--locale", process.env.LPL_VOICE_LOCALE ?? "ja-JP", ...(mic ? ["--device", mic] : []), ...hints.flatMap((h) => ["--hint", h])];
     const proc = spawn(LISTEN_BIN, args, { stdio: ["pipe", "pipe", "pipe"] });
     this.proc = proc;
     const text = () => normalizeTranscript(this.finals + this.partial);
     const rl = createInterface({ input: proc.stdout! });
     rl.on("line", (line) => {
-      let m: { type?: string; text?: string; db?: number; message?: string };
+      let m: { type?: string; text?: string; db?: number; message?: string; device?: string };
       try {
         m = JSON.parse(line);
       } catch {
@@ -117,7 +122,8 @@ export class LiveListener {
         onUpdate({ text: text(), level: m.db });
       } else if (m.type === "ready") {
         this.ready = true;
-        onUpdate({ text: text(), ready: true });
+        this.device = m.device ?? "";
+        onUpdate({ text: text(), ready: true, device: this.device });
       } else if (m.type === "error") {
         this.error = m.message ?? "音声認識に失敗しました";
       }
@@ -156,8 +162,10 @@ export class LiveListener {
     if (this.error) return `音声認識に失敗しました: ${this.error}`;
     if (!this.ready) return "マイクの準備が終わる前に止まりました（Ctrl+R の後、「聞いています」が出てから話してください）";
     const lv = Math.round(this.maxLevel);
-    if (this.maxLevel < -50) return `声を聞き取れませんでした。マイクにほとんど音が届いていません（最大 ${lv} dB）。入力デバイスとマイクの許可（システム設定 › プライバシーとセキュリティ › マイク で、このターミナル）を確かめてください`;
-    return `声を聞き取れませんでした（音は届いています。最大 ${lv} dB）。もう少しはっきり、マイクの近くで話してみてください`;
+    const dev = this.device ? `マイク「${this.device}」` : "マイク";
+    if (this.maxLevel < -50)
+      return `声を聞き取れませんでした。${dev}にほとんど音が届いていません（最大 ${lv} dB）。MacBook を閉じている・別のマイクに向かって話しているなら、LPL_MIC_NAME=EMEET npm start のようにマイクを名前で選んでください（一覧: native/bin/lpl-listen --list-devices）`;
+    return `声を聞き取れませんでした（${dev}に音は届いています。最大 ${lv} dB）。もう少しはっきり、マイクの近くで話してみてください`;
   }
 
   cancel(): void {

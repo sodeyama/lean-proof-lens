@@ -99,6 +99,7 @@ Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲
 | `LPL_CLAUDE_BIN` / `LPL_CODEX_BIN` | CLI の場所 | `claude` / `codex` |
 | `LPL_TUTOR_TIMEOUT_MS` | 返答の待ち時間 | 180000 |
 | `LPL_VOICE` | `whisper` にすると端末内音声認識を使わない | 端末内音声認識 |
+| `LPL_MIC_NAME` | 端末内音声認識で使うマイクの名前の一部（例 `EMEET`。一覧は `native/bin/lpl-listen --list-devices`） | システムの既定の入力 |
 | `LPL_VOICE_LOCALE` | 端末内音声認識の言語 | `ja-JP` |
 | `LPL_MIC` | 録音デバイス（whisper のとき。ffmpeg avfoundation） | `:default` |
 | `LPL_WHISPER_MODEL` | 文字起こしのモデル | `small` |

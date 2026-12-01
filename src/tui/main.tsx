@@ -4,6 +4,7 @@
  *   LPL_TUTOR          claude | codex | fixed（既定：claude があれば claude、なければ codex、どちらもなければ fixed）
  *   LPL_CLAUDE_MODEL   claude -p に渡す --model（既定は claude の設定どおり）
  *   LPL_CODEX_MODEL    codex exec に渡す -m
+ *   LPL_MIC_NAME       端末内音声認識で使うマイクの名前の一部（例 EMEET。既定はシステムの既定の入力）
  *   LPL_MIC            録音デバイス（ffmpeg avfoundation の指定。既定 ":default"）
  *   LPL_WHISPER_MODEL  文字起こしのモデル（既定 small）
  *   LPL_LEAN_SERVER    0 で常駐の Lean を起動しない（自分で書く練習の検査が使えなくなる）

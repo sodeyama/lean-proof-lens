@@ -19,7 +19,7 @@ export interface VoiceService {
   description: string;
   /** 話している途中の文字が onUpdate で届く（端末内音声認識のとき） */
   live?: boolean;
-  start(onUpdate?: (u: { text: string; level?: number; ready?: boolean; ended?: string }) => void, hints?: string[]): void;
+  start(onUpdate?: (u: { text: string; level?: number; ready?: boolean; ended?: string; device?: string }) => void, hints?: string[]): void;
   stop(): Promise<string>;
   cancel(): void;
 }
@@ -88,6 +88,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [liveText, setLiveText] = useState("");
   const [level, setLevel] = useState<number | undefined>(undefined);
   const [micReady, setMicReady] = useState(false);
+  const [micName, setMicName] = useState("");
   const recStartedAt = useRef(0);
   const lastLiveChange = useRef(0);
   const [showHelp, setShowHelp] = useState(false);
@@ -387,6 +388,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             });
             if (u.level !== undefined) setLevel(u.level);
             if (u.ready) setMicReady(true);
+            if (u.device) setMicName(u.device);
             if (u.ended) {
               setRecording("idle");
               setLiveText("");
@@ -650,7 +652,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             {input ? `${input} ` : ""}
             <Text color="yellow">
               {liveText ||
-                (recording === "recording" ? (micReady ? "（聞いています…話してください。黙ると自動で止まります）" : "（マイクを準備中…）") : "（文字にしています…）")}
+                (recording === "recording" ? (micReady ? `（${micName ? `${micName}で` : ""}聞いています…話してください。黙ると自動で止まります）` : "（マイクを準備中…）") : "（文字にしています…）")}
             </Text>
           </Text>
         ) : input ? (
