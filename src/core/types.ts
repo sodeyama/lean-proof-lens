@@ -180,6 +180,47 @@ export type FigureContent = FigureSpec & { id: string; caption: string };
  */
 export type DistFamily = "normal" | "uniform" | "exponential" | "chisq" | "gamma";
 
+// ---------------------------------------------------------------------------
+// 式の lens：証明が主役でない分野（統計・最適化など）は、式を部品に分けて開く
+
+/** 部品の確かさ。proved：Lean で証明／sampled：乱数で確認／definition：Mathlib の定義につながる／explained：説明のみ */
+export type Evidence = "proved" | "sampled" | "definition" | "explained";
+
+export interface FormulaFactor {
+  id: string;
+  /** 部品の式（一覧に出す文字） */
+  expr: string;
+  /** 式の TeX（FormulaContent.statement.tex）の中の、この部品の部分。選ぶとそこに色が付く */
+  tex?: string;
+  /** 何を表すか（一行） */
+  means: string;
+  evidence: Evidence;
+  /** 開いたときの言葉の説明。$...$ の中は TeX */
+  explain?: string;
+  /** 開いたときの左の「式」の列（Lean で証明していない部品の、式の読み） */
+  lines?: string[];
+  /** Lean で証明した宣言（formula.decls のどれか）。開くとその手を左に並べる */
+  decls?: string[];
+  /** Mathlib の名前（#check・#print で引く） */
+  names?: string[];
+  /** 開いたときに紙の側に出す図 */
+  figureIds?: string[];
+  /** さらに細かい部品 */
+  children?: FormulaFactor[];
+}
+
+/** 1 ページの式。decls の定理の手は、このページにまとめる */
+export interface FormulaContent {
+  id: string;
+  title: string;
+  statement: { ja: string; tex: string };
+  /** このページにまとめる Lean の宣言（parts の decl）。少なくとも 1 つ */
+  decls: string[];
+  factors: FormulaFactor[];
+  /** 式の下に出す図 */
+  figureIds?: string[];
+}
+
 export interface StepContent {
   stepId: string;
   title: string;
@@ -235,6 +276,8 @@ export interface LessonContent {
   steps: StepContent[];
   /** 教材の図（parts・steps の figureIds から参照する） */
   figures?: FigureContent[];
+  /** 式のページ（式の lens）。ここに入れた decls の定理は、式の部品の中で開く */
+  formulas?: FormulaContent[];
 }
 
 /** 教材と証明データを stepId で結合したもの。UI はこれだけを見る。 */

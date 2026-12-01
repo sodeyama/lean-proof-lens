@@ -6,8 +6,8 @@
  */
 import { DEFINITIONS, definitionsIn, type Definition } from "./definitions.ts";
 import { glossForCode, LEMMA_GLOSS, TACTIC_GLOSS } from "./leanGloss.ts";
-import { pageOf } from "./lesson.ts";
-import type { Lesson } from "./types.ts";
+import { findFactor, pageFormula, pageOf } from "./lesson.ts";
+import type { Evidence, FormulaFactor, Lesson } from "./types.ts";
 
 export type Focus =
   | { kind: "theorem" }
@@ -16,14 +16,19 @@ export type Focus =
   | { kind: "name"; name: string }
   | { kind: "hyp"; name: string; type: string; stepIndex: number }
   | { kind: "tactic"; name: string; stepIndex: number }
-  | { kind: "goals"; stepIndex: number };
+  | { kind: "goals"; stepIndex: number }
+  /** 式の部品（式の lens） */
+  | { kind: "factor"; id: string };
 
 /** 寄れるもの（焦点の候補）。lesson は寄るのではなく、その教材を開く */
 export type LensItem =
-  | { kind: "focus"; focus: Focus; label: string; tag: LensTag; note?: string }
+  | { kind: "focus"; focus: Focus; label: string; tag: LensTag; note?: string; evidence?: Evidence }
   | { kind: "lesson"; index: number; label: string };
 
-export type LensTag = "手" | "補題" | "定義" | "仮定" | "タクティク" | "状態" | "名前";
+export type LensTag = "手" | "補題" | "定義" | "仮定" | "タクティク" | "状態" | "名前" | "部品";
+
+/** 確かさの印の言葉 */
+export const EVIDENCE_LABEL: Record<Evidence, string> = { proved: "Lean で証明", sampled: "乱数で確認", definition: "定義", explained: "説明のみ" };
 
 export interface LensEntry {
   focus: Focus;
@@ -195,10 +200,52 @@ export function lensItems(focus: Focus, ctx: LensContext, stepIndex: number): Le
       for (const i of lessonsUsingDefinition(d, lessons).slice(0, 4)) items.push({ kind: "lesson", index: i, label: `この定義を使う教材「${lessons[i]!.content.title}」` });
       return items;
     }
+    case "factor": {
+      const f = pageFormula(lesson, stepIndex);
+      const x = f ? findFactor(f, focus.id) : undefined;
+      if (!x) return [];
+      const items: LensItem[] = (x.children ?? []).map((c) => factorItem(c));
+      // 証明した宣言の手：開くと、その手の前後の状態と、なぜ正当か
+      for (const d of x.decls ?? []) {
+        lesson.steps
+          .filter((st) => st.proof.decl === d)
+          .forEach((st, i) => items.push({ kind: "focus", focus: { kind: "step", index: st.index }, label: `${i + 1}  ${st.content.title}`, tag: "手", note: st.content.changed }));
+      }
+      items.push(...nameOrDefItems(x.names ?? [], []));
+      return items;
+    }
     case "tactic":
     case "goals":
       return [];
   }
+}
+
+/** 式の部品を寄れる候補にする */
+export function factorItem(x: FormulaFactor): LensItem {
+  return { kind: "focus", focus: { kind: "factor", id: x.id }, label: x.expr, tag: "部品", note: x.means, evidence: x.evidence };
+}
+
+/** 全容の行の数（定理のページなら手の数、式のページなら部品の数） */
+export function overviewCount(lesson: Lesson, stepIndex: number): number {
+  const f = pageFormula(lesson, stepIndex);
+  return f ? f.factors.length : pageOf(lesson, stepIndex).count;
+}
+
+/** 全容の k 行目を選んだときの、いまの手（式の部品で Lean の証明が無ければ undefined） */
+export function overviewStep(lesson: Lesson, k: number, stepIndex: number): number | undefined {
+  const f = pageFormula(lesson, stepIndex);
+  if (!f) return pageOf(lesson, stepIndex).first + k;
+  const d = f.factors[k]?.decls?.[0];
+  return d === undefined ? undefined : lesson.steps.find((s) => s.proof.decl === d)?.index;
+}
+
+/** いまの手が全容の何行目か（式のページなら、その手の宣言を証明に使う部品の行。無ければ null） */
+export function overviewRow(lesson: Lesson, stepIndex: number): number | null {
+  const f = pageFormula(lesson, stepIndex);
+  if (!f) return pageOf(lesson, stepIndex).inPage;
+  const decl = lesson.steps[stepIndex]?.proof.decl;
+  const k = f.factors.findIndex((x) => x.decls?.includes(decl ?? ""));
+  return k >= 0 ? k : null;
 }
 
 /** 名前を一手ずつ証明している教材（無ければ null） */
@@ -224,7 +271,7 @@ export function lessonsUsingDefinition(d: Definition, lessons: Lesson[]): number
 export function focusLabel(focus: Focus, lesson: Lesson, stepIndex: number): string {
   switch (focus.kind) {
     case "theorem":
-      return lesson.steps[pageOf(lesson, stepIndex).first]!.part.title;
+      return pageFormula(lesson, stepIndex)?.title ?? lesson.steps[pageOf(lesson, stepIndex).first]!.part.title;
     case "step": {
       const s = lesson.steps[focus.index]!;
       return `${pageOf(lesson, focus.index).inPage + 1} ${s.content.title}`;
@@ -237,6 +284,10 @@ export function focusLabel(focus: Focus, lesson: Lesson, stepIndex: number): str
       return focus.name;
     case "goals":
       return "Lean の状態";
+    case "factor": {
+      const f = pageFormula(lesson, stepIndex);
+      return (f && findFactor(f, focus.id)?.expr) ?? focus.id;
+    }
   }
 }
 
@@ -284,7 +335,7 @@ export const sameCursor = (a: Cursor, b: Cursor) => a.length === b.length && a.e
 
 /** 見えている選べる行を、上から順に */
 export function visibleRows(ctx: LensContext, chain: OpenLevel[], stepIndex: number): Cursor[] {
-  const pg = pageOf(ctx.lesson, stepIndex);
+  const count = overviewCount(ctx.lesson, stepIndex);
   const out: Cursor[] = [];
   const rec = (d: number, prefix: Cursor) => {
     const level = chain[d]!;
@@ -293,7 +344,7 @@ export function visibleRows(ctx: LensContext, chain: OpenLevel[], stepIndex: num
       if (chain[d + 1]?.from === i) rec(d + 1, [...prefix, i]);
     });
   };
-  for (let k = 0; k < pg.count; k++) {
+  for (let k = 0; k < count; k++) {
     out.push([k]);
     if (chain[0]?.from === k) rec(0, [k]);
   }
@@ -319,23 +370,31 @@ export interface LensMove {
 /** Enter：選んだ行を開く（開いていれば閉じる） */
 export function activate(ctx: LensContext, chain: OpenLevel[], cursor: Cursor, stepIndex: number): LensMove {
   const pg = pageOf(ctx.lesson, stepIndex);
+  const formula = pageFormula(ctx.lesson, stepIndex);
   if (cursor.length === 1) {
     const k = cursor[0]!;
     if (chain[0]?.from === k) return { chain: [], cursor };
+    if (formula) {
+      const x = formula.factors[k];
+      if (!x) return { chain, cursor };
+      const go = overviewStep(ctx.lesson, k, stepIndex);
+      return { chain: [{ focus: { kind: "factor", id: x.id }, from: k }], cursor, ...(go !== undefined ? { goStep: go } : {}) };
+    }
     return { chain: [{ focus: { kind: "step", index: pg.first + k }, from: k }], cursor, goStep: pg.first + k };
   }
   const d = cursor.length - 1; // 開く段（chain[d]）
   const it = itemAt(ctx, chain, cursor, stepIndex);
   if (!it) return { chain, cursor };
   if (it.kind === "lesson") return { chain, cursor, openLesson: it.index };
-  // 前の手で作った仮定：その手の行へ移って、そちらを開く
-  if (it.focus.kind === "step") {
+  // 前の手で作った仮定：その手の行へ移って、そちらを開く（式のページでは、手はその場で入れ子に開く）
+  if (it.focus.kind === "step" && !formula) {
     const k = it.focus.index - pg.first;
     return { chain: [{ focus: it.focus, from: k }], cursor: [k], goStep: it.focus.index };
   }
   const i = cursor.at(-1)!;
   if (chain[d]?.from === i) return { chain: chain.slice(0, d), cursor };
-  return { chain: [...chain.slice(0, d), { focus: it.focus, from: i }], cursor };
+  const go = it.focus.kind === "step" ? { goStep: it.focus.index } : {};
+  return { chain: [...chain.slice(0, d), { focus: it.focus, from: i }], cursor, ...go };
 }
 
 /** Esc：いちばん内側を閉じ、それを開いた行を選ぶ。閉じるものが無ければ null */

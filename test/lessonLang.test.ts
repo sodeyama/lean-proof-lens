@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { LessonContent } from "../src/core/types.ts";
 import { LESSONS_DIR } from "../src/node/paths.ts";
 import { loadLessons, lessonLang, readLessonContents } from "../src/node/lessons.ts";
+import { allFactors } from "../src/core/lesson.ts";
 
 const ids = readdirSync(LESSONS_DIR).filter((d) => existsSync(join(LESSONS_DIR, d, "lesson.en.json")));
 const read = (id: string, f: string) => JSON.parse(readFileSync(join(LESSONS_DIR, id, f), "utf8")) as LessonContent;
@@ -46,6 +47,10 @@ describe("英語版の教材", () => {
     const { note: _n1, ...dEn } = en.diagram as unknown as Record<string, unknown>;
     const { note: _n2, ...dJa } = ja.diagram as unknown as Record<string, unknown>;
     expect(dEn).toEqual(dJa);
+    // 式の lens：同じ式・同じ部品（id・TeX・確かさ・宣言・名前・図）
+    const formulas = (c: typeof ja) =>
+      (c.formulas ?? []).map((f) => ({ id: f.id, tex: f.statement.tex, decls: f.decls, figureIds: f.figureIds ?? [], factors: allFactors(f).map((x) => [x.id, x.tex ?? "", x.evidence, x.decls ?? [], x.names ?? [], x.figureIds ?? []]) }));
+    expect(formulas(en)).toEqual(formulas(ja));
   });
 
   it.each(ids)("%s：英語版の文に日本語が残っていない", (id) => {

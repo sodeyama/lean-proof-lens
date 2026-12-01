@@ -102,7 +102,16 @@ export function texToUnicode(tex: string): string {
         const [g, j] = readGroup(tex, i);
         out += [...g].map((ch) => CALLIGRAPHIC[ch] ?? ch).join("");
         i = j;
-      } else if (name === "frac") {
+      } else if (name === "textcolor" || name === "colorbox") {
+        // 色は文字では出せない：色の引数は捨てて、中身だけ
+        const [, j] = readGroup(tex, i);
+        const [g, k] = readGroup(tex, j);
+        out += texToUnicode(g);
+        i = k;
+      } else if (name === "color") {
+        const [, j] = readGroup(tex, i);
+        i = j;
+      } else if (name === "frac" || name === "tfrac" || name === "dfrac") {
         const [a, j] = readGroup(tex, i);
         const [b, k] = readGroup(tex, j);
         const wrap = (x: string) => (/^[\w.]+$/u.test(x) ? x : `(${x})`);
@@ -116,8 +125,10 @@ export function texToUnicode(tex: string): string {
         const [g, j] = readGroup(tex, i);
         out += texToUnicode(g) + "̂";
         i = j;
-      } else if (name === "left" || name === "right" || name === "big" || name === "Big" || name === "displaystyle") {
+      } else if (name === "left" || name === "right" || name === "big" || name === "Big" || name === "bigg" || name === "Bigg" || name === "displaystyle") {
         // 大きさの指定は捨てる
+      } else if (/^(exp|log|ln|sin|cos|tan|det|tr|min|max|sup|inf|lim|arg|dim|ker|deg|Pr)$/.test(name)) {
+        out += name; // 関数名はそのまま（後ろに括弧が続く）
       } else if (SYMBOLS[name] !== undefined) {
         out += SPACED.has(name) ? ` ${SYMBOLS[name]} ` : SYMBOLS[name];
       } else {
@@ -128,6 +139,7 @@ export function texToUnicode(tex: string): string {
     if (c === "^" || c === "_") {
       const [g, j] = readGroup(tex, i + 1);
       const inner = texToUnicode(g);
+      if (c === "^" && (inner === "⊤" || inner === "T")) { out += "ᵀ"; i = j; continue; } // 転置
       out += c === "^" ? script(inner, SUP, "^") : script(inner, SUB, "_");
       i = j;
       continue;

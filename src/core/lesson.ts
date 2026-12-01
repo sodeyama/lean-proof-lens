@@ -2,7 +2,7 @@
  * 手で書いた教材（数式・図・日本語）と、Lean のビルドから作った証明データを stepId で結合する。
  * 対応が崩れていれば（stepId の過不足、存在しない TeX 断片・図の領域）エラーにする。
  */
-import type { JoinedStep, Lesson, LessonContent, LessonPart, ProofData, VennRegion } from "./types.ts";
+import type { FormulaContent, FormulaFactor, JoinedStep, Lesson, LessonContent, LessonPart, ProofData, VennRegion } from "./types.ts";
 import { compileExpr } from "./expr.ts";
 
 export const VENN_REGIONS: VennRegion[] = ["outside", "a", "b", "ab"];
@@ -34,7 +34,8 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
   }
   // 図：参照する id があること、外部を読みに行かないこと
   const figIds = new Set((content.figures ?? []).map((f) => f.id));
-  for (const ref of [...content.parts.flatMap((p) => p.figureIds ?? []), ...content.steps.flatMap((s) => s.figureIds ?? [])]) {
+  const formulaFigs = (content.formulas ?? []).flatMap((f) => [...(f.figureIds ?? []), ...allFactors(f).flatMap((x) => x.figureIds ?? [])]);
+  for (const ref of [...content.parts.flatMap((p) => p.figureIds ?? []), ...content.steps.flatMap((s) => s.figureIds ?? []), ...formulaFigs]) {
     if (!figIds.has(ref)) errors.push(`図 ${ref} が figures にない`);
   }
   for (const f of content.figures ?? []) {
@@ -47,6 +48,26 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
       } catch (err) {
         errors.push(`図 ${f.id}：${(err as Error).message}`);
       }
+    }
+  }
+  // 式のページ：宣言が parts にあり、手を持ち、1 つの式にだけ属すること。部品の TeX が式の中にあること
+  const inFormula = new Set<string>();
+  for (const f of content.formulas ?? []) {
+    if (f.decls.length === 0) errors.push(`式 ${f.id}：decls が空（Lean の宣言が少なくとも 1 つ要る）`);
+    for (const d of f.decls) {
+      if (!decls.has(d)) errors.push(`式 ${f.id}：宣言 ${d} が parts にない`);
+      if (!proof.steps.some((s) => s.decl === d)) errors.push(`式 ${f.id}：宣言 ${d} に手がない`);
+      if (inFormula.has(d)) errors.push(`式 ${f.id}：宣言 ${d} が別の式にも入っている`);
+      inFormula.add(d);
+    }
+    const ids = new Set<string>();
+    for (const x of allFactors(f)) {
+      if (ids.has(x.id)) errors.push(`式 ${f.id}：部品の id ${x.id} が重なっている`);
+      ids.add(x.id);
+      if (x.tex !== undefined && !f.statement.tex.includes(x.tex)) errors.push(`式 ${f.id}：部品 ${x.id} の tex が式の中に無い`);
+      for (const d of x.decls ?? []) if (!f.decls.includes(d)) errors.push(`式 ${f.id}：部品 ${x.id} の宣言 ${d} が式の decls に無い`);
+      if (x.evidence === "proved" && !(x.decls ?? []).length) errors.push(`式 ${f.id}：部品 ${x.id} は「Lean で証明」なのに decls が無い`);
+      if (x.evidence === "sampled" && !(x.figureIds ?? []).length) errors.push(`式 ${f.id}：部品 ${x.id} は「乱数で確認」なのに図が無い`);
     }
   }
   for (const p of proof.steps) {
@@ -113,15 +134,46 @@ export interface PagePosition {
   last: number;
 }
 
-/** 教材の定理（宣言）を、Lean のソースに出てくる順に並べたもの */
+/** 式の部品を、入れ子も含めて上から順に */
+export function allFactors(f: FormulaContent): FormulaFactor[] {
+  const out: FormulaFactor[] = [];
+  const rec = (xs: FormulaFactor[]) => xs.forEach((x) => (out.push(x), rec(x.children ?? [])));
+  rec(f.factors);
+  return out;
+}
+
+/** その宣言をまとめている式のページ */
+export function formulaOfDecl(content: LessonContent, decl: string): FormulaContent | undefined {
+  return content.formulas?.find((f) => f.decls.includes(decl));
+}
+
+/** ページの見出し：式のページなら "formula:<id>"、定理なら宣言の名前 */
+function pageKey(lesson: Lesson, decl: string): string {
+  const f = formulaOfDecl(lesson.content, decl);
+  return f ? `formula:${f.id}` : decl;
+}
+
+/** 教材のページ（定理か式）を、Lean のソースに出てくる順に並べたもの */
 export function pageDecls(lesson: Lesson): string[] {
-  return [...new Set(lesson.steps.map((s) => s.proof.decl))];
+  return [...new Set(lesson.steps.map((s) => pageKey(lesson, s.proof.decl)))];
+}
+
+/** その手のページが式のページなら、その式 */
+export function pageFormula(lesson: Lesson, stepIndex: number): FormulaContent | undefined {
+  const step = lesson.steps[Math.max(0, Math.min(lesson.steps.length - 1, stepIndex))];
+  return step ? formulaOfDecl(lesson.content, step.proof.decl) : undefined;
+}
+
+/** 式の中の部品（id で引く） */
+export function findFactor(f: FormulaContent, id: string): FormulaFactor | undefined {
+  return allFactors(f).find((x) => x.id === id);
 }
 
 export function pageOf(lesson: Lesson, stepIndex: number): PagePosition {
   const decls = pageDecls(lesson);
   const step = lesson.steps[Math.max(0, Math.min(lesson.steps.length - 1, stepIndex))]!;
-  const same = lesson.steps.filter((s) => s.proof.decl === step.proof.decl);
+  const key = pageKey(lesson, step.proof.decl);
+  const same = lesson.steps.filter((s) => pageKey(lesson, s.proof.decl) === key);
   return {
     page: decls.indexOf(step.proof.decl),
     pages: decls.length,
@@ -134,13 +186,15 @@ export function pageOf(lesson: Lesson, stepIndex: number): PagePosition {
 
 /** page 番目（0 始まり）の定理の最初の手 */
 export function pageFirstStep(lesson: Lesson, page: number): JoinedStep | undefined {
-  const decl = pageDecls(lesson)[page];
-  return decl === undefined ? undefined : lesson.steps.find((s) => s.proof.decl === decl);
+  const key = pageDecls(lesson)[page];
+  return key === undefined ? undefined : lesson.steps.find((s) => pageKey(lesson, s.proof.decl) === key);
 }
 
 /** 「定理 2/3：題名」。定理が 1 つだけの教材なら題名だけ */
 export function pageLabel(lesson: Lesson, stepIndex: number): string {
   const p = pageOf(lesson, stepIndex);
-  const title = lesson.steps[p.first]!.part.title;
-  return p.pages > 1 ? `定理 ${p.page + 1}/${p.pages}：${title}` : `定理：${title}`;
+  const f = pageFormula(lesson, stepIndex);
+  const title = f?.title ?? lesson.steps[p.first]!.part.title;
+  const word = f ? "式" : "定理";
+  return p.pages > 1 ? `${word} ${p.page + 1}/${p.pages}：${title}` : `${word}：${title}`;
 }
