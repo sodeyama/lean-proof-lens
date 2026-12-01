@@ -404,29 +404,35 @@ If Lean accepts the code, `o` opens it step by step. Goals and hypotheses come f
 
 ## Lessons
 
-| Course | ID | Content | Lean |
-| --- | --- | --- | --- |
-| 1. Logic and sets | `logic-imp` | Propositions and proofs: → with intro and exact, syllogism | `Imp.lean` |
-| | `logic-and-or` | And / or: obtain, constructor, rcases, left/right | `AndOr.lean` |
-| | `intro-inter-subset` | First steps: A ∩ B ⊆ A (intro, exact, `.1`, example) | `Intro.lean` |
-| | `de-morgan` | (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ via ext, rewriting membership, and both directions; the dual law shows where excluded middle is needed | `DeMorgan.lean` |
-| | `quantifiers` | ∀ and ∃: intro, h x, use, obtain | `Quant.lean` |
-| 2. Equations, numbers, induction | `rewrite-calc` | rw, calc, ring | `Rewrite.lean` |
-| | `even-add` | even + even is even (reading Even as ∃) | `EvenAdd.lean` |
-| | `induction-sum` | 2·(0+1+…+n) = n(n+1) by induction | `InductionSum.lean` |
-| 3. Functions, topology, statistics | `injective-comp` | A composition of injections is injective (working backwards with apply) | `InjComp.lean` |
-| | `open-inter` | The intersection of two open sets: `hs.inter ht` and the axiom `isOpen_inter`; twice for three sets | `Topology.lean` |
-| | `speed-zones` | A bar chart of synthetic speeds split into half-open zones: boundary values and disjoint neighbouring zones | `SpeedZones.lean` |
-| | `fisher-lda` | Fisher's discriminant analysis: with the inner product given by the within-class scatter, the criterion is bounded by Cauchy–Schwarz and maximized by w = S_W⁻¹(μ₁ − μ₀) | `Fisher.lean` |
-| | `metropolis-hastings` | The Metropolis–Hastings algorithm: with acceptance probability min(1, π(y)q(y→x) / (π(x)q(x→y))) both flows equal the smaller weight, so detailed balance holds; the acceptance probability lies in (0, 1] | `Metropolis.lean` |
-| 4. Introduction to sets and topology | `subset-trans` | Transitivity of ⊆: take an element and carry it along | `SubsetTrans.lean` |
-| | `set-distrib` | Distributive law A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) (ext, case split with rintro, Or.inl/inr) | `Distrib.lean` |
-| | `preimage-ops` | Preimages preserve ∩ and complements (unfold with show, close with Iff.rfl) | `Preimage.lean` |
-| | `image-mono` | Images preserve ⊆ (open ∃ with obtain, give the witness with refine) | `ImageMono.lean` |
-| | `open-union` | A union of open sets is open: the axiom isOpen_sUnion applied to U ∪ V = ⋃{U, V}; arbitrary unions | `OpenUnion.lean` |
-| | `closed-sets` | Closed = complement is open; the complement of an open set is closed; two closed sets intersect in a closed set (De Morgan) | `ClosedSets.lean` |
-| | `continuous-comp` | A composition of continuous maps is continuous (take preimages of open sets twice) | `ContComp.lean` |
-| | `ball-open` | Open balls in a metric space are open (ε = r − d(y, x), triangle inequality with calc) | `BallOpen.lean` |
+| Field | Course | ID | Content | Lean |
+| --- | --- | --- | --- | --- |
+| Sets and topology | Getting used to Lean with logic and sets | `logic-imp` | Propositions and proofs: → with intro and exact, syllogism | `Imp.lean` |
+|  |  | `logic-and-or` | And / or: obtain, constructor, rcases, left/right | `AndOr.lean` |
+|  |  | `intro-inter-subset` | First steps: A ∩ B ⊆ A (intro, exact, `.1`, example) | `Intro.lean` |
+|  |  | `de-morgan` | (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ via ext, rewriting membership, and both directions; the dual law shows where excluded middle is needed | `DeMorgan.lean` |
+|  |  | `quantifiers` | ∀ and ∃: intro, h x, use, obtain | `Quant.lean` |
+|  | Introduction to sets and topology | `subset-trans` | Transitivity of ⊆: take an element and carry it along | `SubsetTrans.lean` |
+|  |  | `set-distrib` | Distributive law A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) (ext, case split with rintro, Or.inl/inr) | `Distrib.lean` |
+|  |  | `preimage-ops` | Preimages preserve ∩ and complements (unfold with show, close with Iff.rfl) | `Preimage.lean` |
+|  |  | `image-mono` | Images preserve ⊆ (open ∃ with obtain, give the witness with refine) | `ImageMono.lean` |
+|  |  | `injective-comp` | A composition of injections is injective (working backwards with apply) | `InjComp.lean` |
+|  |  | `open-inter` | The intersection of two open sets: `hs.inter ht` and the axiom `isOpen_inter`; twice for three sets | `Topology.lean` |
+|  |  | `open-union` | A union of open sets is open: the axiom isOpen_sUnion applied to U ∪ V = ⋃{U, V}; arbitrary unions | `OpenUnion.lean` |
+|  |  | `closed-sets` | Closed = complement is open; the complement of an open set is closed; two closed sets intersect in a closed set (De Morgan) | `ClosedSets.lean` |
+|  |  | `continuous-comp` | A composition of continuous maps is continuous (take preimages of open sets twice) | `ContComp.lean` |
+|  |  | `ball-open` | Open balls in a metric space are open (ε = r − d(y, x), triangle inequality with calc) | `BallOpen.lean` |
+| Numbers and equations | Equations, numbers, and induction | `rewrite-calc` | rw, calc, ring | `Rewrite.lean` |
+|  |  | `even-add` | even + even is even (reading Even as ∃) | `EvenAdd.lean` |
+|  |  | `induction-sum` | 2·(0+1+…+n) = n(n+1) by induction | `InductionSum.lean` |
+| Statistics | Descriptive statistics | `speed-zones` | A bar chart of synthetic speeds split into half-open zones: boundary values and disjoint neighbouring zones | `SpeedZones.lean` |
+|  | Multivariate analysis | `fisher-lda` | Fisher's discriminant analysis: with the inner product given by the within-class scatter, the criterion is bounded by Cauchy–Schwarz and maximized by w = S_W⁻¹(μ₁ − μ₀) | `Fisher.lean` |
+|  | Bayesian statistics | `metropolis-hastings` | The Metropolis–Hastings algorithm: with acceptance probability min(1, π(y)q(y→x) / (π(x)q(x→y))) both flows equal the smaller weight, so detailed balance holds; the acceptance probability lies in (0, 1] | `Metropolis.lean` |
+| Linear algebra | Linear maps | `linear-zero` | A linear map sends 0 to 0 (0 = 0 · 0, map_smul, zero_smul) | `LinearZero.lean` |
+|  |  | `linear-ker-add` | The kernel is closed under addition (map_add, rewriting with the hypotheses) | `KernelAdd.lean` |
+| Calculus | Derivatives | `deriv-square` | (x · x)' = 2x by the product rule (HasDerivAt.mul) | `DerivSquare.lean` |
+|  |  | `deriv-linear` | Linearity of the derivative: (3x² + x)' = 6x + 1 (const_mul, add, convert, ring) | `DerivLinear.lean` |
+| Optimization | Minimum and maximum | `quad-min` | The minimum of x² − 2x is −1 at x = 1 (completing the square, linarith) | `QuadMin.lean` |
+|  |  | `product-max` | With a fixed sum the product is largest when equal: ab ≤ ((a + b)/2)² | `ProductMax.lean` |
 
 Course 4 is a sample written from scratch with standard material. It does not follow the chapters or text of any particular book, and lessons will be added little by little.
 

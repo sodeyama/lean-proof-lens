@@ -307,29 +307,35 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 
 ## 教材
 
-| コース | ID | 内容 | Lean |
-| --- | --- | --- | --- |
-| 1. 論理と集合 | `logic-imp` | 命題と証明：→ と intro・exact、三段論法 | `Imp.lean` |
-| | `logic-and-or` | かつ・または：obtain・constructor・rcases・left/right | `AndOr.lean` |
-| | `intro-inter-subset` | 入口：A ∩ B ⊆ A（intro・exact・`.1`・example） | `Intro.lean` |
-| | `de-morgan` | (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ を ext・所属の言い換え・両方向で。対の法則で排中律の使いどころ | `DeMorgan.lean` |
-| | `quantifiers` | ∀ と ∃：intro・h x・use・obtain | `Quant.lean` |
-| 2. 等式・数・帰納法 | `rewrite-calc` | rw・calc・ring | `Rewrite.lean` |
-| | `even-add` | 偶数＋偶数は偶数（Even を ∃ として読む） | `EvenAdd.lean` |
-| | `induction-sum` | 2·(0+1+…+n) = n(n+1) を帰納法で | `InductionSum.lean` |
-| 3. 関数・位相・統計 | `injective-comp` | 単射の合成は単射（apply で後ろ向きに） | `InjComp.lean` |
-| | `open-inter` | 開集合 2 つの共通部分。`hs.inter ht` と公理 `isOpen_inter`、3 つなら 2 回 | `Topology.lean` |
-| | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値と、隣のゾーンが交わらないこと | `SpeedZones.lean` |
-| | `fisher-lda` | フィッシャーの判別分析。クラス内の散らばりで決まる内積で書くと、判別基準はコーシー＝シュワルツで押さえられ、w = S_W⁻¹(μ₁ − μ₀) で最大 | `Fisher.lean` |
-| | `metropolis-hastings` | メトロポリス・ヘイスティングス法。受理確率 min(1, π(y)q(y→x) / (π(x)q(x→y))) で、両向きの流れが重みの小さいほうに等しくなり、詳細釣り合いが成り立つ。受理確率は 0 より大きく 1 以下 | `Metropolis.lean` |
-| 4. 集合と位相の入門 | `subset-trans` | 包含の推移律：元を一つ取って運ぶ（intro・仮定を元に当てる） | `SubsetTrans.lean` |
-| | `set-distrib` | 分配法則 A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)（ext・rintro の場合分け・Or.inl/inr） | `Distrib.lean` |
-| | `preimage-ops` | 逆像は ∩ と補集合を保つ（show で定義を開き Iff.rfl） | `Preimage.lean` |
-| | `image-mono` | 像は包含を保つ（∃ を obtain で開き、refine で証拠を出す） | `ImageMono.lean` |
-| | `open-union` | 開集合の和は開：公理 isOpen_sUnion を U ∪ V = ⋃{U, V} に使う。任意個の和 | `OpenUnion.lean` |
-| | `closed-sets` | 閉集合＝補集合が開。開集合の補集合は閉、閉集合二つの共通部分は閉（ド・モルガン） | `ClosedSets.lean` |
-| | `continuous-comp` | 連続写像の合成は連続（開集合の逆像を二回） | `ContComp.lean` |
-| | `ball-open` | 距離空間の開球は開集合（ε = r − d(y, x)、三角不等式を calc で） | `BallOpen.lean` |
+| 分野 | コース | ID | 内容 | Lean |
+| --- | --- | --- | --- | --- |
+| 集合と位相 | 論理と集合で Lean に慣れる | `logic-imp` | 命題と証明：→ と intro・exact、三段論法 | `Imp.lean` |
+|  |  | `logic-and-or` | かつ・または：obtain・constructor・rcases・left/right | `AndOr.lean` |
+|  |  | `intro-inter-subset` | 入口：A ∩ B ⊆ A（intro・exact・`.1`・example） | `Intro.lean` |
+|  |  | `de-morgan` | (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ を ext・所属の言い換え・両方向で。対の法則で排中律の使いどころ | `DeMorgan.lean` |
+|  |  | `quantifiers` | ∀ と ∃：intro・h x・use・obtain | `Quant.lean` |
+|  | 集合と位相の入門 | `subset-trans` | 包含の推移律：元を一つ取って運ぶ（intro・仮定を元に当てる） | `SubsetTrans.lean` |
+|  |  | `set-distrib` | 分配法則 A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)（ext・rintro の場合分け・Or.inl/inr） | `Distrib.lean` |
+|  |  | `preimage-ops` | 逆像は ∩ と補集合を保つ（show で定義を開き Iff.rfl） | `Preimage.lean` |
+|  |  | `image-mono` | 像は包含を保つ（∃ を obtain で開き、refine で証拠を出す） | `ImageMono.lean` |
+|  |  | `injective-comp` | 単射の合成は単射（apply で後ろ向きに） | `InjComp.lean` |
+|  |  | `open-inter` | 開集合 2 つの共通部分。`hs.inter ht` と公理 `isOpen_inter`、3 つなら 2 回 | `Topology.lean` |
+|  |  | `open-union` | 開集合の和は開：公理 isOpen_sUnion を U ∪ V = ⋃{U, V} に使う。任意個の和 | `OpenUnion.lean` |
+|  |  | `closed-sets` | 閉集合＝補集合が開。開集合の補集合は閉、閉集合二つの共通部分は閉（ド・モルガン） | `ClosedSets.lean` |
+|  |  | `continuous-comp` | 連続写像の合成は連続（開集合の逆像を二回） | `ContComp.lean` |
+|  |  | `ball-open` | 距離空間の開球は開集合（ε = r − d(y, x)、三角不等式を calc で） | `BallOpen.lean` |
+| 数と式 | 等式・数・帰納法 | `rewrite-calc` | rw・calc・ring | `Rewrite.lean` |
+|  |  | `even-add` | 偶数＋偶数は偶数（Even を ∃ として読む） | `EvenAdd.lean` |
+|  |  | `induction-sum` | 2·(0+1+…+n) = n(n+1) を帰納法で | `InductionSum.lean` |
+| 統計学 | 記述統計 | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値と、隣のゾーンが交わらないこと | `SpeedZones.lean` |
+|  | 多変量解析 | `fisher-lda` | フィッシャーの判別分析。クラス内の散らばりで決まる内積で書くと、判別基準はコーシー＝シュワルツで押さえられ、w = S_W⁻¹(μ₁ − μ₀) で最大 | `Fisher.lean` |
+|  | ベイズ統計 | `metropolis-hastings` | メトロポリス・ヘイスティングス法。受理確率 min(1, π(y)q(y→x) / (π(x)q(x→y))) で、両向きの流れが重みの小さいほうに等しくなり、詳細釣り合いが成り立つ。受理確率は 0 より大きく 1 以下 | `Metropolis.lean` |
+| 線形代数 | 線形写像 | `linear-zero` | 線形写像は 0 を 0 に送る（0 = 0 · 0、map_smul、zero_smul） | `LinearZero.lean` |
+|  |  | `linear-ker-add` | 核は和で閉じる（map_add、仮定で書き換え） | `KernelAdd.lean` |
+| 微分積分 | 微分 | `deriv-square` | 積の微分で (x · x)' = 2x（HasDerivAt.mul） | `DerivSquare.lean` |
+|  |  | `deriv-linear` | 微分の線形性 (3x² + x)' = 6x + 1（const_mul・add・convert・ring） | `DerivLinear.lean` |
+| 最適化 | 最小と最大 | `quad-min` | x² − 2x の最小値は x = 1 で −1（平方完成・linarith） | `QuadMin.lean` |
+|  |  | `product-max` | 和が一定なら積は等しいとき最大：ab ≤ ((a + b)/2)² | `ProductMax.lean` |
 
 コース 4 は、特定の本の章立てや文章に沿わず、標準的な内容を一から書いたサンプル。少しずつ足していく。
 
