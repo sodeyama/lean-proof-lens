@@ -219,9 +219,11 @@ export function buildAttempt(lesson: Lesson, t: PracticeTemplate, body: string, 
   const reason = firstError ? (firstError.ja ?? firstError.text.split("\n")[0]!) : result.problems[0] ?? null;
   const hint = matched
     ? `いまの状態は、教材の手「${matched.content.title}」の前の状態と同じです。${matched.content.hints[0] ?? ""}`
-    : goals.length === 0 && result.status !== "solved"
+    : !at && result.status !== "solved"
       ? "カーソルを、状態を知りたい行に動かしてください。"
-      : null;
+      : at && goals.length === 0 && result.status === "error"
+        ? `${at.fromLine + 1} 行目までで証明が終わっています。その後の行を消してみましょう。`
+        : null;
   return {
     statement: t.prefix.split("\n").filter((l) => /^\s*(example|theorem|lemma)\b|^\s{4}/.test(l)).join(" ").trim(),
     code,
