@@ -1,42 +1,109 @@
 {
   "id": "speed-zones",
   "title": "統計：速度ゾーンと境界値",
-  "order": 4,
+  "order": 330,
   "leanFile": "LeanProofLens/Lessons/SpeedZones.lean",
   "intro": "人工データの走行速度を半開区間のゾーンに分けて度数を数える。Lean では「境界値は一方のゾーンにしか入らない」という小さな性質を確かめる。",
+  "course": "3. 関数・位相・統計",
+  "learn": [
+    "半開区間 [a, b) の境界値の扱い",
+    "隣り合うゾーンが交わらないことを示す"
+  ],
+  "prerequisites": [
+    "intro-inter-subset"
+  ],
+  "minutes": 10,
   "parts": [
     {
       "id": "lower",
       "decl": "LeanProofLens.SpeedZones.boundary_not_in_lower",
       "title": "境界値は下のゾーンに入らない",
-      "statement": { "ja": "b は [a, b) に属さない。", "tex": "b \\notin [a, b)" },
-      "notes": ["棒グラフの度数・割合は TypeScript で数えた人工データで、Lean では検証していない。Lean が保証するのは、ゾーンの境界の扱いだけ。"]
+      "statement": {
+        "ja": "b は [a, b) に属さない。",
+        "tex": "b \\notin [a, b)"
+      },
+      "notes": [
+        "棒グラフの度数・割合は TypeScript で数えた人工データで、Lean では検証していない。Lean が保証するのは、ゾーンの境界の扱いだけ。"
+      ]
     },
     {
       "id": "upper",
       "decl": "LeanProofLens.SpeedZones.boundary_in_upper",
       "title": "境界値は上のゾーンに入る",
-      "statement": { "ja": "b < c なら b は [b, c) に属する。", "tex": "b < c \\Rightarrow b \\in [b, c)" }
+      "statement": {
+        "ja": "b < c なら b は [b, c) に属する。",
+        "tex": "b < c \\Rightarrow b \\in [b, c)"
+      }
     },
     {
       "id": "disjoint",
       "decl": "LeanProofLens.SpeedZones.zones_disjoint",
       "title": "隣り合うゾーンは重ならない",
-      "statement": { "ja": "[a, b) と [b, c) は交わらない。", "tex": "[a, b) \\cap [b, c) = \\emptyset" },
-      "notes": ["重ならないので、どの値も二度は数えられない。度数の合計が標本の数を超えないのはこのため（合計が等しいことは、範囲の外の値がないことも要る）。"]
+      "statement": {
+        "ja": "[a, b) と [b, c) は交わらない。",
+        "tex": "[a, b) \\cap [b, c) = \\emptyset"
+      },
+      "notes": [
+        "重ならないので、どの値も二度は数えられない。度数の合計が標本の数を超えないのはこのため（合計が等しいことは、範囲の外の値がないことも要る）。"
+      ]
     }
   ],
   "tex": [
-    { "id": "sz.ico", "tex": "x \\in [a, b) \\iff a \\le x \\land x < b" },
-    { "id": "sz.lower", "tex": "b \\in [a, b) \\Rightarrow b < b \\Rightarrow \\bot" },
-    { "id": "sz.upper", "tex": "b \\le b \\land b < c" },
-    { "id": "sz.disj", "tex": "x \\in [a,b),\\; x \\in [b,c) \\Rightarrow x < b \\le x \\Rightarrow \\bot" }
+    {
+      "id": "sz.ico",
+      "tex": "x \\in [a, b) \\iff a \\le x \\land x < b"
+    },
+    {
+      "id": "sz.lower",
+      "tex": "b \\in [a, b) \\Rightarrow b < b \\Rightarrow \\bot"
+    },
+    {
+      "id": "sz.upper",
+      "tex": "b \\le b \\land b < c"
+    },
+    {
+      "id": "sz.disj",
+      "tex": "x \\in [a,b),\\; x \\in [b,c) \\Rightarrow x < b \\le x \\Rightarrow \\bot"
+    }
   ],
   "diagram": {
     "kind": "bars",
     "unit": "km/h",
-    "edges": [0, 5, 10, 15, 20, 25],
-    "samples": [3.2, 4.9, 5, 6.1, 7.4, 8.8, 9.9, 10, 10, 10.4, 11.2, 12.5, 12.9, 13.3, 14.1, 14.8, 15, 15.6, 16.2, 17.9, 18.4, 19.99, 20, 21.5, 23.1],
+    "edges": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25
+    ],
+    "samples": [
+      3.2,
+      4.9,
+      5,
+      6.1,
+      7.4,
+      8.8,
+      9.9,
+      10,
+      10,
+      10.4,
+      11.2,
+      12.5,
+      12.9,
+      13.3,
+      14.1,
+      14.8,
+      15,
+      15.6,
+      16.2,
+      17.9,
+      18.4,
+      19.99,
+      20,
+      21.5,
+      23.1
+    ],
     "note": "人工データ。図の数値は例 a=5, b=10, c=15 で、Lean の定理は任意の実数について述べている。"
   },
   "steps": [
@@ -44,111 +111,178 @@
       "stepId": "sz.lower.unfold",
       "title": "区間への所属を不等式に言い換える",
       "text": "$x\\in[a,b)$ は $a\\le x \\land x<b$ のこと。",
-      "texIds": ["sz.ico"],
-      "diagramRegions": ["zone1", "edge:10"],
+      "texIds": [
+        "sz.ico"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "edge:10"
+      ],
       "changed": "ゴールが b ∉ Set.Ico a b から ¬(a ≤ b ∧ b < b) になった。",
       "why": "半開区間 [a, b) の定義（Set.mem_Ico）。",
       "syntax": "rw [Set.mem_Ico] は、等式・同値の補題でゴールを書き換える。Set.Ico a b が [a, b)（Ico = Interval closed-open）。",
-      "hints": ["[a, b) の右端は含まれません。b そのものを入れたらどうなるでしょう？"]
+      "hints": [
+        "[a, b) の右端は含まれません。b そのものを入れたらどうなるでしょう？"
+      ]
     },
     {
       "stepId": "sz.lower.intro",
       "title": "b が [a, b) に入ると仮定する",
       "text": "$a\\le b \\land b<b$ を仮定して矛盾を導く。",
-      "texIds": ["sz.lower"],
-      "diagramRegions": ["zone1", "edge:10"],
+      "texIds": [
+        "sz.lower"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "edge:10"
+      ],
       "changed": "h : a ≤ b ∧ b < b が加わり、ゴールは False。",
       "why": "¬P を示すには P を仮定して矛盾を出す。",
       "syntax": "intro h。",
-      "hints": ["h の右側を見てください。"]
+      "hints": [
+        "h の右側を見てください。"
+      ]
     },
     {
       "stepId": "sz.lower.contra",
       "title": "b < b は起こらない",
       "text": "$b<b$ は不可能なので矛盾。",
-      "texIds": ["sz.lower"],
-      "diagramRegions": ["edge:10"],
+      "texIds": [
+        "sz.lower"
+      ],
+      "diagramRegions": [
+        "edge:10"
+      ],
       "changed": "ゴールが閉じた。",
       "why": "< は反射的でない（どの数も自分自身より小さくはない）。",
       "syntax": "h.2 は「かつ」の右側 b < b。lt_irrefl b はそれが偽であること（b < b → False）。それを h.2 に適用して False。",
-      "hints": ["lt_irrefl の irrefl は「反射的でない」の意味です。"]
+      "hints": [
+        "lt_irrefl の irrefl は「反射的でない」の意味です。"
+      ]
     },
     {
       "stepId": "sz.upper.unfold",
       "title": "区間への所属を不等式に言い換える",
       "text": "$b\\in[b,c)$ は $b\\le b \\land b<c$ のこと。",
-      "texIds": ["sz.ico", "sz.upper"],
-      "diagramRegions": ["zone2", "edge:10"],
+      "texIds": [
+        "sz.ico",
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "zone2",
+        "edge:10"
+      ],
       "changed": "ゴールが b ≤ b ∧ b < c になった。",
       "why": "Set.mem_Ico による言い換え。",
       "syntax": "rw [Set.mem_Ico]。",
-      "hints": ["左端は含まれる閉じた側です。"]
+      "hints": [
+        "左端は含まれる閉じた側です。"
+      ]
     },
     {
       "stepId": "sz.upper.split",
       "title": "「かつ」を二つに分ける",
       "text": "$b\\le b$ と $b<c$ を別々に示す。",
-      "texIds": ["sz.upper"],
-      "diagramRegions": ["zone2"],
+      "texIds": [
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "zone2"
+      ],
       "changed": "ゴールが二つになった。",
       "why": "∧ は両方示せばよい。",
       "syntax": "constructor。",
-      "hints": ["二つのうち一つは仮定にそのままあります。"]
+      "hints": [
+        "二つのうち一つは仮定にそのままあります。"
+      ]
     },
     {
       "stepId": "sz.upper.le",
       "title": "b ≤ b",
       "text": "$\\le$ は反射的。",
-      "texIds": ["sz.upper"],
-      "diagramRegions": ["edge:10"],
+      "texIds": [
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "edge:10"
+      ],
       "changed": "一つ目のゴールが閉じた。",
       "why": "どの数も自分自身以下。",
       "syntax": "le_refl b は b ≤ b の証拠。",
-      "hints": ["lt_irrefl と le_refl を見比べましょう。"]
+      "hints": [
+        "lt_irrefl と le_refl を見比べましょう。"
+      ]
     },
     {
       "stepId": "sz.upper.lt",
       "title": "b < c は仮定そのもの",
       "text": "$b<c$ は仮定。",
-      "texIds": ["sz.upper"],
-      "diagramRegions": ["zone2"],
+      "texIds": [
+        "sz.upper"
+      ],
+      "diagramRegions": [
+        "zone2"
+      ],
       "changed": "最後のゴールが閉じた。",
       "why": "仮定 hbc がちょうどゴール。",
       "syntax": "exact hbc。",
-      "hints": ["仮定の一覧を見てみましょう。"]
+      "hints": [
+        "仮定の一覧を見てみましょう。"
+      ]
     },
     {
       "stepId": "sz.disj.left",
       "title": "「交わらない」を言い換える",
       "text": "二つの集合が交わらないとは、一方の要素はもう一方に属さないこと。",
-      "texIds": ["sz.disj"],
-      "diagramRegions": ["zone1", "zone2"],
+      "texIds": [
+        "sz.disj"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "zone2"
+      ],
       "changed": "ゴールが ∀ ⦃a_1⦄, a_1 ∈ Set.Ico a b → a_1 ∉ Set.Ico b c の形になった。",
       "why": "Set.disjoint_left による言い換え。",
       "syntax": "rw [Set.disjoint_left]。Disjoint（交わらない）を要素の言葉に直す。",
-      "hints": ["[a, b) の要素 x を取ったら、x < b が分かります。"]
+      "hints": [
+        "[a, b) の要素 x を取ったら、x < b が分かります。"
+      ]
     },
     {
       "stepId": "sz.disj.intro",
       "title": "両方に属する x を仮定する",
       "text": "$x\\in[a,b)$ かつ $x\\in[b,c)$ と仮定して矛盾を導く。",
-      "texIds": ["sz.disj"],
-      "diagramRegions": ["zone1", "zone2", "edge:10"],
+      "texIds": [
+        "sz.disj"
+      ],
+      "diagramRegions": [
+        "zone1",
+        "zone2",
+        "edge:10"
+      ],
       "changed": "x、hx1 : x ∈ Set.Ico a b、hx2 : x ∈ Set.Ico b c が加わり、ゴールは False。",
       "why": "∉ は「属すると矛盾」なので、属すると仮定する。",
       "syntax": "intro x hx1 hx2 は三つまとめて受け取る。",
-      "hints": ["hx1 からは x < b、hx2 からは b ≤ x が取り出せます。"]
+      "hints": [
+        "hx1 からは x < b、hx2 からは b ≤ x が取り出せます。"
+      ]
     },
     {
       "stepId": "sz.disj.contra",
       "title": "x < b と b ≤ x は両立しない",
       "text": "$x<b$ と $b\\le x$ は矛盾する。",
-      "texIds": ["sz.disj"],
-      "diagramRegions": ["edge:10"],
+      "texIds": [
+        "sz.disj"
+      ],
+      "diagramRegions": [
+        "edge:10"
+      ],
       "changed": "ゴールが閉じた。",
       "why": "x < b は「b ≤ x ではない」と同じ（not_le）。",
       "syntax": "hx2.1 は b ≤ x、hx1.2 は x < b。not_le.mpr hx1.2 は ¬(b ≤ x)。absurd p np は p と ¬p から何でも（ここでは False を）導く。",
-      "hints": ["< と ≤ の関係を表す補題 not_le を探してみましょう。"]
+      "hints": [
+        "< と ≤ の関係を表す補題 not_le を探してみましょう。"
+      ]
     }
   ]
 }

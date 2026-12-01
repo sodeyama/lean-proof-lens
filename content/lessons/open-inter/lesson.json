@@ -1,15 +1,27 @@
 {
   "id": "open-inter",
   "title": "位相：開集合 2 つの共通部分",
-  "order": 3,
+  "order": 320,
   "leanFile": "LeanProofLens/Lessons/Topology.lean",
   "intro": "「二つの開集合の共通部分は開」は、位相空間の公理そのもの。ライブラリの結果を使う一手と、公理を直接使う一手を見比べる。",
+  "course": "3. 関数・位相・統計",
+  "learn": [
+    "開集合の公理を Lean の定理として使う",
+    "既存の定理（hs.inter ht）と公理からの証明の違い"
+  ],
+  "prerequisites": [
+    "intro-inter-subset"
+  ],
+  "minutes": 10,
   "parts": [
     {
       "id": "lib",
       "decl": "LeanProofLens.Topology.open_inter",
       "title": "ライブラリの結果を使う",
-      "statement": { "ja": "s と t が開集合なら、s ∩ t も開集合。", "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}" },
+      "statement": {
+        "ja": "s と t が開集合なら、s ∩ t も開集合。",
+        "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}"
+      },
       "notes": [
         "ここで言っているのは「二つ」（繰り返せば有限個）の共通部分だけ。任意個（無限個）の共通部分が開だとは言っていないし、一般には成り立たない。"
       ]
@@ -18,67 +30,121 @@
       "id": "axiom",
       "decl": "LeanProofLens.Topology.open_inter_from_axiom",
       "title": "位相の公理を直接使う",
-      "statement": { "ja": "同じ主張を、TopologicalSpace の公理 isOpen_inter から直接示す。", "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}" }
+      "statement": {
+        "ja": "同じ主張を、TopologicalSpace の公理 isOpen_inter から直接示す。",
+        "tex": "s, t \\in \\mathcal{T} \\Rightarrow s \\cap t \\in \\mathcal{T}"
+      }
     },
     {
       "id": "three",
       "decl": "LeanProofLens.Topology.open_inter3",
       "title": "三つなら二回使う",
-      "statement": { "ja": "s, t, u が開なら s ∩ t ∩ u も開。", "tex": "s, t, u \\in \\mathcal{T} \\Rightarrow s \\cap t \\cap u \\in \\mathcal{T}" },
-      "notes": ["二つの場合を繰り返すと有限個までは届く。無限個には届かない。"]
+      "statement": {
+        "ja": "s, t, u が開なら s ∩ t ∩ u も開。",
+        "tex": "s, t, u \\in \\mathcal{T} \\Rightarrow s \\cap t \\cap u \\in \\mathcal{T}"
+      },
+      "notes": [
+        "二つの場合を繰り返すと有限個までは届く。無限個には届かない。"
+      ]
     }
   ],
   "tex": [
-    { "id": "top.axiom", "tex": "U, V \\in \\mathcal{T} \\Rightarrow U \\cap V \\in \\mathcal{T}\\quad(\\text{位相の公理})" },
-    { "id": "top.goal", "tex": "s \\cap t \\in \\mathcal{T}" },
-    { "id": "top3.mid", "tex": "s \\cap t \\in \\mathcal{T}" },
-    { "id": "top3.goal", "tex": "(s \\cap t) \\cap u \\in \\mathcal{T}" }
+    {
+      "id": "top.axiom",
+      "tex": "U, V \\in \\mathcal{T} \\Rightarrow U \\cap V \\in \\mathcal{T}\\quad(\\text{位相の公理})"
+    },
+    {
+      "id": "top.goal",
+      "tex": "s \\cap t \\in \\mathcal{T}"
+    },
+    {
+      "id": "top3.mid",
+      "tex": "s \\cap t \\in \\mathcal{T}"
+    },
+    {
+      "id": "top3.goal",
+      "tex": "(s \\cap t) \\cap u \\in \\mathcal{T}"
+    }
   ],
-  "diagram": { "kind": "venn", "sets": ["s", "t"], "universe": "X", "note": "開集合を円で描いた直観の図で、証明ではない（一般の位相空間の開集合は円とは限らない）。" },
+  "diagram": {
+    "kind": "venn",
+    "sets": [
+      "s",
+      "t"
+    ],
+    "universe": "X",
+    "note": "開集合を円で描いた直観の図で、証明ではない（一般の位相空間の開集合は円とは限らない）。"
+  },
   "steps": [
     {
       "stepId": "top.lib",
       "title": "既存の結果 IsOpen.inter を適用する",
       "text": "位相の公理により、開集合 $s, t$ の共通部分 $s\\cap t$ は開。",
-      "texIds": ["top.axiom", "top.goal"],
-      "diagramRegions": ["ab"],
+      "texIds": [
+        "top.axiom",
+        "top.goal"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
       "changed": "ゴール IsOpen (s ∩ t) が閉じた。",
       "why": "Mathlib の定理 IsOpen.inter（開集合二つの共通部分は開）をそのまま適用した。この定理は位相空間の公理から来ている。",
       "syntax": "hs.inter ht は IsOpen.inter hs ht の省略形。hs の型が IsOpen s なので、.inter で IsOpen 名前空間の定理 inter を呼べる（ドット記法）。exact でゴールを閉じる。",
-      "hints": ["hs と ht は何を言っている仮定でしょう？ それを「共通部分」に使うライブラリの結果があります。"]
+      "hints": [
+        "hs と ht は何を言っている仮定でしょう？ それを「共通部分」に使うライブラリの結果があります。"
+      ]
     },
     {
       "stepId": "top.axiom",
       "title": "位相の公理 isOpen_inter を直接使う",
       "text": "位相空間の定義に含まれる公理「二つの開集合の共通部分は開」を、$s, t$ に当てはめる。",
-      "texIds": ["top.axiom", "top.goal"],
-      "diagramRegions": ["ab"],
+      "texIds": [
+        "top.axiom",
+        "top.goal"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
       "changed": "ゴール IsOpen (s ∩ t) が閉じた。",
       "why": "Lean の TopologicalSpace は、開集合の族と三つの公理（全体が開、共通部分で閉じる、任意の和で閉じる）の組として定義されている。その二つ目を使った。",
       "syntax": "TopologicalSpace.isOpen_inter s t hs ht は、公理に集合 s, t と、それが開である証拠 hs, ht を渡したもの。",
-      "hints": ["前の部の hs.inter ht と、渡しているものを見比べましょう。"]
+      "hints": [
+        "前の部の hs.inter ht と、渡しているものを見比べましょう。"
+      ]
     },
     {
       "stepId": "top3.first",
       "title": "まず s ∩ t が開",
       "text": "まず $s\\cap t$ が開であることを示し、$hst$ と呼ぶ。",
-      "texIds": ["top3.mid"],
-      "diagramRegions": ["ab"],
+      "texIds": [
+        "top3.mid"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
       "changed": "新しい仮定 hst : IsOpen (s ∩ t) が加わった。ゴールは変わらない。",
       "why": "二つの場合の結果を一度使う。",
       "syntax": "have hst : 型 := 証明 は、途中の事実に名前を付けて仮定に加える。",
-      "hints": ["s ∩ t ∩ u は (s ∩ t) ∩ u と読みます。"]
+      "hints": [
+        "s ∩ t ∩ u は (s ∩ t) ∩ u と読みます。"
+      ]
     },
     {
       "stepId": "top3.second",
       "title": "次に (s ∩ t) ∩ u が開",
       "text": "$hst$ と $u$ が開であることから、$(s\\cap t)\\cap u$ は開。",
-      "texIds": ["top3.goal"],
-      "diagramRegions": ["ab"],
+      "texIds": [
+        "top3.goal"
+      ],
+      "diagramRegions": [
+        "ab"
+      ],
       "changed": "ゴールが閉じた。",
       "why": "二つの場合の結果をもう一度使う。こうして有限個までは届くが、無限個には届かない。",
       "syntax": "hst.inter hu は IsOpen.inter hst hu。",
-      "hints": ["同じことを無限に繰り返すことはできるでしょうか？"]
+      "hints": [
+        "同じことを無限に繰り返すことはできるでしょうか？"
+      ]
     }
   ]
 }

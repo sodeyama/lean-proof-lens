@@ -160,6 +160,14 @@ export interface LessonContent {
   order: number;
   leanFile: string;
   intro: string;
+  /** 教材ページでのコース（例 "1. 論理と集合で Lean に慣れる"） */
+  course?: string;
+  /** この教材で学ぶこと（教材ページに出す） */
+  learn?: string[];
+  /** 先に読んでおくとよい教材の id */
+  prerequisites?: string[];
+  /** おおよその時間（分） */
+  minutes?: number;
   parts: LessonPart[];
   tex: TexFragment[];
   diagram: Diagram;
