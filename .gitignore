@@ -11,3 +11,7 @@ lean/.lake/
 *.key
 *.p12
 secrets/
+
+# git に入れない教材（著作権に配慮が要る教材の中身・個人の教材）。枠組みのコードだけをコミットする
+content/private/
+lean/LeanProofLens/Private/
