@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "serve": "tsx src/server/main.ts",
-    "ask": "tsx scripts/ask.ts"
+    "ask": "tsx scripts/ask.ts",
+    "build:native": "swiftc -O -parse-as-library native/listen/listen.swift -o native/bin/lpl-listen"
   },
   "engines": {
     "node": ">=20"
