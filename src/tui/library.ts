@@ -164,7 +164,7 @@ export function libraryLines(
     right.push([]);
     right.push(...wrapSegs([...inline(d.paper, rightW)], rightW, ""));
     right.push([]);
-    right.push(plain("Enter で定義のページを開く（噛み砕いた説明・例・反例・Lean・この定義を使う教材）", { color: C.hl }));
+    right.push(plain("Enter でこの定義に寄る（噛み砕いた説明・例・反例・Lean の定義・この定義を使う教材。Esc で教材の定理へ）", { color: C.hl }));
     right.push(plain("（すぐ上の教材の中で使っている定義）", { dim: true }));
   } else if (sel?.kind === "plan") {
     right.push([{ text: sel.plan.title, bold: true }, { text: "  " }, { text: " まだ無い ", color: "black", bg: "yellow" }]);

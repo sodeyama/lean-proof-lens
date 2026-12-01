@@ -4,21 +4,21 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { definitionsIn } from "../src/core/definitions.ts";
 import { createChatLog } from "../src/node/chatLog.ts";
-import { deepItems } from "../src/tui/deepPane.ts";
+import { lensItems } from "../src/core/lens.ts";
 import { lesson, lessons } from "./helpers.ts";
 
-describe("深掘りと定義", () => {
+describe("レンズの候補と定義", () => {
   it("コードやゴールに出てくる定義を見つける", () => {
     expect(definitionsIn("⊢ IsOpen (Metric.ball x r)").map((d) => d.key)).toEqual(["open", "ball"]);
     expect(definitionsIn("hf : Function.Surjective f").map((d) => d.key)).toEqual(["surjective"]);
   });
 
-  it("いまの手のタクティク・名前を一覧し、名前の意味を辞書から引く", () => {
+  it("いまの手のタクティク・名前を、寄れる候補に並べ、名前の意味を辞書から引く", () => {
     const l = lesson("de-morgan");
-    const items = deepItems(lessons(), l, 1); // simp only [mem_compl_iff, …]
-    expect(items.some((i) => i.kind === "tactic" && i.name === "simp only")).toBe(true);
-    const n = items.find((i) => i.kind === "name" && i.name === "mem_compl_iff");
-    expect(n && n.kind === "name" && n.meaning).toContain("x ∉ A");
+    const items = lensItems({ kind: "step", index: 1 }, { lessons: lessons(), lesson: l, infos: {} }, 1); // simp only [mem_compl_iff, …]
+    expect(items.some((i) => i.kind === "focus" && i.focus.kind === "tactic" && i.focus.name === "simp only")).toBe(true);
+    const n = items.find((i) => i.kind === "focus" && i.focus.kind === "name" && i.focus.name === "mem_compl_iff");
+    expect(n?.kind === "focus" && n.note).toContain("x ∉ A");
   });
 });
 

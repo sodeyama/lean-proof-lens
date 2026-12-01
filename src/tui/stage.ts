@@ -126,7 +126,7 @@ function leanBlock(lesson: Lesson, state: ViewState, width: number, maxLines: nu
 }
 
 /** Lean の一手の表示用の行（印の行を隠し、「· -- @step」の「·」は次の行の頭に付ける） */
-function stepCodeLines(src: string[], from: number, to: number): string[] {
+export function stepCodeLines(src: string[], from: number, to: number): string[] {
   const out: string[] = [];
   let bullet: string | null = null;
   for (let ln = from; ln <= to; ln++) {
@@ -235,6 +235,14 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
   // 対訳：左に Lean、右にその手の紙の証明（省略しない文）。一手ごとに高さをそろえる
   lines.push(box(`対訳　Lean（${lesson.generated ? "AI の例" : lesson.content.leanFile.split("/").pop()}） ⇄ 紙の証明${lesson.generated ? "（AI の説明・未検証）" : ""}`, width));
   lines.push(...bilingualBlock(lesson, state, width, Math.max(10, Math.floor(height * 0.55))));
+  return [...lines, ...stepStateLines(lesson, state, width, height - lines.length)];
+}
+
+/** 一手の前後の状態の全部（仮定・ゴールの差分、Lean の言葉、読み方、出てくる定義、何が変わったか・なぜ、図） */
+export function stepStateLines(lesson: Lesson, state: ViewState, width: number, height: number): Line[] {
+  const step = lesson.steps[state.stepIndex]!;
+  const lines: Line[] = [];
+  const diff = diffGoals(step.proof.goalsBefore, step.proof.goalsAfter);
   // 前後の状態の差分
   lines.push([...box("この一手で、示すことがどう変わったか（Lean の出力）", Math.min(width, 56)), { text: `  ${diff.summary}`, color: C.hl, bold: true }]);
   lines.push([]);
@@ -294,7 +302,6 @@ export function stageLines(lesson: Lesson, state: ViewState, width: number, heig
       lines.push(...wrapSegs([{ text: "    " }, { text: d.title, bold: true }, { text: `   （Lean：${d.lean.filter((x) => /[A-Za-z]/.test(x)).join("・") || d.lean[0]}）`, dim: true }], width, "      "));
       lines.push(...wrapSegs([{ text: "      " }, ...inline(d.paper, width - 8)], width, "      "));
     }
-    lines.push(plain("    （ほかの名前や定理は Ctrl+K の深掘りで）", { dim: true }));
     lines.push([]);
   }
 

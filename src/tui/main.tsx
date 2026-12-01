@@ -15,6 +15,7 @@
  *   LPL_LANG           en で英語版の教材（lesson.en.json）を読む。--lang en でも同じ
  */
 import { render } from "ink";
+import { parsePrint, type NameInfo } from "../core/lens.ts";
 import { collectLessonMath } from "../core/mathImage.ts";
 import { createFixedHintProvider, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
@@ -120,15 +121,17 @@ const startup = [
 
 const progress = createProgressStore();
 
-/** Lean に名前の主張を問い合わせる（#check）。開いている名前空間の違いに備えて、よくある前置きも試す */
-async function lookup(name: string): Promise<string> {
+/** Lean に名前を問い合わせる（#check と #print）。開いている名前空間の違いに備えて、よくある前置きも試す */
+async function inspect(name: string): Promise<NameInfo> {
   if (!leanServer) throw new Error("常駐の Lean が無効です");
   for (const n of [name, `Set.${name}`, `Finset.${name}`, `Metric.${name}`, `Function.${name}`]) {
-    const raw = await leanServer.check(`import Mathlib\n#check @${n}\n`, "Lookup.lean");
-    const info = raw.messages.find((m) => m.severity === "information");
-    if (info && !raw.messages.some((m) => m.severity === "error")) return info.text.trim();
+    const raw = await leanServer.check(`import Mathlib\n#check @${n}\n#print ${n}\n`, "Lookup.lean");
+    if (raw.messages.some((m) => m.severity === "error")) continue;
+    const info = raw.messages.filter((m) => m.severity === "information").sort((a, b) => a.pos.line - b.pos.line);
+    if (info.length === 0) continue;
+    return parsePrint(n, info[0]!.text.trim(), info[1]?.text.trim() ?? null);
   }
-  return "（Lean で見つかりませんでした。ローカルの仮定や、教材の中だけの名前かもしれません）";
+  return { resolved: name, kind: "missing", check: "", print: null };
 }
 
 // マウスのクリックとホイールを受け取る（LPL_MOUSE=0 で切る。オンの間は、文字の選択に Option（Shift）を押しながらドラッグ）
@@ -165,7 +168,7 @@ const instance = render(
         return () => speakListeners.delete(fn);
       },
       progress,
-      lookup,
+      inspect,
       chatLog: (e) => chatLog.write(e),
       makeLesson: leanServer
         ? (topic, provider, currentLesson, onProgress, plan) =>
