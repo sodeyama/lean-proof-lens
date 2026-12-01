@@ -10,20 +10,24 @@ The main program is a **terminal UI (TUI)**, started with the `plens` command. A
 The basic loop:
 
 1. Ask a question by voice or chat.
-2. The tutor explains it on the stage on the left (formulas, Lean, and how the proof state changes).
+2. The tutor explains it in the lens on the left (the whole proof first, then the step you open: formulas, Lean, and how the proof state changes).
 3. A check question asks you to put it in your own words.
 
 > **Language.** Every public lesson comes in Japanese (`lesson.json`) and English (`lesson.en.json`). Start with `plens --lang en` to read the English lessons; the tutor then answers in the language you use. The on-screen interface text (menus, key hints, notices) is still Japanese.
 
 ```
-De Morgan's law  Verified by Lean  ●●●●●●●●●●●  5/19
-Theorem  (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ
-Step 5/19  Split "and" into two goals                       │ Tutor  AI (claude)
- Lean                     │ Paper proof                     │ You  Why are there two goals now?
-┃ 29   constructor        │ To prove "x ∉ A and x ∉ B",    │ AI  Proving "and" means proving both…
-                          │ prove each part separately.     │ ┌ Check question
-── How this step changed what we must show                  │ │ Which part of h proves the first goal?
-  before ⊢ x ∉ A ∧ x ∉ B (gone)   after ⊢ x ∉ A   ⊢ x ∉ B   │ └ Answer by voice or text
+De Morgan's law  Verified by Lean  Theorem 1/2  ●●●●●●●●●●●  Step 5/11   Theorem: (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ
+ Theorem 1/2  (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ                                      │ Tutor  AI (claude)
+     LEAN                        │ Paper proof (nothing skipped)       │ You  Why are there two goals now?
+  4    · intro h                 │ (→) Assume x ∈ (A ∪ B)ᶜ             │ AI  Proving "and" means proving both…
+› 5 ▾    constructor             │ Split "and" into two goals          │ ┌ Check question
+  ▎ LEAN state                 ⇄ What changed                          │ │ Which part of h proves the first goal?
+  ▎ before ⊢ ¬x ∈ A ∧ ¬x ∈ B     One goal became two: x ∉ A and x ∉ B  │ └ Answer by voice or text
+  ▎ after  ⊢ ¬x ∈ A  ⊢ ¬x ∈ B
+  ▎ This step uses             ⇄ On paper
+  ▎  tactic  constructor       ⇄ split a goal into its parts
+  6      · intro hA              │ x ∉ A: if x ∈ A, h is violated
+── Step 5 ───────────────────────────────────────────────────────────
 ```
 
 ## Setup
@@ -376,6 +380,7 @@ If Lean accepts the code, `o` opens it step by step. Goals and hypotheses come f
 | 3. Functions, topology, statistics | `injective-comp` | A composition of injections is injective (working backwards with apply) | `InjComp.lean` |
 | | `open-inter` | The intersection of two open sets: `hs.inter ht` and the axiom `isOpen_inter`; twice for three sets | `Topology.lean` |
 | | `speed-zones` | A bar chart of synthetic speeds split into half-open zones: boundary values and disjoint neighbouring zones | `SpeedZones.lean` |
+| | `fisher-lda` | Fisher's discriminant analysis: with the inner product given by the within-class scatter, the criterion is bounded by Cauchy–Schwarz and maximized by w = S_W⁻¹(μ₁ − μ₀) | `Fisher.lean` |
 | 4. Introduction to sets and topology | `subset-trans` | Transitivity of ⊆: take an element and carry it along | `SubsetTrans.lean` |
 | | `set-distrib` | Distributive law A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) (ext, case split with rintro, Or.inl/inr) | `Distrib.lean` |
 | | `preimage-ops` | Preimages preserve ∩ and complements (unfold with show, close with Iff.rfl) | `Preimage.lean` |
