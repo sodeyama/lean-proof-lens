@@ -1,0 +1,94 @@
+/**
+ * TUI の入口：npm start [-- <教材 ID か番号>]
+ * 環境変数
+ *   LPL_TUTOR          claude | codex | fixed（既定：claude があれば claude、なければ codex、どちらもなければ fixed）
+ *   LPL_CLAUDE_MODEL   claude -p に渡す --model（既定は claude の設定どおり）
+ *   LPL_CODEX_MODEL    codex exec に渡す -m
+ *   LPL_MIC            録音デバイス（ffmpeg avfoundation の指定。既定 ":default"）
+ *   LPL_WHISPER_MODEL  文字起こしのモデル（既定 small）
+ */
+import { render } from "ink";
+import { createFixedHintProvider, type TutorProvider } from "../core/tutor.ts";
+import type { Lesson } from "../core/types.ts";
+import { verifyGeneratedLean } from "../node/generatedRunner.ts";
+import { loadLessons } from "../node/lessons.ts";
+import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
+import { detectVoice, PushToTalk, speak, stopSpeaking } from "../node/voice.ts";
+import { App } from "./App.tsx";
+
+const { lessons, errors } = loadLessons();
+if (lessons.length === 0) {
+  console.error(`教材を読み込めませんでした。\n${errors.join("\n")}\nまず npm run lean:extract を実行してください。`);
+  process.exit(1);
+}
+
+let all: Lesson[] = lessons;
+const getLesson = (id: string) => all.find((l) => l.content.id === id) ?? generatedLookup(id);
+// AI の例は App 側で増えるので、id で引けるよう登録口を用意する
+const generated = new Map<string, Lesson>();
+function generatedLookup(id: string) {
+  return generated.get(id);
+}
+
+const providers: TutorProvider[] = [];
+const notes: string[] = [];
+if (commandExists(process.env.LPL_CLAUDE_BIN ?? "claude")) providers.push(createClaudeProvider(getLesson));
+else notes.push("claude が見つからないため Claude のチューターは使えません。");
+if (commandExists(process.env.LPL_CODEX_BIN ?? "codex")) providers.push(createCodexProvider(getLesson));
+else notes.push("codex が見つからないため Codex のチューターは使えません。");
+providers.push(createFixedHintProvider(getLesson));
+
+const wanted = process.env.LPL_TUTOR;
+const initialProviderId = providers.find((p) => p.id === wanted)?.id ?? providers[0]!.id;
+if (wanted && wanted !== initialProviderId) notes.push(`LPL_TUTOR=${wanted} は使えないため ${initialProviderId} にしました。`);
+
+const voiceSupport = detectVoice();
+const ptt = new PushToTalk();
+
+const arg = process.argv[2];
+const byNumber = Number(arg);
+const initialLesson = arg
+  ? Number.isInteger(byNumber) && byNumber >= 1 && byNumber <= lessons.length
+    ? byNumber - 1
+    : Math.max(0, lessons.findIndex((l) => l.content.id === arg))
+  : Math.max(0, lessons.findIndex((l) => l.content.id === "de-morgan"));
+
+const provider = providers.find((p) => p.id === initialProviderId)!;
+const startup = [
+  "ようこそ。左が教科書の証明と図、中央が Lean とその前後の状態、ここがチューターです。何でも質問できます（例：ここ、何を証明してる？／なぜここで「または」が「かつ」になる？／答えは言わずヒントだけ）。",
+  `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話と音声は保存しません。`,
+  ...notes,
+  ...errors,
+];
+
+const instance = render(
+  <App
+    lessons={lessons}
+    initialLesson={initialLesson}
+    startupMessages={startup}
+    services={{
+      providers,
+      initialProviderId,
+      voice: {
+        supported: voiceSupport.input,
+        description: voiceSupport.input ? `Ctrl+R で押して話す（${voiceSupport.inputReason}）` : voiceSupport.inputReason,
+        start: () => ptt.start(),
+        stop: () => ptt.stop(),
+        cancel: () => ptt.cancel(),
+      },
+      speak: voiceSupport.output ? speak : undefined,
+      verifyGenerated: async (gen, meta) => {
+        const res = await verifyGeneratedLean(gen, meta);
+        if (res.kind !== "rejected" && res.lesson) {
+          generated.set(res.lesson.content.id, res.lesson);
+          all = [...all, res.lesson];
+        }
+        return res;
+      },
+    }}
+  />,
+);
+
+await instance.waitUntilExit();
+ptt.cancel();
+stopSpeaking();

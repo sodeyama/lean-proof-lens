@@ -1,0 +1,178 @@
+import { render } from "ink-testing-library";
+import { describe, expect, it } from "vitest";
+import { createFixedHintProvider, type TutorProvider, type TutorReply, type TutorRequest } from "../src/core/tutor.ts";
+import { App, type Services } from "../src/tui/App.tsx";
+import { lessons } from "./helpers.ts";
+
+const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+const DM = () => lessons().findIndex((l) => l.content.id === "de-morgan");
+
+function deferredProvider() {
+  const calls: { req: TutorRequest; resolve: (r: TutorReply) => void; reject: (e: Error) => void }[] = [];
+  const p: TutorProvider = {
+    id: "fake",
+    label: "テスト用 AI",
+    external: true,
+    destination: "テスト（送信しない）",
+    isAI: true,
+    ask: (req) => new Promise<TutorReply>((resolve, reject) => calls.push({ req, resolve, reject })),
+  };
+  return { p, calls };
+}
+
+const fixed = () => createFixedHintProvider((id) => lessons().find((l) => l.content.id === id));
+
+function mount(services: Partial<Services> = {}, columns = 180) {
+  const r = render(
+    <App lessons={lessons()} initialLesson={DM()} size={{ columns, rows: 60 }} services={{ providers: [fixed()], ...services }} />,
+  );
+  const type = async (s: string) => {
+    r.stdin.write(s);
+    await tick();
+  };
+  return { ...r, type, frame: () => r.lastFrame() ?? "" };
+}
+
+/** 画面の Lean ペインで ▶ が付いた行番号 */
+function highlightedLines(frame: string): number[] {
+  return [...frame.matchAll(/[ ›]▶\s+(\d+) /g)].map((m) => Number(m[1]));
+}
+
+describe("TUI", () => {
+  it("次へ・一つ戻って で、教科書・Lean の範囲・前後の状態がそろって動く", async () => {
+    const app = mount();
+    const l = lessons()[DM()]!;
+    await app.type("\x0e"); // Ctrl+N
+    await app.type("\x0e");
+    expect(app.frame()).toContain("一手 3/19");
+    expect(app.frame()).toMatch(/●\s+3\. ↔ を二方向に分ける/);
+    expect(highlightedLines(app.frame())).toEqual([l.steps[2]!.proof.range.start.line]);
+    expect(app.frame()).toContain("case h.mp");
+
+    await app.type("一つ戻って");
+    await app.type("\r");
+    const f = app.frame();
+    expect(f).toContain("一手 2/19");
+    expect(f).toMatch(/●\s+2\. 所属を論理式に言い換える/);
+    expect(highlightedLines(f)).toEqual([l.steps[1]!.proof.range.start.line]);
+    expect(f).toContain("¬(x ∈ A ∨ x ∈ B) ↔ ¬x ∈ A ∧ ¬x ∈ B");
+    app.unmount();
+  });
+
+  it("Lean の行を選ぶと、左の手と図がその行の手に移る", async () => {
+    const app = mount();
+    // 21 行（1 手目）→ 22 行（印の行。どの手にも入らないのでカーソルだけ）→ 23 行（2 手目）
+    await app.type("\x1b[B");
+    expect(app.frame()).toMatch(/●\s+1\. 任意の点 x/);
+    await app.type("\x1b[B");
+    expect(app.frame()).toMatch(/●\s+2\. 所属を論理式に言い換える/);
+    expect(app.frame()).toContain("一手 2/19");
+    for (let i = 0; i < 4; i++) await app.type("\x1b[B");
+    expect(app.frame()).toMatch(/●\s+4\. （→）x ∈ \(A ∪ B\)ᶜ を仮定する/);
+    await app.type("\x1b[A");
+    await app.type("\x1b[A");
+    const f = app.frame();
+    expect(f).toMatch(/●\s+3\. ↔ を二方向に分ける/);
+    app.unmount();
+  });
+
+  it("「この一手を説明して」は現在の stepId で聞き、古い返答が届いても画面を動かさない", async () => {
+    const { p, calls } = deferredProvider();
+    const app = mount({ providers: [p, fixed()] });
+    await app.type("\x0e"); // 2 手目
+    await app.type("この一手を説明して");
+    await app.type("\r");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.req.stepId).toBe("dm.unfold");
+    expect(calls[0]!.req.goalsBefore[0]).toContain("x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ");
+
+    await app.type("\x0e");
+    await app.type("\x0e"); // 4 手目へ
+    calls[0]!.resolve({ answer: "所属を論理式に読み替えています。", reading: null, reason: null, hint: null, refs: ["dm.unfold"], tex: [], lean: null, suggest: { name: "go_to_step", stepId: "dm.unfold" } });
+    await tick(60);
+    const f = app.frame();
+    expect(f).toContain("一手 4/19");
+    expect(f).toContain("所属を論理式に読み替えています。");
+    expect(f).toContain("（dm.unfold について）");
+    expect(f).toContain("AI（fake）");
+    app.unmount();
+  });
+
+  it("モデルの障害では、案内を出して固定ヒント（AI ではないと表示）で続ける", async () => {
+    const { p, calls } = deferredProvider();
+    const app = mount({ providers: [p, fixed()] });
+    await app.type("ここ、何を証明してる？");
+    await app.type("\r");
+    calls[0]!.reject(new Error("network down"));
+    await tick(60);
+    const f = app.frame();
+    expect(f).toContain("返答を得られませんでした");
+    expect(f).toContain("固定ヒント（AI ではない）");
+    expect(f).toContain("一手 1/19");
+    app.unmount();
+  });
+
+  it("音声が未設定なら、動くように見せずに案内する", async () => {
+    const app = mount({ voice: { supported: false, description: "音声入力は未設定（ffmpeg が見つからない）", start() {}, stop: async () => "", cancel() {} } });
+    await app.type("\x12"); // Ctrl+R
+    expect(app.frame()).toContain("ffmpeg が見つからない");
+    expect(app.frame()).toContain("同じ操作ができます");
+    expect(app.frame()).not.toContain("録音中");
+    app.unmount();
+  });
+
+  it("押して話す：文字起こしを入力欄に出し、確かめてから送る", async () => {
+    let started = false;
+    const app = mount({ voice: { supported: true, description: "Ctrl+R で押して話す", start() { started = true; }, stop: async () => "次の一手", cancel() {} } });
+    await app.type("\x12");
+    expect(started).toBe(true);
+    expect(app.frame()).toContain("録音中");
+    await app.type("\x12");
+    await tick(60);
+    expect(app.frame()).toContain("文字起こし: 「次の一手」");
+    expect(app.frame()).toContain("一手 1/19"); // まだ動かない
+    await app.type("\r");
+    expect(app.frame()).toContain("一手 2/19");
+    app.unmount();
+  });
+
+  it("録音の失敗（許可拒否など）でもテキストで続けられる", async () => {
+    const app = mount({ voice: { supported: true, description: "Ctrl+R", start() {}, stop: async () => { throw new Error("録音できませんでした（マイクの許可が拒否されているか…）"); }, cancel() {} } }, 130);
+    await app.type("\x12");
+    await app.type("\x12");
+    await tick(60);
+    expect(app.frame()).toContain("マイクの許可が拒否");
+    expect(app.frame()).toContain("テキストで続けられます");
+    app.unmount();
+  });
+
+  it("移動か質問か曖昧なら聞き返す", async () => {
+    const app = mount();
+    await app.type("次の一手を説明して");
+    await app.type("\r");
+    expect(app.frame()).toContain("移動ですか");
+    expect(app.frame()).toContain("[1] 次の一手へ移動する");
+    expect(app.frame()).toContain("[2] いまの一手についての質問として送る");
+    await app.type("1");
+    expect(app.frame()).toContain("一手 2/19");
+    app.unmount();
+  });
+
+  it("存在しない stepId への移動は拒否する", async () => {
+    const app = mount();
+    await app.type("/go ghost");
+    await app.type("\r");
+    expect(app.frame()).toContain("そのステップはありません");
+    expect(app.frame()).toContain("一手 1/19");
+    app.unmount();
+  });
+
+  it("狭い画面ではタブで切り替える", async () => {
+    const app = mount({}, 90);
+    expect(app.frame()).toContain("1 教科書と図");
+    await app.type("\t"); // 閲覧モード
+    await app.type("2");
+    expect(app.frame()).toContain("前の状態（Lean の出力）");
+    app.unmount();
+  });
+});

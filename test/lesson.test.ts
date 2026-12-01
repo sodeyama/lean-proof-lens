@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { joinLesson, stepAtLine, stepsForTex, validateLesson } from "../src/core/lesson.ts";
+import { initialState, reduce } from "../src/core/state.ts";
+import { lessons } from "./helpers.ts";
+
+describe("数式・図・Lean の対応（双方向）", () => {
+  it("数式の断片 → その手の Lean 範囲、Lean の各行 → その行を含む手、が一致する", () => {
+    for (const l of lessons()) {
+      for (const s of l.steps) {
+        for (const t of s.content.texIds) expect(stepsForTex(l, t).map((x) => x.stepId)).toContain(s.stepId);
+        const r = s.proof.range;
+        for (let line = r.start.line; line <= r.end.line; line++) {
+          const hit = stepAtLine(l, line)!;
+          // その行を含む最も狭い手。入れ子でなければ自分自身
+          expect(hit.proof.range.start.line).toBeGreaterThanOrEqual(r.start.line);
+          expect(hit.proof.range.end.line).toBeLessThanOrEqual(r.end.line);
+        }
+      }
+    }
+  });
+
+  it("Lean の行を選ぶと、その手（数式と図の領域を含む）が選ばれる", () => {
+    const ls = lessons();
+    const li = ls.findIndex((l) => l.content.id === "de-morgan");
+    const l = ls[li]!;
+    const target = l.steps.find((s) => s.stepId === "dm.bwd.cases")!;
+    const st = reduce(initialState(li), { type: "select_line", line: target.proof.range.start.line }, ls);
+    const sel = l.steps[st.stepIndex]!;
+    expect(sel.stepId).toBe("dm.bwd.cases");
+    expect(sel.content.diagramRegions).toEqual(["a", "b", "ab"]);
+    expect(sel.tex.map((t) => t.id)).toEqual(["dm.cases"]);
+  });
+
+  it("前へ／次へで、前後の状態がつながる（ある手の後 = 次の手の前、同じ枝の中で）", () => {
+    const l = lessons().find((x) => x.content.id === "de-morgan")!;
+    const a = l.steps.find((s) => s.stepId === "dm.ext")!;
+    const b = l.steps[a.index + 1]!;
+    expect(b.proof.goalsBefore[0]!.pp).toBe(a.proof.goalsAfter[0]!.pp);
+  });
+
+  it("対応が崩れた教材は読み込みで止める", () => {
+    const l = lessons()[0]!;
+    const broken = { ...l.content, steps: l.content.steps.map((s, i) => (i === 0 ? { ...s, stepId: "nope", texIds: ["missing"], diagramRegions: ["zzz"] } : s)) };
+    const errs = validateLesson(broken, l.proof);
+    expect(errs.join("\n")).toMatch(/nope/);
+    expect(errs.join("\n")).toMatch(/missing/);
+    expect(errs.join("\n")).toMatch(/zzz/);
+    expect(() => joinLesson(broken, l.proof)).toThrow();
+  });
+});

@@ -1,0 +1,351 @@
+/**
+ * 各ペインの中身を「行の配列」として作る。React に依存しないので単体で試せる。
+ * 強調は色だけに頼らず、記号（▶ ● ░）でも分かるようにする（色の無い端末・テスト用）。
+ */
+import { diagramRegionIds } from "../core/lesson.ts";
+import { vennGrid, zoneCounts } from "../core/diagram.ts";
+import type { ChatEntry, ViewState } from "../core/state.ts";
+import { splitInlineMath, texToUnicode } from "../core/tex.ts";
+import type { TutorProviderInfo } from "../core/tutor.ts";
+import type { Goal, JoinedStep, Lesson, VennRegion } from "../core/types.ts";
+import { plain, wrap, wrapSegs, type Line, type Seg } from "./lines.tsx";
+
+export const C = {
+  accent: "cyan",
+  hl: "yellow",
+  math: "magentaBright",
+  ai: "green",
+  fixed: "blue",
+  warn: "red",
+  dim: "gray",
+} as const;
+
+function inline(text: string, base: Omit<Seg, "text"> = {}): Seg[] {
+  return splitInlineMath(text).map((p) => (p.kind === "math" ? { text: p.text, color: C.math, ...base } : { text: p.text, ...base }));
+}
+
+function heading(text: string, width: number): Line {
+  return [{ text: `─ ${text} `, bold: true, color: C.accent }, { text: "─".repeat(Math.max(0, width - text.length * 2 - 3)), dim: true }];
+}
+
+export function texLine(tex: string, showSource: boolean): string {
+  return showSource ? tex : texToUnicode(tex);
+}
+
+// ---------------------------------------------------------------------------
+// 上：定理
+
+export function headerLines(lesson: Lesson, step: JoinedStep, state: ViewState, width: number, lessonCount: number): Line[] {
+  const r = lesson.proof.report;
+  const badge: Seg = lesson.generated
+    ? r.verified
+      ? { text: " Lean が受理（AI の例） ", color: "black", bg: "green" }
+      : { text: " Lean 未通過（AI の例） ", color: "white", bg: "red" }
+    : r.verified
+      ? { text: " Lean 検証済み ", color: "black", bg: "green" }
+      : { text: " Lean 検証に失敗 ", color: "white", bg: "red" };
+  const ver = `Lean ${lesson.proof.leanVersion.split(",")[0]} / Mathlib ${(lesson.proof.mathlibRev ?? "?").split(" ")[0]}`;
+  const lines: Line[] = [
+    [
+      { text: `[${state.lessonIndex + 1}/${lessonCount}] ${lesson.content.title}`, bold: true },
+      { text: "  " },
+      badge,
+      { text: `  ${ver}  `, dim: true },
+      { text: `一手 ${step.index + 1}/${lesson.steps.length}`, color: C.accent, bold: true },
+    ],
+    [
+      { text: "定理: ", dim: true },
+      { text: step.part.statement.ja },
+      { text: "   " },
+      { text: texLine(step.part.statement.tex, state.showTexSource), color: C.math, bold: true },
+    ],
+  ];
+  for (const w of lesson.warnings) lines.push(...wrapSegs([{ text: `⚠ ${w}`, color: C.warn }], width));
+  return lines;
+}
+
+// ---------------------------------------------------------------------------
+// 左：教科書の証明・説明・図
+
+export function textbookLines(lesson: Lesson, state: ViewState, width: number, height: number): Line[] {
+  const step = lesson.steps[state.stepIndex]!;
+  const lines: Line[] = [];
+
+  // 図を先に作り、残りの高さを一覧と説明に配る
+  const diag = diagramLines(lesson, step, state, width, Math.floor(height * 0.45));
+
+  // 手の一覧（現在の手の周辺だけ）
+  const listHeight = Math.min(lesson.steps.length, Math.max(3, Math.floor(height * 0.22)));
+  const start = Math.max(0, Math.min(state.stepIndex - Math.floor(listHeight / 2), lesson.steps.length - listHeight));
+  lines.push(heading("証明の流れ", width));
+  let lastPart = start > 0 ? lesson.steps[start - 1]!.part.id : "";
+  for (const s of lesson.steps.slice(start, start + listHeight)) {
+    if (s.part.id !== lastPart && lesson.content.parts.length > 1) lines.push(plain(`  ◆ ${s.part.title}`, { dim: true }));
+    lastPart = s.part.id;
+    const cur = s.index === state.stepIndex;
+    lines.push([
+      { text: cur ? "● " : "  ", color: C.hl, bold: true },
+      { text: `${String(s.index + 1).padStart(2)}. `, dim: !cur },
+      { text: s.content.title, bold: cur, color: cur ? C.hl : undefined },
+    ]);
+  }
+
+  // 現在の手
+  const detail: Line[] = [[]];
+  detail.push(heading(`${step.index + 1}. ${step.content.title}`, width));
+  for (const t of step.tex) {
+    detail.push(...wrapSegs([{ text: "  " }, { text: texLine(t.tex, state.showTexSource), color: C.math, bold: true }, { text: `  ‹${t.id}›`, dim: true }], width, "    "));
+  }
+  if (step.content.text) detail.push(...wrapSegs(inline(step.content.text), width));
+  const label = lesson.generated ? "（AI の説明・未検証）" : "";
+  const field = (name: string, text: string) => {
+    if (!text) return;
+    detail.push(...wrapSegs([{ text: `${name} `, bold: true, color: C.accent }, ...inline(text)], width, "  "));
+  };
+  field("何が変わったか", step.content.changed);
+  field(`なぜ正当か${label}`, step.content.why);
+  field("文法としての読み方", step.content.syntax);
+  for (const n of step.part.notes ?? []) detail.push(...wrapSegs([{ text: "※ ", color: C.dim }, { text: n, dim: true }], width, "  "));
+
+  const room = height - lines.length - (diag.length > 0 ? diag.length + 1 : 0);
+  if (detail.length > room) {
+    lines.push(...detail.slice(0, Math.max(0, room - 1)));
+    lines.push(plain("  …（続きは画面を広げるか、狭い画面では 1 のタブで）", { dim: true }));
+  } else {
+    lines.push(...detail);
+  }
+  if (diag.length > 0) {
+    lines.push([]);
+    lines.push(...diag);
+  }
+  return lines;
+}
+
+export function diagramLines(lesson: Lesson, step: JoinedStep, state: ViewState, width: number, maxHeight = 20): Line[] {
+  const d = lesson.content.diagram;
+  const emphasis = state.diagramEmphasis;
+  const highlighted = new Set(emphasis?.regionId ? [emphasis.regionId] : step.content.diagramRegions);
+  const hlBg = emphasis ? "magenta" : "cyan";
+  const lines: Line[] = [];
+  if (d.kind === "venn") {
+    lines.push(heading(`図${emphasis ? "（強調中）" : ""}`, width));
+    const w = Math.min(44, Math.max(24, width - 2));
+    const h = Math.max(6, Math.min(Math.round(w / 3.4), maxHeight - 4));
+    const grid = vennGrid(w, h, { a: d.sets[0], b: d.sets[1], universe: d.universe }, step.content.point as VennRegion | undefined);
+    for (const row of grid) {
+      const line: Line = [];
+      for (const cell of row) {
+        const on = cell.region !== null && highlighted.has(cell.region);
+        const ch = on && cell.ch === " " ? "░" : cell.ch;
+        const seg: Seg = on ? { text: ch, bg: hlBg, color: "black" } : { text: ch, dim: cell.edge };
+        const prev = line[line.length - 1];
+        if (prev && prev.bg === seg.bg && prev.dim === seg.dim && prev.color === seg.color) prev.text += ch;
+        else line.push(seg);
+      }
+      lines.push(line);
+    }
+    const names: Record<string, string> = {
+      outside: `${d.sets[0]} にも ${d.sets[1]} にも属さない`,
+      a: `${d.sets[0]} だけ`,
+      b: `${d.sets[1]} だけ`,
+      ab: `${d.sets[0]} と ${d.sets[1]} の両方`,
+    };
+    const on = [...highlighted].map((r) => names[r] ?? r);
+    lines.push(...wrapSegs([{ text: "░ 光っている領域: ", dim: true }, { text: on.length ? on.join("、") : "なし" }], width));
+    if (d.note) lines.push(...wrapSegs([{ text: d.note, dim: true }], width));
+  } else if (d.kind === "bars") {
+    lines.push(heading(`図：ゾーンごとの度数${emphasis ? "（強調中）" : ""}`, width));
+    const { zones, outside } = zoneCounts(d.edges, d.samples);
+    const max = Math.max(1, ...zones.map((z) => z.count));
+    const barW = Math.max(6, Math.min(30, width - 26));
+    for (const z of zones) {
+      const on = highlighted.has(z.id);
+      const n = Math.round((z.count / max) * barW);
+      lines.push([
+        { text: on ? "▶ " : "  ", color: C.hl, bold: true },
+        { text: `[${String(z.lo).padStart(2)},${String(z.hi).padStart(2)}) `, bold: on },
+        { text: "█".repeat(n), color: on ? (emphasis ? "magenta" : "cyan") : "gray" },
+        { text: ` ${z.count} (${Math.round(z.ratio * 100)}%)`, bold: on },
+      ]);
+    }
+    for (const id of [...highlighted].filter((r) => r.startsWith("edge:"))) {
+      const e = Number(id.slice(5));
+      const upper = zones.find((z) => z.lo === e);
+      const lower = zones.find((z) => z.hi === e);
+      lines.push(...wrapSegs([
+        { text: `▶ 境界 ${e} ${d.unit}: `, color: C.hl, bold: true },
+        { text: `${upper ? `[${upper.lo},${upper.hi}) に入り` : ""}${lower ? `、[${lower.lo},${lower.hi}) には入らない` : ""}` },
+      ], width));
+    }
+    lines.push(plain(`  標本 ${d.samples.length} 個（範囲外 ${outside}）・単位 ${d.unit}`, { dim: true }));
+    if (d.note) lines.push(...wrapSegs([{ text: d.note, dim: true }], width));
+  }
+  return lines;
+}
+
+// ---------------------------------------------------------------------------
+// 右：Lean のコードと前後の状態
+
+function goalLines(goals: Goal[], width: number, emptyText: string): Line[] {
+  if (goals.length === 0) return [plain(`  ${emptyText}`, { color: "green" })];
+  const lines: Line[] = [];
+  goals.forEach((g, i) => {
+    if (goals.length > 1 || g.case) lines.push(plain(`  ゴール ${i + 1}/${goals.length}${g.case ? `  case ${g.case}` : ""}`, { dim: true }));
+    for (const h of g.hyps) {
+      lines.push(...wrapSegs([{ text: "  " }, { text: h.name, color: h.inaccessible ? C.dim : "white", bold: true }, { text: " : " }, { text: h.type }], width, "      "));
+    }
+    lines.push(...wrapSegs([{ text: "  ⊢ ", color: C.hl, bold: true }, { text: g.target, bold: true }], width, "    "));
+  });
+  return lines;
+}
+
+export function leanLines(lesson: Lesson, state: ViewState, width: number, height: number): Line[] {
+  const step = lesson.steps[state.stepIndex]!;
+  const src = lesson.proof.source.split("\n");
+  const r = step.proof.range;
+  const lines: Line[] = [];
+  lines.push(heading(`Lean（${lesson.generated ? "AI の例" : lesson.content.leanFile.split("/").pop()}）`, width));
+
+  // 宣言の範囲を中心に、選択中の手が見える窓を出す
+  const codeHeight = Math.max(6, Math.floor(height * 0.5));
+  const cursor = state.leanLine ?? r.start.line;
+  const center = Math.round((r.start.line + r.end.line) / 2);
+  let top = Math.max(1, Math.min(center - Math.floor(codeHeight / 2), src.length - codeHeight + 1));
+  if (cursor < top) top = cursor;
+  if (cursor >= top + codeHeight) top = cursor - codeHeight + 1;
+  for (let ln = top; ln < top + codeHeight && ln <= src.length; ln++) {
+    const text = src[ln - 1] ?? "";
+    const inStep = r.start.line <= ln && ln <= r.end.line;
+    const isMarker = /--\s*@step/.test(text);
+    const shown = isMarker ? text.replace(/--\s*@step\s+(\S+)/, "-- ($1)") : text;
+    lines.push([
+      { text: ln === cursor ? "›" : " ", color: C.accent, bold: true },
+      { text: inStep ? "▶" : " ", color: C.hl, bold: true },
+      { text: `${String(ln).padStart(3)} `, dim: true },
+      inStep ? { text: shown, color: "black", bg: C.hl } : { text: shown, dim: isMarker },
+    ]);
+  }
+
+  const last = lesson.steps.filter((s) => s.proof.decl === step.proof.decl).at(-1);
+  const closedText = last?.stepId === step.stepId ? "ゴールなし：証明が完了した" : "この枝のゴールは閉じた（残りは他の枝）";
+  lines.push(heading("前の状態（Lean の出力）", width));
+  lines.push(...goalLines(step.proof.goalsBefore, width, "ゴールなし"));
+  lines.push(heading("後の状態（Lean の出力）", width));
+  lines.push(...goalLines(step.proof.goalsAfter, width, closedText));
+  const axioms = lesson.proof.report.axiomsByDecl[step.proof.decl];
+  if (axioms) {
+    lines.push(plain(`  この定理が使う公理: ${axioms.length ? axioms.join(", ") : "なし"}`, { dim: true }));
+  } else if (step.proof.decl.startsWith("example@")) {
+    lines.push(plain("  example は名前が無いため公理の一覧は出せない（sorry と未完のゴールは検査済み）", { dim: true }));
+  }
+  return lines;
+}
+
+// ---------------------------------------------------------------------------
+// チューター
+
+export interface TutorView {
+  provider: TutorProviderInfo;
+  voiceText: string;
+  speakOn: boolean;
+  recording: "idle" | "recording" | "transcribing";
+}
+
+function sourceSeg(e: ChatEntry): Seg {
+  if (e.role === "user") return { text: "あなた", bold: true, color: "white" };
+  if (e.role === "system") return { text: "案内", color: C.dim };
+  return e.isAI ? { text: `AI（${e.source}）`, bold: true, color: C.ai } : { text: "固定ヒント（AI ではない）", bold: true, color: C.fixed };
+}
+
+export function chatEntryLines(e: ChatEntry, lesson: Lesson, state: ViewState, width: number): Line[] {
+  const lines: Line[] = [];
+  const cur = lesson.steps[state.stepIndex];
+  const about = e.stepId && e.stepId !== cur?.stepId ? `（${e.stepId} について）` : "";
+  const otherLesson = e.lessonId && e.lessonId !== lesson.content.id ? `（教材 ${e.lessonId}）` : "";
+  lines.push([sourceSeg(e), { text: ` ${about}${otherLesson}`, dim: true }]);
+  if (e.role === "system") {
+    lines.push(...wrapSegs([{ text: e.text, dim: true }], width, " "));
+    return lines;
+  }
+  lines.push(...wrapSegs(inline(e.text), width, " "));
+  const r = e.reply;
+  if (r) {
+    if (r.reading) lines.push(...wrapSegs([{ text: "読み方 ", bold: true, color: C.accent }, ...inline(r.reading)], width, "  "));
+    if (r.reason) lines.push(...wrapSegs([{ text: "理由 ", bold: true, color: C.accent }, ...inline(r.reason)], width, "  "));
+    if (r.hint) lines.push(...wrapSegs([{ text: "ヒント ", bold: true, color: C.accent }, ...inline(r.hint)], width, "  "));
+    for (const t of r.tex) lines.push(...wrapSegs([{ text: "  " }, { text: texLine(t, state.showTexSource), color: C.math, bold: true }], width, "    "));
+    if (r.refs.length) lines.push(plain(`  出典の手: ${r.refs.join(", ")}`, { dim: true }));
+    if (r.suggest?.name === "go_to_step") lines.push(plain(`  提案: ${r.suggest.stepId} へ移動（閲覧モードで g）`, { color: C.accent }));
+    if (r.lean) {
+      lines.push(...wrapSegs([{ text: "  Lean の例: ", bold: true }, { text: r.lean.purpose }], width, "    "));
+      const g = e.generated;
+      const status: Seg = !g
+        ? { text: "  未検証", color: C.warn }
+        : g.state === "checking"
+          ? { text: "  Lean で検証中…", color: C.hl }
+          : g.state === "rejected"
+            ? { text: `  実行を拒否: ${g.reason}`, color: C.warn }
+            : g.state === "failed"
+              ? { text: `  Lean が受理しなかった: ${g.problems[0] ?? ""}`, color: C.warn }
+              : { text: "  Lean が受理した（ゴールは Lean の出力）。閲覧モードで o を押すと一手ずつ開く", color: "green" };
+      lines.push(...wrapSegs([status], width, "    "));
+    }
+    if (e.isAI) lines.push(plain("  ※ AI の説明。Lean が確認したのは上の「前後の状態」だけ", { dim: true }));
+  }
+  return lines;
+}
+
+export function tutorLines(lesson: Lesson, state: ViewState, view: TutorView, width: number, height: number): Line[] {
+  const head: Line[] = [
+    heading("チューター", width),
+    [{ text: view.provider.label, bold: true, color: view.provider.isAI ? C.ai : C.fixed }],
+    ...wrapSegs([{ text: view.provider.external ? `⚠ 送信先: ${view.provider.destination}` : view.provider.destination, color: view.provider.external ? C.hl : C.dim }], width),
+    ...wrapSegs([{ text: `音声: ${view.voiceText}${view.speakOn ? "・読み上げ ON" : ""}`, dim: true }], width),
+  ];
+  const body: Line[] = [];
+  for (const e of state.chat) {
+    body.push(...chatEntryLines(e, lesson, state, width));
+    body.push([]);
+  }
+  if (state.pending) body.push(plain(`… ${state.pending.stepId} について問い合わせ中`, { color: C.hl }));
+  if (view.recording === "recording") body.push(plain("● 録音中（もう一度押すと止めて文字起こし）", { color: "red", bold: true }));
+  if (view.recording === "transcribing") body.push(plain("… 文字起こし中（手元の whisper）", { color: C.hl }));
+  if (state.clarification) {
+    body.push(...wrapSegs([{ text: `? ${state.clarification.prompt}`, bold: true, color: C.hl }], width));
+    state.clarification.options.forEach((o, i) => body.push(plain(`  [${i + 1}] ${o.label}`, { color: C.hl })));
+    body.push(plain("  [Esc] 取り消す", { dim: true }));
+  }
+  const room = Math.max(1, height - head.length);
+  return [...head, ...body.slice(Math.max(0, body.length - room))];
+}
+
+export function helpLines(width: number): Line[] {
+  const rows: [string, string][] = [
+    ["質問モード（既定）", "文字を打って Enter で送る。「次の一手」「一つ戻って」などは操作として扱う"],
+    ["Tab / Esc", "質問モード ⇄ 閲覧モード"],
+    ["Ctrl+N / Ctrl+P", "次 / 前の一手（どちらのモードでも）"],
+    ["← →（入力が空のとき）", "前 / 次の一手"],
+    ["↑ ↓", "Lean の行を選ぶ（その行の手に移る）"],
+    ["Ctrl+R", "押して話す（もう一度押すと止める）"],
+    ["閲覧: n p j k", "次 / 前の一手、Lean の行の上下"],
+    ["閲覧: e h", "この一手を説明して / 答えは言わずヒントだけ"],
+    ["閲覧: d t", "図を強調 / TeX の原表記を表示"],
+    ["閲覧: u g o", "履歴を戻る / AI の提案へ移動 / AI の例を開く"],
+    ["閲覧: [ ] m s v", "教材を切替 / チューターを切替 / 読み上げ / 録音"],
+    ["閲覧: 1 2 3", "狭い画面：教科書 / Lean / チューター"],
+    ["/next /prev /go 3 /back", "テキストでの操作（/help でこの表）"],
+    ["/diagram [領域]", "図を強調（例 /diagram outside、/diagram zone2）"],
+    ["/tutor claude|codex|fixed", "チューターを切替"],
+    ["/lesson [番号]", "教材の一覧・切替"],
+    ["q / Ctrl+C", "終了"],
+  ];
+  const lines: Line[] = [heading("操作", width)];
+  for (const [k, v] of rows) lines.push(...wrapSegs([{ text: k, bold: true, color: C.accent }, { text: `  ${v}` }], width, "    "));
+  return lines;
+}
+
+export function regionList(lesson: Lesson): string {
+  return diagramRegionIds(lesson.content).join(", ");
+}
+
+export { wrap };
