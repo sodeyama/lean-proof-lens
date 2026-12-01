@@ -4,16 +4,15 @@
   "private": true,
   "description": "Lean 4 の証明を一手ずつ、紙の証明と対応させて読む学習ツール（TUI 版。core は Web と共用）",
   "type": "module",
-  "bin": {
-    "lean-proof-lens": "bin/lean-proof-lens.mjs"
-  },
   "scripts": {
     "start": "tsx src/tui/main.tsx",
     "lean:build": "cd lean && lake build",
     "lean:extract": "tsx scripts/extract.ts",
     "lean:check": "tsx scripts/check-lean.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "serve": "tsx src/server/main.ts",
+    "ask": "tsx scripts/ask.ts"
   },
   "engines": {
     "node": ">=20"
