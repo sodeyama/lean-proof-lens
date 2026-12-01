@@ -408,7 +408,7 @@ export function tutorLines(lesson: Lesson, state: ViewState, view: TutorView, wi
     body.push([]);
   }
   if (state.pending) body.push(plain(`… ${state.pending.stepId} について問い合わせ中`, { color: C.hl }));
-  if (view.recording === "recording") body.push(plain("● 聞いています（話し終えたら Ctrl+R。操作はすぐ実行、質問は Enter で送る）", { color: "red", bold: true }));
+  if (view.recording === "recording") body.push(plain("● 聞いています（Ctrl+R を押したまま話して離す／1 回押しなら黙ると止まる）", { color: "red", bold: true }));
   if (view.recording === "transcribing") body.push(plain("… 文字にしています", { color: C.hl }));
   if (state.clarification) {
     body.push(...wrapSegs([{ text: `? ${state.clarification.prompt}`, bold: true, color: C.hl }], width));

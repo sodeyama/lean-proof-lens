@@ -84,7 +84,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [input, setInput] = useState("");
   const [providerId, setProviderId] = useState(services.initialProviderId ?? services.providers[0]?.id ?? "fixed");
   const [speakOn, setSpeakOn] = useState(false);
-  const [recording, setRecording] = useState<"idle" | "recording" | "transcribing">("idle");
+  const [recording, setRecording] = useState<"idle" | "recording" | "transcribing">("idle"); // 表示用（判定は recRef）
   const [liveText, setLiveText] = useState("");
   const [level, setLevel] = useState<number | undefined>(undefined);
   const [micReady, setMicReady] = useState(false);
@@ -364,77 +364,116 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     handleParsed(parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!));
   };
 
-  const toggleRecording = () => {
+  // ---- 音声入力 -------------------------------------------------------
+  // 端末にはキーを離したことが届かない。押しっぱなしの Ctrl+R はキーリピートで連続して届くので、
+  // 「連続して届いている間は押している」「途切れたら離した」と見なす（押して話す）。
+  // 1 回だけ押したときは、黙ると自動で止まる（または、もう一度 Ctrl+R）。
+  const recRef = useRef<"idle" | "recording" | "transcribing">("idle");
+  const setRec = (r: "idle" | "recording" | "transcribing") => {
+    recRef.current = r;
+    setRecording(r);
+  };
+  const lastRKey = useRef(0);
+  const holding = useRef(false);
+  const voiceNotice = (text: string) => dispatch({ type: "notice", text });
+
+  const startRecording = () => {
     const v = services.voice;
     if (!v || !v.supported) {
-      system(`${v?.description ?? "音声入力は未設定"}。テキストとボタンで同じ操作ができます。`);
+      voiceNotice(`${v?.description ?? "音声入力は未設定"}。テキストで同じ操作ができます。`);
       return;
     }
-    if (recording === "idle") {
-      try {
-        // 読み上げをマイクが拾わないように止める
-        services.stopSpeaking?.();
-        setLiveText("");
-        setLevel(undefined);
-        setMicReady(!v.live);
-        recStartedAt.current = Date.now();
-        lastLiveChange.current = Date.now();
-        const cur = lessonsRef.current[stateRef.current.lessonIndex];
-        v.start(
-          (u) => {
-            setLiveText((prev) => {
-              if (prev !== u.text) lastLiveChange.current = Date.now();
-              return u.text;
-            });
-            if (u.level !== undefined) setLevel(u.level);
-            if (u.ready) setMicReady(true);
-            if (u.device) setMicName(u.device);
-            if (u.ended) {
-              setRecording("idle");
-              setLiveText("");
-              setLevel(undefined);
-              system(`${u.ended}　テキストで続けられます。`);
-            }
-          },
-          speechHints(cur?.content),
-        );
-        setRecording("recording");
-      } catch (e) {
-        system(`録音を始められませんでした: ${(e as Error).message}`);
-      }
-      return;
-    }
-    if (recording === "recording") {
-      // 押した直後の 2 回目（キーの二重入力など）は無視する
-      if (Date.now() - recStartedAt.current < 700) return;
-      setRecording("transcribing");
-      v.stop()
-        .then((text) => {
-          const parsed = parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!);
-          // 画面の操作（次の一手・戻る・図など）はすぐ実行する。質問は外部に送るので、確かめてから Enter
-          if (parsed.kind === "command" || parsed.kind === "clarify") {
-            system(`音声: 「${text}」`);
-            handleParsed(parsed);
-            return;
+    try {
+      // 読み上げをマイクが拾わないように止める
+      services.stopSpeaking?.();
+      setLiveText("");
+      setLevel(undefined);
+      setMicReady(!v.live);
+      recStartedAt.current = Date.now();
+      lastLiveChange.current = Date.now();
+      holding.current = false;
+      const cur = lessonsRef.current[stateRef.current.lessonIndex];
+      setRec("recording");
+      v.start(
+        (u) => {
+          setLiveText((prev) => {
+            if (prev !== u.text) lastLiveChange.current = Date.now();
+            return u.text;
+          });
+          if (u.level !== undefined) setLevel(u.level);
+          if (u.ready) setMicReady(true);
+          if (u.device) setMicName(u.device);
+          if (u.ended && recRef.current === "recording") {
+            setRec("idle");
+            setLiveText("");
+            setLevel(undefined);
+            voiceNotice(`${u.ended}　テキストで続けられます。`);
           }
-          setInput((prev) => (prev ? `${prev} ${text}` : text));
-          setFocus("input");
-          system(`音声: 「${text}」　確かめて Enter で送ってください（直してもよい）。`);
-        })
-        .catch((e: Error) => system(`${e.message}　テキストで続けられます。`))
-        .finally(() => {
-          setRecording("idle");
-          setLiveText("");
-          setLevel(undefined);
-        });
+        },
+        speechHints(cur?.content),
+      );
+    } catch (e) {
+      setRec("idle");
+      voiceNotice(`録音を始められませんでした: ${(e as Error).message}`);
     }
   };
+
+  const stopRecording = () => {
+    const v = services.voice;
+    if (!v || recRef.current !== "recording") return;
+    holding.current = false;
+    setRec("transcribing");
+    v.stop()
+      .then((text) => {
+        const parsed = parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!);
+        // 画面の操作（次の一手・戻る・図など）はすぐ実行する。質問は外部に送るので、確かめてから Enter
+        if (parsed.kind === "command" || parsed.kind === "clarify") {
+          voiceNotice(`音声: 「${text}」`);
+          handleParsed(parsed);
+          return;
+        }
+        setInput((prev) => (prev ? `${prev} ${text}` : text));
+        setFocus("input");
+        voiceNotice(`音声: 「${text}」　確かめて Enter で送ってください（直してもよい）。`);
+      })
+      .catch((e: Error) => voiceNotice(`${e.message}　テキストで続けられます。`))
+      .finally(() => {
+        setRec("idle");
+        setLiveText("");
+        setLevel(undefined);
+      });
+  };
+
+  /** Ctrl+R（と閲覧モードの v）：押して話す／1 回押して話す の両方 */
+  const toggleRecording = () => {
+    const now = Date.now();
+    const gap = now - lastRKey.current;
+    lastRKey.current = now;
+    if (recRef.current === "idle") return startRecording();
+    if (recRef.current !== "recording") return;
+    // 0.7 秒以内の 2 回目、または間隔の短い連続は「押しっぱなし」（キーリピート）
+    if (now - recStartedAt.current < 700 || gap < 200) {
+      if (now - recStartedAt.current >= 150) holding.current = true;
+      return;
+    }
+    stopRecording();
+  };
+
+  // 押しっぱなしのあいだは連続して届く。0.35 秒途切れたら離したと見なして止める
+  useEffect(() => {
+    if (recording !== "recording") return;
+    const t = setInterval(() => {
+      if (holding.current && Date.now() - lastRKey.current > 350) stopRecording();
+    }, 80);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recording]);
 
   // 話し終えて 1.5 秒、文字が変わらなければ自動で止める（端末内音声認識のとき）
   useEffect(() => {
     if (recording !== "recording" || !services.voice?.live || !liveText) return;
     const t = setInterval(() => {
-      if (Date.now() - lastLiveChange.current > 1500) toggleRecording();
+      if (!holding.current && Date.now() - lastLiveChange.current > 1500) stopRecording();
     }, 250);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -652,7 +691,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             {input ? `${input} ` : ""}
             <Text color="yellow">
               {liveText ||
-                (recording === "recording" ? (micReady ? `（${micName ? `${micName}で` : ""}聞いています…話してください。黙ると自動で止まります）` : "（マイクを準備中…）") : "（文字にしています…）")}
+                (recording === "recording" ? (micReady ? `（${micName ? `${micName}で` : ""}聞いています…押したままなら離すと、1 回押しなら黙ると止まります）` : "（マイクを準備中…）") : "（文字にしています…）")}
             </Text>
           </Text>
         ) : input ? (

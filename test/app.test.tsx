@@ -5,6 +5,12 @@ import { App, type Services } from "../src/tui/App.tsx";
 import { lessons } from "./helpers.ts";
 
 const tick = (ms = 50) => new Promise((r) => setTimeout(r, ms));
+
+/** 画面に text が出るまで待つ（最大 3 秒。負荷で遅いときの不安定さを避ける） */
+async function waitFor(frame: () => string, text: string, ms = 3000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end && !frame().includes(text)) await tick(50);
+}
 const DM = () => lessons().findIndex((l) => l.content.id === "de-morgan");
 
 function deferredProvider() {
@@ -160,6 +166,26 @@ describe("TUI", () => {
     app.unmount();
   });
 
+  it("Ctrl+R を押しっぱなし（キーリピート）なら録音を続け、離すと止める。案内は会話に積もらない", async () => {
+    let starts = 0;
+    let stops = 0;
+    const app = mount({ voice: { supported: true, live: true, description: "Ctrl+R", start() { starts++; }, stop: async () => { stops++; return "次の一手"; }, cancel() {} } }, 130);
+    // 押した直後から、キーリピートで 50ms ごとに 1 秒間届く
+    app.stdin.write("\x12");
+    for (let i = 0; i < 20; i++) {
+      await tick(50);
+      app.stdin.write("\x12");
+    }
+    expect(starts).toBe(1);
+    expect(stops).toBe(0);
+    // 離す（届かなくなる）と止まる
+    await tick(600);
+    expect(stops).toBe(1);
+    expect(app.frame()).toContain("一手 2/19");
+    expect(app.frame().match(/録音していません/g)).toBeNull();
+    app.unmount();
+  });
+
   it("音声の質問は外部に送る前に入力欄で確かめ、Enter で送る", async () => {
     const app = mount({ voice: { supported: true, description: "Ctrl+R", start() {}, stop: async () => "ここは何を証明しているの", cancel() {} } }, 130);
     await app.type("\x12");
@@ -285,7 +311,7 @@ describe("自分で書く", () => {
     await app.type("\x1b");
     await app.type("w");
     await app.type("ext x");
-    await tick(800);
+    await waitFor(app.frame, "△ ここまでは通っています");
     expect(app.frame()).toContain("△ ここまでは通っています");
     await app.type("\x14"); // Ctrl+T
     expect(calls.length).toBe(1);
@@ -315,7 +341,7 @@ describe("解説の道のり（真ん中のペインが段ごとに切り替わ�
     const app = mount();
     await app.type("\x1b");
     await app.type("e");
-    await tick(100);
+    await waitFor(app.frame, "解説 1/");
     expect(app.frame()).toContain("解説 1/");
     expect(app.frame()).toContain("紙の証明では");
     expect(app.frame()).toMatch(/▶\s+21 /); // この一手の行が光る
