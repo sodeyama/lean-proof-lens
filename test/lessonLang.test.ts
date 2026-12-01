@@ -38,6 +38,11 @@ describe("英語版の教材", () => {
     expect(en.tex.map((t) => t.id)).toEqual(ja.tex.map((t) => t.id));
     expect(en.steps.map((s) => [s.stepId, s.texIds, s.diagramRegions])).toEqual(ja.steps.map((s) => [s.stepId, s.texIds, s.diagramRegions]));
     expect(en.steps.map((s) => s.hints.length)).toEqual(ja.steps.map((s) => s.hints.length));
+    // 図：同じ図（説明だけ訳す）を、同じ定理・同じ手から参照する
+    const figSkeleton = (c: typeof ja) => (c.figures ?? []).map(({ caption: _c, ...rest }) => rest);
+    expect(figSkeleton(en)).toEqual(figSkeleton(ja));
+    expect(en.parts.map((p) => p.figureIds ?? [])).toEqual(ja.parts.map((p) => p.figureIds ?? []));
+    expect(en.steps.map((s) => s.figureIds ?? [])).toEqual(ja.steps.map((s) => s.figureIds ?? []));
     const { note: _n1, ...dEn } = en.diagram as unknown as Record<string, unknown>;
     const { note: _n2, ...dJa } = ja.diagram as unknown as Record<string, unknown>;
     expect(dEn).toEqual(dJa);

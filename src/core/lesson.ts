@@ -31,6 +31,14 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
       if (!regions.has(r)) errors.push(`${s.stepId}: 図の領域 ${r} がない`);
     }
   }
+  // 図：参照する id があること、外部を読みに行かないこと
+  const figIds = new Set((content.figures ?? []).map((f) => f.id));
+  for (const ref of [...content.parts.flatMap((p) => p.figureIds ?? []), ...content.steps.flatMap((s) => s.figureIds ?? [])]) {
+    if (!figIds.has(ref)) errors.push(`図 ${ref} が figures にない`);
+  }
+  for (const f of content.figures ?? []) {
+    if (f.kind === "svg" && /<script|<foreignObject|<image|href\s*=\s*["'](?!#)/i.test(f.svg)) errors.push(`図 ${f.id} は外部の参照や script を含む`);
+  }
   for (const p of proof.steps) {
     if (!contentIds.has(p.stepId)) errors.push(`Lean 側の ${p.stepId} に教材の説明がない`);
     if (!decls.has(p.decl)) errors.push(`${p.stepId}: 宣言 ${p.decl} に対応する部（parts）がない`);

@@ -17,7 +17,7 @@ import type { ViewState } from "../core/state.ts";
 import stringWidth from "string-width";
 import { clipLine, plain, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { C, diagramLines, displayMath, inline } from "./panes.ts";
-import { definitionFigure, lessonFigure, nameFigure, stepFigure, type Figure } from "../core/figures.ts";
+import { definitionFigure, nameFigure, partFigures, stepContentFigures, stepFigure, type Figure } from "../core/figures.ts";
 import { figureLines } from "./math.ts";
 import { leanSegs, stepCodeLines, stepStateLines } from "./stage.ts";
 
@@ -95,7 +95,8 @@ function stepPairs(ctx: LensContext, state: ViewState, index: number, lw: number
   if (s.content.syntax) words.push(...wrapW([{ text: "読み方  ", color: "#7b818d" }, ...inline(s.content.syntax, lw - 8)], lw, "        "));
   const why: Line[] = [...wrapW(paperSegs(s.content.why || "", rw), rw)];
   for (const t of s.tex.slice(0, 2)) why.push(...displayMath(t.tex, state, rw));
-  // その手の図（ベン図・棒グラフ。注目する領域に色）。画像が使えなければ文字の図
+  // その手の図：教材の図（figureIds）と、教材のベン図・棒グラフ（注目する領域に色）。画像が使えなければ文字の図
+  for (const f of stepContentFigures(lesson, index)) why.push(...figureBlock(f, rw));
   const sf = stepFigure(lesson, index);
   const fig = figureBlock(sf, rw);
   if (fig.length) why.push(...fig);
@@ -217,7 +218,7 @@ export function lensLines(
   push([pill(pg.pages > 1 ? `定理 ${pg.page + 1}/${pg.pages}` : "定理"), { text: "  " }, { text: part.title, bold: true }]);
   for (const l of wrapW([{ text: "  " }, ...paperSegs(part.statement.ja, W - 4)], W, "  ")) push(l);
   for (const l of displayMath(part.statement.tex, state, W)) push(l);
-  for (const l of figureBlock(lessonFigure(lesson), W, "  ")) push(l);
+  for (const f of partFigures(lesson, part.id)) for (const l of figureBlock(f, W, "  ")) push(l);
   push([]);
 
   // 対訳の表（全容）

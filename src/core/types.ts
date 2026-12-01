@@ -127,6 +127,15 @@ export type Diagram = VennDiagram | BarsDiagram | NoDiagram;
 /** venn の領域 ID：outside = 両方の外、a = A だけ、b = B だけ、ab = 両方 */
 export type VennRegion = "outside" | "a" | "b" | "ab";
 
+/**
+ * 教材の図（紙の証明を補う直観の図。証明ではない）。図の中の文字は記号と英字だけにし、日本語版と英語版で同じ図を使う（説明 caption だけ訳す）。
+ * - venn：2 つの集合のベン図。regions（outside・a・b・ab）に色、point の領域に点
+ * - svg：自由に描く本体（<svg> の中身）。色は {fg} {dim} {line} {blue} {yellow} {green} {pink} {red} {bg} で書く。外部の参照・script は使えない
+ */
+export type FigureContent =
+  | { id: string; caption: string; kind: "venn"; sets: [string, string]; universe: string; regions: string[]; point?: string }
+  | { id: string; caption: string; kind: "svg"; w: number; h: number; svg: string };
+
 export interface StepContent {
   stepId: string;
   title: string;
@@ -141,6 +150,8 @@ export interface StepContent {
   syntax: string;
   /** AI ではない固定ヒント（キーなしでも使える） */
   hints: string[];
+  /** この手を開いたとき、紙の側に出す図（figures の id） */
+  figureIds?: string[];
 }
 
 export interface LessonPart {
@@ -151,6 +162,8 @@ export interface LessonPart {
   statement: { ja: string; tex: string };
   /** この部分についての補足（古典論理の使いどころなど） */
   notes?: string[];
+  /** 全容で、この定理の主張の下に出す図（figures の id） */
+  figureIds?: string[];
 }
 
 export interface LessonContent {
@@ -174,6 +187,8 @@ export interface LessonContent {
   tex: TexFragment[];
   diagram: Diagram;
   steps: StepContent[];
+  /** 教材の図（parts・steps の figureIds から参照する） */
+  figures?: FigureContent[];
 }
 
 /** 教材と証明データを stepId で結合したもの。UI はこれだけを見る。 */

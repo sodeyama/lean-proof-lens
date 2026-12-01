@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFINITIONS } from "../src/core/definitions.ts";
-import { definitionFigure, lessonFigure, nameFigure, stepFigure, type Figure } from "../src/core/figures.ts";
+import { contentFigure, definitionFigure, nameFigure, partFigures, stepFigure, type Figure } from "../src/core/figures.ts";
 import { createFigureRenderer } from "../src/node/figureImages.ts";
 import { lesson, lessons } from "./helpers.ts";
 
@@ -10,7 +10,7 @@ const all: Figure[] = [
   ...defFigures,
   ...nameFigures,
   ...lessons().flatMap((l) => l.steps.map((s) => stepFigure(l, s.index)).filter((f): f is Figure => f !== null)),
-  ...lessons().map((l) => lessonFigure(l)).filter((f): f is Figure => f !== null),
+  ...lessons().flatMap((l) => (l.content.figures ?? []).map((f) => contentFigure(l.content.id, f))),
 ];
 
 describe("図（SVG）", () => {
@@ -20,8 +20,9 @@ describe("図（SVG）", () => {
     expect(stepFigure(lesson("de-morgan"), 0)?.key).toMatch(/^venn:/);
     expect(stepFigure(lesson("speed-zones"), 0)?.key).toMatch(/^bars:/);
     expect(stepFigure(lesson("ball-open"), 0)).toBeNull(); // 図の無い教材
-    expect(lessonFigure(lesson("fisher-lda"))).not.toBeNull();
-    expect(lessonFigure(lesson("metropolis-hastings"))).not.toBeNull();
+    // どの公開の教材にも、全容の定理の下に出す図がある（教材のデータで持つ）
+    const pub = lessons().filter((l) => !l.content.leanFile.includes("/Private/")); // 手元だけの教材（.gitignore）は対象外
+    for (const l of pub) expect(l.content.parts.some((p) => partFigures(l, p.id).length > 0), l.content.id).toBe(true);
     expect(nameFigure("le_antisymm")).toBeNull();
   });
 

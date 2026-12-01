@@ -3,7 +3,7 @@
  * 端末では PNG にして Kitty の画像で出す（src/node/figureImages.ts）。Web では SVG をそのまま使える。
  * ここは表示にも実行環境にも依存しない（文字列の SVG を返すだけ）。
  */
-import type { Lesson } from "./types.ts";
+import type { FigureContent, Lesson } from "./types.ts";
 
 export interface Figure {
   /** 同じ図を二度描かないための鍵 */
@@ -235,34 +235,34 @@ export function nameFigure(name: string): Figure | null {
 }
 
 // ---------------------------------------------------------------------------
-// 教材ごとの図（全容の定理の下に出す）
+// 教材の図（lesson.json の figures）。図の中の色は {blue} などの名前で書き、ID は図ごとに別にする
 
-export function lessonFigure(lesson: Lesson): Figure | null {
-  const id = lesson.content.id;
-  if (id === "fisher-lda") {
-    // 二つのクラスの点と、射影の向き w（決まった例の点。実データではない）
-    const c0 = [[70, 60], [85, 48], [95, 70], [60, 78], [110, 55], [80, 88]];
-    const c1 = [[190, 100], [205, 85], [220, 110], [180, 120], [235, 95], [210, 125]];
-    let body = arrowDef("fisheraw", P.yellow);
-    body += c0.map(([x, y]) => dot(x!, y!, P.blue, 4)).join("") + c1.map(([x, y]) => dot(x!, y!, P.pink, 4)).join("");
-    body += `<line x1="40" y1="40" x2="270" y2="140" stroke="${P.yellow}" stroke-width="1.6" marker-end="url(#fisheraw)"/>`;
-    body += text(272, 150, "w", P.yellow, 'font-weight="bold"');
-    body += dot(86, 66, P.blue, 6) + text(70, 30, "μ₀", P.blue) + dot(207, 106, P.pink, 6) + text(222, 76, "μ₁", P.pink);
-    body += text(16, 168, "w の向きに射影すると、二つのクラスがよく分かれる", P.dim, 'font-size="11"');
-    return fig("lesson:fisher-lda", 320, 176, body, "点は例（実データではない）");
-  }
-  if (id === "metropolis-hastings") {
-    let body = arrowDef("mhaf", P.green) + arrowDef("mhab", P.pink);
-    body += `<circle cx="70" cy="80" r="34" fill="${P.blue}" fill-opacity="0.2" stroke="${P.blue}"/><circle cx="250" cy="80" r="34" fill="${P.blue}" fill-opacity="0.2" stroke="${P.blue}"/>`;
-    body += text(64, 84, "x", P.fg, 'font-size="15"') + text(244, 84, "y", P.fg, 'font-size="15"');
-    body += `<path d="M104,66 C150,40 170,40 214,66" fill="none" stroke="${P.green}" stroke-width="1.8" marker-end="url(#mhaf)"/>`;
-    body += `<path d="M216,96 C170,122 150,122 106,96" fill="none" stroke="${P.pink}" stroke-width="1.8" marker-end="url(#mhab)"/>`;
-    body += text(92, 32, "π(x) q(x→y) α(x, y)", P.green, 'font-size="12"') + text(92, 142, "π(y) q(y→x) α(y, x)", P.pink, 'font-size="12"');
-    body += text(150, 86, "=", P.yellow, 'font-size="18"');
-    body += text(40, 166, "両向きの流れが等しい（どちらも重みの小さいほう）", P.dim, 'font-size="11"');
-    return fig("lesson:metropolis-hastings", 320, 176, body, "流れの直観の図（証明ではない）");
-  }
-  return null;
+export function contentFigure(lessonId: string, f: FigureContent): Figure {
+  if (f.kind === "venn") return { ...vennFigure(f.sets, f.universe, f.regions, f.point), caption: f.caption };
+  const key = `content:${lessonId}:${f.id}`;
+  const u = uid(key);
+  const body = f.svg
+    .replace(/\{(fg|dim|line|blue|yellow|green|pink|red|bg)\}/g, (_, c: keyof typeof P) => P[c])
+    .replace(/\bid="([^"]+)"/g, (_, id: string) => `id="${u}${id}"`)
+    .replace(/url\(#([^)]+)\)/g, (_, id: string) => `url(#${u}${id})`);
+  return { key, svg: svg(f.w, f.h, body), w: f.w, h: f.h, caption: f.caption };
+}
+
+/** その定理（部）の図と、その手の図（教材のデータから） */
+export function partFigures(lesson: Lesson, partId: string): Figure[] {
+  const part = lesson.content.parts.find((p) => p.id === partId);
+  return (part?.figureIds ?? []).flatMap((id) => {
+    const f = lesson.content.figures?.find((x) => x.id === id);
+    return f ? [contentFigure(lesson.content.id, f)] : [];
+  });
+}
+
+export function stepContentFigures(lesson: Lesson, stepIndex: number): Figure[] {
+  const s = lesson.steps[stepIndex];
+  return (s?.content.figureIds ?? []).flatMap((id) => {
+    const f = lesson.content.figures?.find((x) => x.id === id);
+    return f ? [contentFigure(lesson.content.id, f)] : [];
+  });
 }
 
 /** 手ごとの図：教材の図（ベン図・棒グラフ）に、その手で注目する領域を色付けしたもの */
