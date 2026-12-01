@@ -41,7 +41,8 @@ npm start -- 1               # 教材の番号か ID（intro-inter-subset など
 | Lean の行を選ぶ（その行の手に移る） | `↑` `↓` |
 | 質問 | そのまま入力して Enter（例：ここ、何を証明してる？／答えは言わずヒントだけ） |
 | 閲覧モード（1 文字キー） | `Tab` か `Esc`。`e` 説明、`h` ヒント、`d` 図を強調、`t` TeX の原表記、`u` 履歴を戻る、`g` AI の移動の提案に従う、`o` AI の例を開く、`m` チューター切替、`[` `]` 教材切替、`s` 読み上げ、`v` 録音、`?` 操作一覧、`q` 終了 |
-| 押して話す | `Ctrl+R` で録音開始、もう一度押すと停止して文字起こし。結果は入力欄に入るので、確かめて Enter |
+| 話す | `Ctrl+R` で聞き始め、話している途中の文字が入力欄に流れる。もう一度 `Ctrl+R` で止める。「次の一手」「一つ戻って」などの操作はすぐ実行、質問は入力欄に残るので確かめて Enter（外部の AI に送るため） |
+| 読み上げ | 閲覧モードで `s`。ON の間は、手を移るたびに題名と説明を、チューターの返答を読む（数式は日本語に近づけて読む。録音を始めると止める） |
 | テキストの操作 | `/next` `/prev` `/go 3` `/go dm.split` `/back` `/diagram outside` `/tutor claude` `/lesson 3` `/help` |
 
 ### 数式の画像（terminal-math）
@@ -66,7 +67,9 @@ Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲
 | `LPL_CODEX_MODEL` | `codex exec -m` に渡す | codex の設定どおり |
 | `LPL_CLAUDE_BIN` / `LPL_CODEX_BIN` | CLI の場所 | `claude` / `codex` |
 | `LPL_TUTOR_TIMEOUT_MS` | 返答の待ち時間 | 180000 |
-| `LPL_MIC` | 録音デバイス（ffmpeg avfoundation） | `:default` |
+| `LPL_VOICE` | `whisper` にすると端末内音声認識を使わない | 端末内音声認識 |
+| `LPL_VOICE_LOCALE` | 端末内音声認識の言語 | `ja-JP` |
+| `LPL_MIC` | 録音デバイス（whisper のとき。ffmpeg avfoundation） | `:default` |
 | `LPL_WHISPER_MODEL` | 文字起こしのモデル | `small` |
 | `LPL_SAY_VOICE` | 読み上げの声（macOS の say） | `Kyoko` |
 | `LPL_MATH_IMAGES` | `1` で端末の判定を飛ばして数式を画像に、`0` で文字に | 対応する端末なら画像 |
@@ -74,7 +77,8 @@ Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲
 | `LPL_MATH_FG` | 数式の画像の色（`#rrggbb`） | `#f0b4ff` |
 
 - **外部に送るもの**：claude / codex を選んでいるときだけ、質問・選択中の一手の Lean コードと前後の状態・教材の説明・直前のやり取り 2 件を、それぞれの CLI 経由で Anthropic / OpenAI に送る。画面のチューター欄に送り先を常に出す。固定ヒントは何も送らない。
-- **音声**：録音は ffmpeg、文字起こしは手元の whisper。音声は外部に送らない。録音・文字起こしの一時ファイルはすぐ消す。
+- **音声**：第一候補は macOS の端末内音声認識（Speech の SpeechAnalyzer）。`native/listen/listen.swift` を初回起動時に `swiftc` でビルドする（`npm run build:native` でも可）。話している途中の文字が 0.1〜0.5 秒で出る。教材の言葉を手がかりとして渡し、認識しやすい誤り（和集号→和集合、補修号→補集合 など）は `src/core/speech.ts` で直す。初回はターミナルにマイクの許可が求められる。
+  補助コマンドが無いときは、録音 ffmpeg と手元の whisper（止めてからまとめて文字にする。1 回 7 秒ほど）。どちらも音声は外部に送らず、ファイルにも残さない（whisper のときの一時ファイルはすぐ消す）。
 - **保存しない**：会話・音声・AI の Lean の例は保存しない（claude は `--no-session-persistence`、codex は `--ephemeral`）。
 - **AI の呼び方**：`claude -p --json-schema … --tools "" --system-prompt …` と `codex exec --sandbox read-only --output-schema …`。どちらも空の一時フォルダで動かし、ツールは使わせない。返答は JSON スキーマで受け、出典の stepId と画面操作の提案を検査してから使う。
 - **AI がなくても**：固定ヒント（教材に人が書いたもの。「AI ではない」と表示）と、教材・画面の同期はすべて動く。AI の呼び出しが失敗したら理由を出し、固定ヒントで続ける。
@@ -166,6 +170,6 @@ Web 版にするときの方針：
 - 任意の Lean コードをサーバーで実行する Web 版、ライブエディタ（lean4web など）
 - Web の画面（KaTeX・SVG のベン図と棒グラフ）。API と core だけがある
 - マウスでの選択（TUI はキーボードのみ）
-- 常時録音・リアルタイムの音声会話（意図的に作っていない）。音声入力は macOS のみ
+- 常時録音・話し終わりの自動検出（意図的に作っていない。Ctrl+R で始めて止める）。音声入力は macOS のみ
 - 統計の題材の平均・検定（データ構造は `bars` の図と同じ形で足せる）。度数の集計は TypeScript で、Lean では検証していない
 - 位相の題材の図はベン図の流用（円は直観の例で、証明ではないと表示）
