@@ -242,8 +242,8 @@ export function buildProofData(raw: RawExtraction, opts: BuildOptions): ProofDat
       if (seen.has(s.stepId)) problems.push(`stepId ${s.stepId} が重複している`);
       seen.add(s.stepId);
     }
-    // 印の付いていないタクティクが無いこと（教材の一手が漏れていないこと）
-    for (const t of raw.tactics) {
+    // 印の付いていないタクティクが無いこと（教材の一手が漏れていないこと）。AI の例では問わない
+    for (const t of opts.allowAutoSteps ? [] : raw.tactics) {
       if (CONTAINER_KINDS.has(t.kind)) continue;
       if (!declOf(t.start)) continue;
       if (!steps.some((s) => rangeContains(s.range, toSpan(t)))) {

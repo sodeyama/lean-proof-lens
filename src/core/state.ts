@@ -1,0 +1,185 @@
+/**
+ * 画面全体で共有する選択状態（いまの一手）と会話。純粋な reducer なので TUI でも Web でも使える。
+ *
+ * 大事な約束：チューターの返答（TUTOR_REPLY）は、選択中の一手を動かさない。
+ * 古い依頼への返答が後から届いても、画面は勝手に移動しない。
+ */
+import type { Command } from "./commands.ts";
+import { findStep, stepAtLine } from "./lesson.ts";
+import type { TutorReply } from "./tutor.ts";
+import type { Lesson } from "./types.ts";
+
+export type GeneratedStatus =
+  | { state: "checking" }
+  | { state: "rejected"; reason: string }
+  | { state: "failed"; problems: string[] }
+  | { state: "verified"; lessonId: string };
+
+export interface ChatEntry {
+  id: number;
+  /** チューターへの依頼 ID（返答・生成物の状態をひも付ける） */
+  requestId?: string;
+  role: "user" | "tutor" | "system";
+  text: string;
+  lessonId: string | null;
+  stepId: string | null;
+  /** 返答の出どころ（claude / codex / fixed …） */
+  source?: string;
+  isAI?: boolean;
+  reply?: TutorReply;
+  generated?: GeneratedStatus;
+}
+
+export interface Position {
+  lessonIndex: number;
+  stepIndex: number;
+}
+
+export interface Clarification {
+  prompt: string;
+  options: { label: string; action: Action }[];
+}
+
+export interface ViewState {
+  lessonIndex: number;
+  stepIndex: number;
+  /** Lean ペインのカーソル行（null なら選択中の手の先頭） */
+  leanLine: number | null;
+  history: Position[];
+  /** 図の強調（highlight_diagram）。regionId があればその領域だけ */
+  diagramEmphasis: { regionId?: string } | null;
+  showTexSource: boolean;
+  chat: ChatEntry[];
+  pending: { requestId: string; lessonId: string; stepId: string } | null;
+  clarification: Clarification | null;
+  nextEntryId: number;
+}
+
+export type Action =
+  | { type: "command"; command: Command }
+  | { type: "move_line"; delta: number }
+  | { type: "select_line"; line: number }
+  | { type: "open_lesson"; lessonIndex: number }
+  | { type: "toggle_tex" }
+  | { type: "clear_emphasis" }
+  | { type: "tutor_request"; requestId: string; lessonId: string; stepId: string; question: string }
+  | { type: "tutor_reply"; requestId: string; lessonId: string; stepId: string; reply: TutorReply; source: string; isAI: boolean }
+  | { type: "tutor_error"; requestId: string; message: string }
+  | { type: "system"; text: string }
+  | { type: "clarify"; clarification: Clarification | null }
+  | { type: "generated_status"; requestId: string; status: GeneratedStatus };
+
+export function initialState(lessonIndex = 0): ViewState {
+  return {
+    lessonIndex,
+    stepIndex: 0,
+    leanLine: null,
+    history: [],
+    diagramEmphasis: null,
+    showTexSource: false,
+    chat: [],
+    pending: null,
+    clarification: null,
+    nextEntryId: 1,
+  };
+}
+
+function push(state: ViewState, entry: Omit<ChatEntry, "id">): ViewState {
+  return { ...state, chat: [...state.chat, { ...entry, id: state.nextEntryId }], nextEntryId: state.nextEntryId + 1 };
+}
+
+function moveTo(state: ViewState, pos: Position): ViewState {
+  if (pos.lessonIndex === state.lessonIndex && pos.stepIndex === state.stepIndex) return { ...state, leanLine: null };
+  return {
+    ...state,
+    lessonIndex: pos.lessonIndex,
+    stepIndex: pos.stepIndex,
+    leanLine: null,
+    diagramEmphasis: null,
+    history: [...state.history, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex }].slice(-100),
+  };
+}
+
+export function currentLesson(state: ViewState, lessons: Lesson[]): Lesson | undefined {
+  return lessons[state.lessonIndex];
+}
+
+export function reduce(state: ViewState, action: Action, lessons: Lesson[]): ViewState {
+  const lesson = lessons[state.lessonIndex];
+  switch (action.type) {
+    case "command": {
+      if (!lesson) return state;
+      const c = action.command;
+      switch (c.name) {
+        case "next_step":
+          if (state.stepIndex >= lesson.steps.length - 1) return push(state, { role: "system", text: "これが最後の一手です。", lessonId: lesson.content.id, stepId: null });
+          return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex + 1 });
+        case "previous_step":
+          if (state.stepIndex <= 0) return push(state, { role: "system", text: "これが最初の一手です。", lessonId: lesson.content.id, stepId: null });
+          return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex - 1 });
+        case "go_to_step": {
+          const s = findStep(lesson, c.stepId);
+          if (!s) return push(state, { role: "system", text: `そのステップはありません（${c.stepId}）。`, lessonId: lesson.content.id, stepId: null });
+          return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: s.index });
+        }
+        case "highlight_diagram":
+          return { ...state, diagramEmphasis: { regionId: c.regionId } };
+        case "history_back": {
+          const prev = state.history[state.history.length - 1];
+          if (!prev) return push(state, { role: "system", text: "戻れる履歴がありません。", lessonId: lesson.content.id, stepId: null });
+          return { ...state, lessonIndex: prev.lessonIndex, stepIndex: prev.stepIndex, leanLine: null, diagramEmphasis: null, history: state.history.slice(0, -1) };
+        }
+      }
+      return state;
+    }
+    case "move_line": {
+      if (!lesson) return state;
+      const lines = lesson.proof.source.split("\n").length;
+      const cur = state.leanLine ?? lesson.steps[state.stepIndex]?.proof.range.start.line ?? 1;
+      return reduce(state, { type: "select_line", line: Math.max(1, Math.min(lines, cur + action.delta)) }, lessons);
+    }
+    case "select_line": {
+      // Lean の行 → その行を含む手を選ぶ（なければカーソルだけ動かす）
+      if (!lesson) return state;
+      const s = stepAtLine(lesson, action.line);
+      if (!s || s.index === state.stepIndex) return { ...state, leanLine: action.line };
+      return { ...moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: s.index }), leanLine: action.line };
+    }
+    case "open_lesson":
+      if (!lessons[action.lessonIndex]) return state;
+      return moveTo(state, { lessonIndex: action.lessonIndex, stepIndex: 0 });
+    case "toggle_tex":
+      return { ...state, showTexSource: !state.showTexSource };
+    case "clear_emphasis":
+      return { ...state, diagramEmphasis: null };
+    case "tutor_request":
+      return {
+        ...push(state, { role: "user", requestId: action.requestId, text: action.question, lessonId: action.lessonId, stepId: action.stepId }),
+        pending: { requestId: action.requestId, lessonId: action.lessonId, stepId: action.stepId },
+      };
+    case "tutor_reply": {
+      // 選択状態（lessonIndex / stepIndex）には触れない
+      const next = push(state, {
+        role: "tutor",
+        requestId: action.requestId,
+        text: action.reply.answer,
+        lessonId: action.lessonId,
+        stepId: action.stepId,
+        source: action.source,
+        isAI: action.isAI,
+        reply: action.reply,
+      });
+      return { ...next, pending: state.pending?.requestId === action.requestId ? null : state.pending };
+    }
+    case "tutor_error": {
+      const next = push(state, { role: "system", text: action.message, lessonId: null, stepId: null });
+      return { ...next, pending: state.pending?.requestId === action.requestId ? null : state.pending };
+    }
+    case "system":
+      return push(state, { role: "system", text: action.text, lessonId: null, stepId: null });
+    case "clarify":
+      return { ...state, clarification: action.clarification };
+    case "generated_status":
+      return { ...state, chat: state.chat.map((e) => (e.role === "tutor" && e.requestId === action.requestId ? { ...e, generated: action.status } : e)) };
+  }
+}
