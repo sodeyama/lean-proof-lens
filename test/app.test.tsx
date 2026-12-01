@@ -77,6 +77,49 @@ describe("TUI", () => {
     app.unmount();
   });
 
+  it("vim のキー：j/k で選び、l で開き、h で閉じる。gg・G で最初・最後へ", async () => {
+    const app = mount();
+    await app.type("j"); // 2 手目を選ぶ
+    expect(app.frame()).toContain("一手 2/11");
+    await app.type("l"); // 開く
+    expect(app.frame()).toContain("── 手 2");
+    await app.type("j");
+    await app.type("l"); // 開いた中の最初の候補
+    expect(app.frame()).toContain("── 手 2 › mem_compl_iff");
+    await app.type("h"); // 内側を閉じる
+    expect(app.frame()).toContain("── 手 2 ─");
+    await app.type("h");
+    expect(app.frame()).toContain("── 全容");
+    await app.type("G"); // 最後の手
+    expect(app.frame()).toContain("一手 11/11");
+    await app.type("k");
+    expect(app.frame()).toContain("一手 10/11");
+    await app.type("g");
+    await app.type("g"); // 最初の手
+    expect(app.frame()).toContain("一手 1/11");
+    app.unmount();
+  });
+
+  it("英字は操作のキー。i で入力に入ると英字も打て、Esc で操作のキーに戻る。日本語はそのまま打てる", async () => {
+    const app = mount();
+    await app.type("x"); // 割り当ての無い英字は打ち方を知らせる
+    expect(app.frame()).toContain("英字で打つときは i");
+    await app.type("i");
+    await app.type("j");
+    await app.type("k");
+    expect(app.frame()).toContain("jk");
+    expect(app.frame()).toContain("一手 1/11"); // 手は動かない
+    await app.type("\x1b"); // 消して操作のキーへ
+    expect(app.frame()).not.toContain("jk");
+    await app.type("j");
+    expect(app.frame()).toContain("一手 2/11");
+    await app.type("なぜ");
+    await app.type("j"); // 打ち始めたら英字も入力になる
+    expect(app.frame()).toContain("なぜj");
+    expect(app.frame()).toContain("一手 2/11");
+    app.unmount();
+  });
+
   it("開いた中の補題でさらに開くと入れ子になる。Esc / ← で内側から閉じ、Backspace で全部閉じる", async () => {
     const app = mount();
     await app.type("\x1b[B"); // 2 手目を選ぶ（いまの手も移る）

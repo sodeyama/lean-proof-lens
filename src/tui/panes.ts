@@ -340,7 +340,7 @@ export function tourLines(lesson: Lesson, state: ViewState, width: number, heigh
     lines.push(...note);
   }
   lines.push([]);
-  lines.push(plain(idx < tour.steps.length - 1 ? "→ / Enter 次の段へ · ← 前の段 · Esc 解説を閉じる" : "← 前の段 · Esc 解説を閉じる（r でもう一度開く）", { dim: true }));
+  lines.push(plain(idx < tour.steps.length - 1 ? "l / Enter 次の段へ · h 前の段 · Esc 解説を閉じる" : "h 前の段 · Esc 解説を閉じる（r でもう一度開く）", { dim: true }));
   return lines;
 }
 
@@ -446,9 +446,11 @@ export function helpLines(width: number): Line[] {
   const rows: [string, string][] = [
     ["話す・打つ", "何でも質問する。「次の一手」「一つ戻って」「図を強調して」は操作として、ほかは質問として扱う"],
     ["Ctrl+R", "話す（押したまま話して離す／1 回押しなら黙ると止まる）"],
-    ["↑ ↓", "レンズで行を選ぶ（開いた中の行も。入力欄が空のとき）"],
-    ["Enter / →", "選んだ行（手・補題・定義・仮定）をその場で開く。開いていれば閉じる。解説中は次の段"],
-    ["←", "開いたものを内側から閉じる。解説中は前の段"],
+    ["i / a", "英字で打ち始める（入力モード）。/ はコマンドを打ち始める。Esc で操作のキーへ戻る。日本語はそのまま打てる"],
+    ["j / k（↑ ↓）", "レンズで行を選ぶ（開いた中の行も。入力欄が空のとき）。教材ページでは教材を選ぶ"],
+    ["gg / G", "最初・最後の行へ（レンズ・教材ページ・Lean の行）"],
+    ["l / Enter（→）", "選んだ行（手・補題・定義・仮定）をその場で開く。開いていれば閉じる。解説中は次の段"],
+    ["h（←）", "開いたものを内側から閉じる。解説中は前の段"],
     ["Backspace", "全部閉じて全容へ（入力欄が空のとき）"],
     ["Ctrl+N / Ctrl+P", "次・前の一手（手を開いていれば、新しい手を開く）"],
     ["Enter", "送る（入力欄が空で解説中なら次の段）"],

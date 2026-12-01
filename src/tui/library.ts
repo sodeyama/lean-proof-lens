@@ -234,7 +234,7 @@ function lessonCard(lessons: Lesson[], index: number, progress: Record<string, L
   const defs = definitionsForLesson(l);
   if (defs.length) right.push(...wrapSegs([{ text: "使う定義  ", bold: true, color: C.accent }, { text: defs.map((d) => `📖 ${d.title}`).join("  ") }], rightW, "          "));
   right.push([]);
-  right.push(plain(`Enter ${p?.lastStepId ? "続きから開く" : "開く"}　↑↓ 選ぶ　Tab 学習画面へ`, { color: C.hl }));
+  right.push(plain(`Enter / l ${p?.lastStepId ? "続きから開く" : "開く"}　j/k 選ぶ　gg/G 最初/最後　Tab 学習画面へ`, { color: C.hl }));
   right.push(plain("「〇〇の教材を作って」と話す・打つと、新しい教材を作れる", { dim: true }));
   return right;
 }

@@ -139,6 +139,10 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [infos, setInfos] = useState<Record<string, NameInfo | undefined>>({});
   const setTab = (_: string) => setView("learn");
   const [input, setInput] = useState("");
+  /** vim の挿入モード：i・a・/ で入る。入力欄が空でなければ、それも入力中とみなす。Esc・送信で通常モードへ */
+  const [typing, setTyping] = useState(false);
+  /** vim の gg：直前に g を押したか */
+  const gPending = useRef(false);
   const [providerId, setProviderId] = useState(services.initialProviderId ?? services.providers[0]?.id ?? "fixed");
   const [speakOn, setSpeakOn] = useState(false);
   const [recording, setRecording] = useState<"idle" | "recording" | "transcribing">("idle"); // 表示用（判定は recRef）
@@ -554,6 +558,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   const submit = (text: string) => {
     setInput("");
+    setTyping(false);
     if (!text.trim()) return;
     handleParsed(parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!, stateRef.current.stepIndex));
   };
@@ -843,6 +848,21 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     return true;
   }
 
+  /** gg・G：いま選んでいるものの最初・最後へ（教材ページは行、レンズは見えている行、ほかは Lean の行） */
+  function goEdge(dir: -1 | 1) {
+    if (view === "library") {
+      const { keys } = libraryItems(lessonsRef.current, curricula);
+      const k = dir < 0 ? keys[0] : keys.at(-1);
+      return void (k && setLibKey(k));
+    }
+    if (lensActive()) {
+      const rows = visibleRows(lensCtx(), chain, state.stepIndex);
+      const r = dir < 0 ? rows[0] : rows.at(-1);
+      return void (r && lensSelectRow(r));
+    }
+    dispatch({ type: "move_line", delta: dir * 1e9 });
+  }
+
   function handleMouse(m: MouseEvent) {
     if (!m.press) return;
     const { columns, libH, wStage, stageH } = layout();
@@ -935,36 +955,55 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (key.ctrl && ch === "p") return dispatch({ type: "command", command: { name: "previous_step" } });
 
     const empty = input === "" && recording === "idle";
-    // 教材ページ：↑↓ で選び、Enter で開く（文字を打てば質問・教材づくりの頼みになる）
+    // vim の通常モード：入力欄が空で、i・a・/ を押していない。英字のキーは操作になる（矢印・Ctrl はいつでも効く）
+    const normal = empty && !typing && !key.ctrl && !key.meta;
+    const gWas = gPending.current;
+    gPending.current = false;
+    if (normal) {
+      if (ch === "g") {
+        if (gWas) return goEdge(-1);
+        gPending.current = true;
+        return;
+      }
+      if (ch === "G") return goEdge(1);
+      if (ch === "i" || ch === "a") return setTyping(true);
+      if (ch === "/") return (setTyping(true), setInput("/"));
+    }
+    const vim = normal ? ({ h: "left", j: "down", k: "up", l: "right" } as const)[ch as "h" | "j" | "k" | "l"] : undefined;
+    const up = key.upArrow || vim === "up";
+    const down = key.downArrow || vim === "down";
+    const left = key.leftArrow || vim === "left";
+    const right = key.rightArrow || vim === "right";
+    // 教材ページ：j/k（↑↓）で選び、l か Enter で開く（文字を打てば質問・教材づくりの頼みになる）
     if (view === "library") {
       const { keys } = libraryItems(lessonsRef.current, curricula);
       const pos = Math.max(0, keys.indexOf(libKey));
-      if (key.upArrow) return setLibKey(keys[Math.max(0, pos - 1)]!);
-      if (key.downArrow) return setLibKey(keys[Math.min(keys.length - 1, pos + 1)]!);
-      if (empty && key.return) return activateLibrary(libKey);
+      if (up) return setLibKey(keys[Math.max(0, pos - 1)]!);
+      if (down) return setLibKey(keys[Math.min(keys.length - 1, pos + 1)]!);
+      if (empty && (key.return || vim === "right")) return activateLibrary(libKey);
     } else if (empty) {
-      // 学習画面：入力が空なら ←→ で解説の段か一手、↑↓ で Lean の行
+      // 学習画面：入力が空なら h/l（←→）で解説の段か一手、j/k（↑↓）で Lean の行
       if (state.tour) {
-        if (key.rightArrow || key.return) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: 1 }));
-        if (key.leftArrow) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: -1 }));
+        if (right || key.return) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: 1 }));
+        if (left) return (services.stopSpeaking?.(), dispatch({ type: "tour_move", delta: -1 }));
       } else if (lensActive()) {
-        // レンズ：↑↓ 選ぶ・Enter / → 開く（開いていれば閉じる）・← 内側から閉じる・Backspace 全部閉じて全容へ
-        if (key.upArrow) return lensSelect(-1);
-        if (key.downArrow) return lensSelect(1);
-        if (key.rightArrow || key.return) return lensOpen();
-        if (key.leftArrow) return void lensClose();
+        // レンズ：j/k 選ぶ・l / Enter 開く（開いていれば閉じる）・h 内側から閉じる・Backspace 全部閉じて全容へ
+        if (up) return lensSelect(-1);
+        if (down) return lensSelect(1);
+        if (right || key.return) return lensOpen();
+        if (left) return void lensClose();
         if (key.backspace || key.delete) return applyLens({ chain: [], cursor: [cursor[0]!] });
       } else {
-        if (key.rightArrow) return dispatch({ type: "command", command: { name: "next_step" } });
-        if (key.leftArrow) return dispatch({ type: "command", command: { name: "previous_step" } });
+        if (right) return dispatch({ type: "command", command: { name: "next_step" } });
+        if (left) return dispatch({ type: "command", command: { name: "previous_step" } });
       }
-      if (key.upArrow) return dispatch({ type: "move_line", delta: -1 });
-      if (key.downArrow) return dispatch({ type: "move_line", delta: 1 });
-      if (ch === "?") return setShowHelp((v) => !v);
+      if (up) return dispatch({ type: "move_line", delta: -1 });
+      if (down) return dispatch({ type: "move_line", delta: 1 });
+      if (ch === "?" && !typing) return setShowHelp((v) => !v);
     }
-    // Esc：入力を消す → 解説を閉じる → 確認の質問をとばす → 書くのをやめる → ヘルプを閉じる
+    // Esc：入力を消す（入力モードをやめる） → 解説を閉じる → 確認の質問をとばす → 書くのをやめる → ヘルプを閉じる
     if (key.escape) {
-      if (input) return setInput("");
+      if (input || typing) return (setInput(""), setTyping(false));
       if (state.tour) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
       if (lensActive() && lensClose()) return;
       if (lensActive() && lensGoBack()) return;
@@ -977,6 +1016,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (key.backspace || key.delete) return setInput((v) => [...v].slice(0, -1).join(""));
     if (key.ctrl && ch === "u") return setInput("");
     if (key.ctrl || key.meta || key.leftArrow || key.rightArrow || key.upArrow || key.downArrow || key.pageUp || key.pageDown) return;
+    // 通常モードの英字 1 文字は操作のキー。割り当ての無いものは打ち方を知らせる
+    if (normal && /^[\x20-\x7e]$/.test(ch)) return dispatch({ type: "notice", text: "英字は操作のキーです。英字で打つときは i（コマンドは /）。日本語はそのまま打てます。" });
     // IME で確定した文字列や貼り付けはまとめて届く
     if (ch) setInput((v) => v + ch.replace(/[\r\n]+/g, " "));
   });
@@ -1050,7 +1091,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             {liveText || (recording === "recording" ? (micReady ? `${micName ? `${micName}で` : ""}聞いています…` : "マイクを準備中…") : "文字にしています…")}
           </Text>
         </Text>
-      ) : input ? (
+      ) : input || (typing && focus === "input") ? (
         <Text wrap="truncate-start">
           {input}
           <Text inverse> </Text>
@@ -1062,8 +1103,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             : state.check
               ? "確認の質問に、声か文字で答える（Esc でとばす）"
               : view === "library"
-                ? "質問する／「〇〇の教材を作って」…（Ctrl+R で話す）"
-                : "ここ、なぜ？／この一手を説明して…（Ctrl+R で話す）"}
+                ? "質問する／「〇〇の教材を作って」…（日本語はそのまま、英字は i のあと。Ctrl+R で話す）"
+                : "ここ、なぜ？／この一手を説明して…（日本語はそのまま、英字は i のあと。Ctrl+R で話す）"}
         </Text>
       )}
     </Box>
@@ -1081,13 +1122,15 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     <Text dimColor wrap="truncate">
       {focus === "edit"
         ? "Enter 改行 · 矢印 移動 · Ctrl+I 字下げ · Ctrl+T 見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 質問欄へ"
-        : view === "library"
-          ? "↑↓ 選ぶ · Ctrl+F / Ctrl+B ページ送り · Enter 開く · Tab 学習画面 · Ctrl+R 話す · Ctrl+O 読み上げ · Ctrl+C 終了"
+        : typing || input
+          ? "入力中：Enter 送る · Esc 消して操作のキーへ戻る · Ctrl+U 消す · Ctrl+R 話す"
+          : view === "library"
+          ? "j/k 選ぶ · gg/G 最初/最後 · l/Enter 開く · Ctrl+F/B ページ送り · i 打つ · / コマンド · Tab 学習画面 · Ctrl+R 話す · Ctrl+C 終了"
           : state.tour
-            ? "解説中：→ / Enter 次の段 · ← 前の段 · Esc 閉じる · 質問はそのまま打つ／話す"
+            ? "解説中：l / Enter 次の段 · h 前の段 · Esc 閉じる · 質問は日本語ならそのまま、英字は i のあと／話す"
             : practice
-              ? `←→ 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材`
-              : `${lensReturn.length > 0 && chain.length === 0 ? `Esc 「${lensReturn.at(-1)!.title}」へ戻る · ` : ""}↑↓ 選ぶ · Enter 開く/閉じる · Esc/← 内側から閉じる · Backspace 全容 · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明して · Ctrl+W 書く · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+              ? `h/l 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材`
+              : `${lensReturn.length > 0 && chain.length === 0 ? `Esc 「${lensReturn.at(-1)!.title}」へ戻る · ` : ""}j/k 選ぶ · l/Enter 開閉 · h/Esc 内側から閉じる · gg/G 最初/最後 · BS 全容 · i 打つ · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明 · Ctrl+W 書く · Ctrl+R 話す · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
     </Text>
   );
 
