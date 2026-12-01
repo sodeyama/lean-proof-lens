@@ -6,6 +6,7 @@
  *   LPL_CODEX_MODEL    codex exec に渡す -m
  *   LPL_MIC            録音デバイス（ffmpeg avfoundation の指定。既定 ":default"）
  *   LPL_WHISPER_MODEL  文字起こしのモデル（既定 small）
+ *   LPL_LEAN_SERVER    0 で常駐の Lean を起動しない（自分で書く練習の検査が使えなくなる）
  *   LPL_MATH_IMAGES    1 で数式を必ず tmath の画像に、0 で文字に（既定：対応端末なら画像）
  */
 import { render } from "ink";
@@ -13,6 +14,7 @@ import { collectLessonMath } from "../core/mathImage.ts";
 import { createFixedHintProvider, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
 import { verifyGeneratedLean } from "../node/generatedRunner.ts";
+import { LeanServer } from "../node/leanServer.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
@@ -55,6 +57,10 @@ math.imager?.prepare(lessons.flatMap((l) => collectLessonMath(l.content)));
 const listenBuild = await ensureListenBinary();
 if (listenBuild.message) notes.push(listenBuild.message);
 const voiceSupport = detectVoice();
+
+// 常駐の Lean（自分で書く練習の検査と、AI の例の検証に使う）。Mathlib の読み込みに時間がかかるので裏で始める
+const leanServer = process.env.LPL_LEAN_SERVER === "0" ? null : new LeanServer();
+void leanServer?.start();
 const ptt = new PushToTalk();
 const live = new LiveListener();
 
@@ -93,8 +99,19 @@ const instance = render(
       },
       speak: voiceSupport.output ? speak : undefined,
       stopSpeaking,
+      practice: leanServer
+        ? {
+            get status() {
+              return leanServer.status;
+            },
+            onStatus: (fn) => leanServer.onStatus(fn),
+            check: (code) => leanServer.check(code, "Practice.lean", { replacePending: true }),
+            restart: () => leanServer.restart(),
+          }
+        : undefined,
       verifyGenerated: async (gen, meta) => {
-        const res = await verifyGeneratedLean(gen, meta);
+        const useServer = leanServer?.status.state === "ready";
+        const res = await verifyGeneratedLean(gen, meta, undefined, useServer ? (code) => leanServer!.check(code, "Generated.lean") : undefined);
         if (res.kind !== "rejected" && res.lesson) {
           generated.set(res.lesson.content.id, res.lesson);
           all = [...all, res.lesson];
@@ -108,4 +125,5 @@ const instance = render(
 await instance.waitUntilExit();
 ptt.cancel();
 live.cancel();
+leanServer?.stop();
 stopSpeaking();

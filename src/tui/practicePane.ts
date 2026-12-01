@@ -1,0 +1,115 @@
+/**
+ * 「自分で書く」の画面（Lean の列に出す）。
+ * 学習者の行・カーソル・エラーの行、カーソルの行の時点の状態（Lean の出力）、Lean のメッセージと固定の日本語の説明を並べる。
+ */
+import type { EditorState } from "../core/editor.ts";
+import { goalsAtLine, matchReferenceStep, type PracticeResult, type PracticeTemplate } from "../core/practice.ts";
+import type { Goal, Lesson } from "../core/types.ts";
+import { clipLine, plain, wrapSegs, type Line, type Seg } from "./lines.tsx";
+
+export interface PracticeView {
+  template: PracticeTemplate;
+  editor: EditorState;
+  result: PracticeResult | null;
+  /** いま検査中か */
+  checking: boolean;
+  /** 検査そのものの失敗（Lean が動かない等） */
+  error: string | null;
+  /** 結果が今の文と合っているか（打った後、検査がまだなら false） */
+  fresh: boolean;
+}
+
+export interface LeanStatusView {
+  state: "idle" | "starting" | "ready" | "failed";
+  message: string;
+  since: number;
+}
+
+function goalBlock(goals: Goal[], width: number): Line[] {
+  const lines: Line[] = [];
+  goals.forEach((g, i) => {
+    if (goals.length > 1 || g.case) lines.push(plain(`  ゴール ${i + 1}/${goals.length}${g.case ? `  case ${g.case}` : ""}`, { dim: true }));
+    for (const h of g.hyps) lines.push(...wrapSegs([{ text: "  " }, { text: h.name, bold: true, dim: h.inaccessible }, { text: " : " }, { text: h.type }], width, "      "));
+    lines.push(...wrapSegs([{ text: "  ⊢ ", color: "yellow", bold: true }, { text: g.target, bold: true }], width, "    "));
+  });
+  return lines;
+}
+
+export function practiceLines(lesson: Lesson, p: PracticeView, lean: LeanStatusView, editing: boolean, width: number, height: number, now = Date.now()): Line[] {
+  const lines: Line[] = [];
+  lines.push([{ text: `─ 自分で書く：${p.template.title} `, bold: true, color: "cyan" }, { text: "─".repeat(Math.max(0, width - p.template.title.length * 2 - 12)), dim: true }]);
+
+  // Lean の状態と判定
+  const r = p.result;
+  let status: Seg;
+  if (lean.state === "starting") status = { text: `Lean を準備中（Mathlib の読み込み ${Math.round((now - lean.since) / 1000)} 秒）… 書き始めてかまいません`, color: "yellow" };
+  else if (lean.state === "failed") status = { text: `Lean が使えません：${lean.message}`, color: "red" };
+  else if (p.error) status = { text: `検査できませんでした：${p.error}`, color: "red" };
+  else if (p.checking || (!p.fresh && lean.state === "ready")) status = { text: "Lean で検査中…", color: "yellow" };
+  else if (!r) status = { text: "書くと Lean がすぐ検査します", dim: true };
+  else if (r.status === "solved") status = { text: `✓ Lean が受理しました。証明できています（公理: ${r.axioms.join(", ") || "なし"}）`, color: "green", bold: true };
+  else if (r.status === "empty") status = { text: "ゴール（⊢ の右）を見て、最初の一手を書いてみましょう", dim: true };
+  else if (r.status === "incomplete") status = { text: "△ ここまでは通っています。まだゴールが残っています", color: "yellow", bold: true };
+  else status = { text: `✗ エラー ${r.messages.filter((m) => m.severity === "error" && !/^unsolved goals/.test(m.text)).length} 件`, color: "red", bold: true };
+  lines.push(...wrapSegs([status], width, "  "));
+
+  // 主張（触らない部分）
+  const stmt = p.template.prefix.split("\n");
+  const from = stmt.findIndex((l) => /^\s*(example|theorem|lemma)\b/.test(l));
+  for (const l of stmt.slice(from < 0 ? -1 : from)) lines.push(clipLine([{ text: "     " }, { text: l, dim: true }], width));
+
+  // 学習者の行
+  const errLines = new Map<number, string>();
+  for (const m of r?.messages ?? []) if (m.severity === "error" && !errLines.has(m.line)) errLines.set(m.line, m.text);
+  const e = p.editor;
+  e.lines.forEach((text, i) => {
+    const cur = i === e.row;
+    const err = p.fresh && errLines.has(i) && !/^unsolved goals/.test(errLines.get(i)!);
+    const gutter: Seg = { text: `${err ? "✗" : cur ? "›" : " "}${String(i + 1).padStart(3)} `, color: err ? "red" : cur ? "cyan" : undefined, dim: !err && !cur };
+    if (cur && editing) {
+      const cs = [...text];
+      const before = cs.slice(0, e.col).join("");
+      const at = cs[e.col] ?? " ";
+      const after = cs.slice(e.col + 1).join("");
+      lines.push(clipLine([gutter, { text: before }, { text: at, inverse: true }, { text: after }], width));
+    } else {
+      lines.push(clipLine([gutter, { text, bold: cur }], width));
+    }
+  });
+
+  // カーソルの行の時点の状態
+  const rest: Line[] = [[]];
+  if (r) {
+    const at = goalsAtLine(r, e.row);
+    rest.push([{ text: `─ ${at ? `${at.fromLine + 1} 行目の後` : "はじめ"}の状態（Lean の出力）`, bold: true, color: "cyan" }]);
+    if (at && at.goals.length === 0) rest.push(plain("  ゴールなし（この枝は閉じた）", { color: "green" }));
+    else if (at) rest.push(...goalBlock(at.goals, width));
+    else rest.push(plain("  （まだ状態が分かる行がありません。最初の一手を書くと出ます）", { dim: true }));
+    const g0 = at?.goals[0];
+    const ref = g0 ? matchReferenceStep(lesson, p.template.partId, g0) : null;
+    if (ref) {
+      rest.push(...wrapSegs([{ text: "  教材と同じ状態：", color: "blue", bold: true }, { text: `手 ${ref.index + 1}「${ref.content.title}」の前と同じです（固定の照合。AI ではない）` }], width, "    "));
+    }
+    // メッセージ
+    const msgs = r.messages.filter((m) => m.severity !== "information");
+    if (msgs.length > 0) {
+      rest.push([{ text: "─ Lean のメッセージ", bold: true, color: "cyan" }]);
+      for (const m of msgs.slice(0, 4)) {
+        const mark = m.severity === "error" ? "✗" : "△";
+        rest.push(...wrapSegs([{ text: `  ${mark} ${m.line + 1} 行目 `, color: m.severity === "error" ? "red" : "yellow", bold: true }, { text: m.ja ?? m.text.split("\n")[0]! }], width, "      "));
+        if (m.ja) rest.push(...wrapSegs([{ text: `      Lean: ${m.text.split("\n")[0]}`, dim: true }], width, "      "));
+      }
+    }
+  }
+  rest.push([]);
+  rest.push(
+    ...wrapSegs(
+      [{ text: editing ? "Ctrl+T チューターに見てもらう · Ctrl+S すぐ検査 · \\in→∈ \\and→∧ \\<→⟨ \\.→· · Esc 閲覧（x で書くのをやめる）" : "w で書き続ける · x で書くのをやめる · Ctrl+T チューターに見てもらう", dim: true }],
+      width,
+      "  ",
+    ),
+  );
+  // はみ出すときは、エディタの行を優先して状態を切る
+  const room = height - lines.length;
+  return room >= rest.length ? [...lines, ...rest] : [...lines, ...rest.slice(0, Math.max(0, room))];
+}

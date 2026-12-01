@@ -3,11 +3,15 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { parseInput, type Parsed } from "../core/commands.ts";
 import { speechHints, speechText } from "../core/speech.ts";
 import { initialState, reduce, type Action, type ViewState } from "../core/state.ts";
-import { buildTutorRequest, fixedHintReply, type TutorMode, type TutorProvider } from "../core/tutor.ts";
+import { backspace, editorFrom, editorText, flushAbbrev, insertText, move, newline, type EditorState } from "../core/editor.ts";
+import { buildAttempt, practiceSource, practiceTemplate, readPractice, type PracticeTemplate } from "../core/practice.ts";
+import type { RawExtraction } from "../core/proofData.ts";
+import { buildTutorRequest, fixedHintReply, fixedReviewReply, type TutorAttempt, type TutorMode, type TutorProvider } from "../core/tutor.ts";
 import type { Lesson } from "../core/types.ts";
 import type { VerifyResult } from "../node/generatedRunner.ts";
 import { Lines, type Line } from "./lines.tsx";
 import { headerLines, helpLines, leanLines, textbookLines, tutorLines } from "./panes.ts";
+import { practiceLines, type LeanStatusView, type PracticeView } from "./practicePane.ts";
 
 export interface VoiceService {
   supported: boolean;
@@ -27,6 +31,13 @@ export interface Services {
   stopSpeaking?: () => void;
   verifyGenerated?: (gen: NonNullable<import("../core/tutor.ts").TutorReply["lean"]>, meta: { title: string; question: string }) => Promise<VerifyResult>;
   newRequestId?: () => string;
+  /** 自分で書いた Lean の検査（常駐の Lean） */
+  practice?: {
+    status: LeanStatusView;
+    onStatus(fn: (s: LeanStatusView) => void): () => void;
+    check(code: string): Promise<RawExtraction>;
+    restart(): void;
+  };
 }
 
 export interface AppProps {
@@ -38,7 +49,7 @@ export interface AppProps {
   startupMessages?: string[];
 }
 
-type Focus = "input" | "browse";
+type Focus = "input" | "browse" | "edit";
 type Tab = "text" | "lean" | "tutor";
 
 let reqCounter = 0;
@@ -78,6 +89,20 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const [showHelp, setShowHelp] = useState(false);
   const [dims, setDims] = useState({ columns: size?.columns ?? stdout.columns ?? 120, rows: size?.rows ?? stdout.rows ?? 40 });
   const hintCount = useRef(0);
+  // 自分で書く
+  const [practice, setPractice] = useState<PracticeView | null>(null);
+  const practiceRef = useRef(practice);
+  practiceRef.current = practice;
+  const drafts = useRef(new Map<string, EditorState>());
+  const [leanStatus, setLeanStatus] = useState<LeanStatusView>(services.practice?.status ?? { state: "failed", message: "Lean の検査は未設定", since: Date.now() });
+  const [, setClock] = useState(0);
+  useEffect(() => services.practice?.onStatus((st) => setLeanStatus({ ...st })), [services.practice]);
+  // 準備中は経過秒数を出すため 1 秒ごとに描き直す
+  useEffect(() => {
+    if (leanStatus.state !== "starting" || !practice) return;
+    const t = setInterval(() => setClock((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [leanStatus.state, practice]);
 
   useEffect(() => {
     if (size) return;
@@ -94,7 +119,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   // ---- チューターに聞く -------------------------------------------------
   const ask = useCallback(
-    (question: string, mode?: TutorMode) => {
+    (question: string, mode?: TutorMode, attempt?: TutorAttempt) => {
       const s = stateRef.current;
       const l = lessonsRef.current[s.lessonIndex]!;
       const st = l.steps[s.stepIndex]!;
@@ -103,7 +128,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         .filter((e) => e.role === "tutor" && e.lessonId === l.content.id && e.requestId)
         .slice(-2)
         .map((e) => ({ q: s.chat.find((u) => u.role === "user" && u.requestId === e.requestId)?.text ?? "", a: e.text }));
-      const req = buildTutorRequest(l, st, question, { requestId, mode, recent });
+      const req = buildTutorRequest(l, st, question, { requestId, mode, recent, attempt: attempt ?? currentAttempt() });
       dispatch({ type: "tutor_request", requestId, lessonId: l.content.id, stepId: st.stepId, question });
       const p = provider;
       p.ask(req)
@@ -133,13 +158,99 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           dispatch({ type: "tutor_error", requestId, message: `${p.label} から返答を得られませんでした: ${e.message.slice(0, 300)}　教材・固定ヒント・画面の操作はそのまま使えます（/tutor fixed で切替）。` });
           if (p.isAI) {
             // 障害時は固定ヒントで続ける（AI の返答とは表示を分ける）
-            const reply = fixedHintReply(l, st.stepId, req.mode, hintCount.current++);
+            const reply = req.attempt ? fixedReviewReply(req.attempt) : fixedHintReply(l, st.stepId, req.mode, hintCount.current++);
             dispatch({ type: "tutor_reply", requestId: `${requestId}-fixed`, lessonId: l.content.id, stepId: st.stepId, reply, source: "fixed", isAI: false });
           }
         });
     },
     [provider, services, speakOn],
   );
+
+  // ---- 自分で書く ---------------------------------------------------------
+  /** 書いている途中なら、その内容と Lean の結果をチューターに渡す材料 */
+  function currentAttempt(): TutorAttempt | undefined {
+    const p = practiceRef.current;
+    if (!p?.result) return undefined;
+    const l = lessonsRef.current.find((x) => x.content.id === p.template.lessonId);
+    return l ? buildAttempt(l, p.template, editorText(p.editor), p.result, p.editor.row) : undefined;
+  }
+
+  const runCheck = useCallback(
+    (t: PracticeTemplate, body: string) => {
+      const svc = services.practice;
+      if (!svc) return;
+      setPractice((p) => (p && p.template === t ? { ...p, checking: true } : p));
+      svc
+        .check(practiceSource(t, body))
+        .then((raw) => {
+          const result = readPractice(t, body, raw);
+          setPractice((p) => (p && p.template === t ? (editorText(p.editor) === body ? { ...p, result, checking: false, error: null, fresh: true } : { ...p, checking: false }) : p));
+        })
+        .catch((e: Error) => {
+          if (/新しい内容で検査し直します/.test(e.message)) return;
+          setPractice((p) => (p && p.template === t ? { ...p, checking: false, error: e.message.slice(0, 200) } : p));
+        });
+    },
+    [services.practice],
+  );
+
+  // 打つのが止まってから 0.6 秒で検査する
+  const practiceText = practice ? editorText(practice.editor) : null;
+  const practiceTpl = practice?.template;
+  useEffect(() => {
+    if (practiceText === null || !practiceTpl || leanStatus.state !== "ready") return;
+    const timer = setTimeout(() => runCheck(practiceTpl, practiceText), 600);
+    return () => clearTimeout(timer);
+  }, [practiceText, practiceTpl, leanStatus.state, runCheck]);
+
+  function startPractice() {
+    const s = stateRef.current;
+    const l = lessonsRef.current[s.lessonIndex]!;
+    if (l.generated) {
+      system("AI の例では練習できません。教材（[ ] で切替）を開いてから w を押してください。");
+      return;
+    }
+    const part = l.steps[s.stepIndex]!.part;
+    const cur = practiceRef.current;
+    if (cur && cur.template.lessonId === l.content.id && cur.template.partId === part.id) {
+      setFocus("edit");
+      setTab("lean");
+      return;
+    }
+    const template = practiceTemplate(l, part);
+    const key = `${template.lessonId}/${template.partId}`;
+    const editor = drafts.current.get(key) ?? editorFrom(template.initialBody);
+    setPractice({ template, editor, result: null, checking: false, error: null, fresh: false });
+    setFocus("edit");
+    setTab("lean");
+    if (!services.practice) system("Lean の検査が使えないため、書くことはできますが判定は出ません。");
+    else if (leanStatus.state === "starting") system("Lean を準備中です（Mathlib の読み込み）。書き始めてかまいません。準備ができたらすぐ検査します。");
+    else system(`「${part.title}」を自分で書きます。\\in → ∈ のように \\ と名前で記号を入れられます。Ctrl+T でチューターに見てもらえます。`);
+  }
+
+  function editPractice(fn: (e: EditorState) => EditorState) {
+    setPractice((p) => {
+      if (!p) return p;
+      const editor = fn(p.editor);
+      drafts.current.set(`${p.template.lessonId}/${p.template.partId}`, editor);
+      return editorText(editor) === editorText(p.editor) ? { ...p, editor } : { ...p, editor, fresh: false, error: null };
+    });
+  }
+
+  function reviewPractice() {
+    const p = practiceRef.current;
+    if (!p) {
+      system("まだ自分で書いていません。閲覧モードで w（または /write）で始められます。");
+      return;
+    }
+    const attempt = currentAttempt();
+    if (!attempt || !p.fresh) {
+      system("Lean の検査が終わってから見てもらえます（少し待って、もう一度 Ctrl+T）。");
+      return;
+    }
+    const n = p.editor.lines.filter((x) => x.trim()).length;
+    ask(`自分で書いた証明を見てください（${n} 行、Lean の判定: ${attempt.status === "solved" ? "受理" : attempt.status === "incomplete" ? "未完成" : attempt.status === "empty" ? "空" : "エラー"}）`, "review", attempt);
+  }
 
   // ---- 入力の振り分け ----------------------------------------------------
   const handleParsed = useCallback(
@@ -173,6 +284,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             case "hint": ask("答えは言わずヒントだけ", "hint"); return;
             case "speak": toggleSpeak(); return;
             case "quit": exit(); return;
+            case "write": startPractice(); return;
+            case "review": reviewPractice(); return;
             case "provider": {
               const id = parsed.arg;
               const p = services.providers.find((x) => x.id === id);
@@ -318,6 +431,29 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       if (n >= 1 && n <= state.clarification.options.length) chooseClarification(n - 1);
       return;
     }
+    // 自分で書く：Lean の列で編集する
+    if (focus === "edit" && practice) {
+      if (key.escape) return setFocus("browse");
+      if (key.ctrl && ch === "t") return reviewPractice();
+      if (key.ctrl && ch === "s") return (editPractice(flushAbbrev), runCheck(practice.template, editorText(flushAbbrev(practice.editor))));
+      if (key.ctrl && ch === "l") return services.practice?.restart();
+      if (key.ctrl && ch === "r") return toggleRecording();
+      if (key.ctrl && ch === "a") return editPractice((e) => move(e, "home"));
+      if (key.ctrl && ch === "e") return editPractice((e) => move(e, "end"));
+      if (key.ctrl && ch === "n") return dispatch({ type: "command", command: { name: "next_step" } });
+      if (key.ctrl && ch === "p") return dispatch({ type: "command", command: { name: "previous_step" } });
+      if (key.upArrow) return editPractice((e) => move(e, "up"));
+      if (key.downArrow) return editPractice((e) => move(e, "down"));
+      if (key.leftArrow) return editPractice((e) => move(e, "left"));
+      if (key.rightArrow) return editPractice((e) => move(e, "right"));
+      if (key.return) return editPractice(newline);
+      if (key.backspace || key.delete) return editPractice(backspace);
+      if (key.tab) return editPractice((e) => insertText(flushAbbrev(e), "  "));
+      if (key.ctrl || key.meta || key.pageUp || key.pageDown) return;
+      if (ch) editPractice((e) => insertText(e, ch));
+      return;
+    }
+    if (key.ctrl && ch === "t") return reviewPractice();
     // どちらのモードでも効くキー
     if (key.ctrl && ch === "n") return dispatch({ type: "command", command: { name: "next_step" } });
     if (key.ctrl && ch === "p") return dispatch({ type: "command", command: { name: "previous_step" } });
@@ -361,6 +497,13 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       case "1": return setTab("text");
       case "2": return setTab("lean");
       case "3": return setTab("tutor");
+      case "w": return startPractice();
+      case "x":
+        if (practiceRef.current) {
+          setPractice(null);
+          system("書くのをやめました（書いた内容は、この教材で w を押すと戻ります）。");
+        }
+        return;
       case "q": return exit();
     }
   });
@@ -377,6 +520,11 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     recording,
   };
 
+  // Lean の列：自分で書いているときは練習の画面、そうでなければ教材の Lean
+  const practiceLesson = practice ? lessons.find((l) => l.content.id === practice.template.lessonId) : undefined;
+  const leanPane = (w: number, h: number): Line[] =>
+    practice && practiceLesson ? practiceLines(practiceLesson, practice, leanStatus, focus === "edit", w, h) : leanLines(lesson, state, w, h);
+
   let body: React.ReactNode;
   if (layout === "wide") {
     const wText = Math.floor(columns * 0.34);
@@ -385,7 +533,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     body = (
       <Box flexDirection="row" gap={2}>
         <Lines lines={textbookLines(lesson, state, wText, bodyHeight)} width={wText} height={bodyHeight} />
-        <Lines lines={leanLines(lesson, state, wLean, bodyHeight)} width={wLean} height={bodyHeight} />
+        <Lines lines={leanPane(wLean, bodyHeight)} width={wLean} height={bodyHeight} />
         <Lines lines={showHelp ? helpLines(wTutor) : tutorLines(lesson, state, view, wTutor, bodyHeight)} width={wTutor} height={bodyHeight} />
       </Box>
     );
@@ -398,7 +546,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       <Box flexDirection="column">
         <Box flexDirection="row" gap={2}>
           <Lines lines={textbookLines(lesson, state, wText, topH)} width={wText} height={topH} />
-          <Lines lines={leanLines(lesson, state, wLean, topH)} width={wLean} height={topH} />
+          <Lines lines={leanPane(wLean, topH)} width={wLean} height={topH} />
         </Box>
         <Lines lines={showHelp ? helpLines(columns - 2) : tutorLines(lesson, state, view, columns - 2, tutorH)} width={columns - 2} height={tutorH} />
       </Box>
@@ -415,7 +563,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       : tab === "text"
         ? textbookLines(lesson, state, w, h)
         : tab === "lean"
-          ? leanLines(lesson, state, w, h)
+          ? leanPane(w, h)
           : tutorLines(lesson, state, view, w, h);
     body = (
       <Box flexDirection="column">
@@ -425,7 +573,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     );
   }
 
-  const modeLabel = focus === "input" ? "質問" : "閲覧";
+  const modeLabel = focus === "input" ? "質問" : focus === "edit" ? "書く" : "閲覧";
   return (
     <Box flexDirection="column" width={columns}>
       <Lines lines={header} width={columns - 2} height={header.length} />
@@ -447,14 +595,20 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           </Text>
         ) : (
           <Text dimColor>
-            {focus === "input" ? "ここ、何を証明してる？／次の一手／答えは言わずヒントだけ…" : "閲覧モード：n p で移動、? で操作一覧、i で質問に戻る"}
+            {focus === "input"
+              ? "ここ、何を証明してる？／次の一手／答えは言わずヒントだけ／自分で書く…"
+              : focus === "edit"
+                ? "Lean の列で書いています（Esc で閲覧、i で質問欄）"
+                : "閲覧モード：n p で移動、w で自分で書く、? で操作一覧、i で質問に戻る"}
           </Text>
         )}
       </Box>
       <Text dimColor wrap="truncate">
         {focus === "input"
-          ? "Enter 送信 · Ctrl+N/P 次/前 · ↑↓ Lean の行 · Ctrl+R 録音 · Tab 閲覧モード · /help"
-          : "n/p 移動 · e 説明 · h ヒント · d 図 · u 履歴 · o AI の例 · m チューター · [ ] 教材 · ? 操作 · q 終了"}
+          ? `Enter 送信 · Ctrl+N/P 次/前 · ↑↓ Lean の行 · Ctrl+R 録音 · ${practice ? "Ctrl+T 書いたのを見てもらう · " : ""}Tab 閲覧モード · /help`
+          : focus === "edit"
+            ? "Enter 改行 · ←↑↓→ 移動 · Tab 字下げ · Ctrl+T チューターに見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 閲覧"
+            : `n/p 移動 · w 自分で書く${practice ? " · x やめる" : ""} · e 説明 · h ヒント · d 図 · o AI の例 · m チューター · [ ] 教材 · ? 操作 · q 終了`}
       </Text>
     </Box>
   );

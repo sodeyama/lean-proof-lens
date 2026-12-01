@@ -217,3 +217,78 @@ describe("AI の例", () => {
     app.unmount();
   });
 });
+
+describe("自分で書く", () => {
+  /** 学習者の 1 行目の後に、指定のゴールが残る偽の Lean */
+  function fakeLean(opts: { error?: string } = {}) {
+    const codes: string[] = [];
+    const svc: NonNullable<Services["practice"]> = {
+      status: { state: "ready", message: "準備完了", since: Date.now() },
+      onStatus: () => () => {},
+      restart() {},
+      check: async (code) => {
+        codes.push(code);
+        const lines = code.split("\n");
+        const head = lines.findIndex((l) => /:= by\s*$/.test(l)) + 1; // 主張の行（1 始まり）
+        const g = (target: string) => ({ case: null, hyps: [{ name: "x", inaccessible: false, type: "α" }], target, pp: `x : α\n⊢ ${target}` });
+        return {
+          format: "lean-proof-lens/raw-extraction", formatVersion: 1, leanVersion: "4.30.0", file: "P.lean", commands: [],
+          tactics: [{ kind: "Lean.Elab.Tactic.ext", start: { line: head + 1, col: 2 }, end: { line: head + 1, col: 7 }, goalsBefore: [], goalsAfter: [g("x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ")] }],
+          messages: opts.error ? [{ severity: "error", pos: { line: head + 2, col: 2 }, text: opts.error }] : [{ severity: "error", pos: { line: head, col: 50 }, text: "unsolved goals" }],
+          declarations: [],
+        };
+      },
+    };
+    return { svc, codes };
+  }
+
+  it("w で定理の主張が出て、書くと Lean が検査し、カーソルの行の時点の状態とエラーの日本語の説明が出る", async () => {
+    const { svc, codes } = fakeLean({ error: "unknown identifier 'hx'" });
+    const app = mount({ practice: svc });
+    await app.type("\x1b"); // 閲覧モード
+    await app.type("w");
+    expect(app.frame()).toContain("自分で書く：");
+    expect(app.frame()).toContain("example (A B : Set α) : (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ := by");
+    await app.type("ext x");
+    await app.type("\r");
+    await app.type("exact hx \\and ");
+    await tick(800);
+    expect(codes.at(-1)).toContain("  ext x\n  exact hx ∧ ");
+    expect(app.frame()).toContain("✗ エラー 1 件");
+    expect(app.frame()).toContain("「hx」という名前が見つかりません");
+    expect(app.frame()).toContain("1 行目の後の状態（Lean の出力）");
+    expect(app.frame()).toContain("⊢ x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ");
+    app.unmount();
+  });
+
+  it("Ctrl+T でチューターに見てもらう（書いたコードと Lean の結果を渡す。固定ヒントなら Lean の判定から講評）", async () => {
+    const { svc } = fakeLean();
+    const { p, calls } = deferredProvider();
+    const app = mount({ practice: svc, providers: [p, fixed()] });
+    await app.type("\x1b");
+    await app.type("w");
+    await app.type("ext x");
+    await tick(800);
+    expect(app.frame()).toContain("△ ここまでは通っています");
+    await app.type("\x14"); // Ctrl+T
+    expect(calls.length).toBe(1);
+    const req = calls[0]!.req;
+    expect(req.mode).toBe("review");
+    expect(req.attempt?.code).toContain("1|   ext x");
+    expect(req.attempt?.status).toBe("incomplete");
+    expect(req.attempt?.goals).toContain("⊢ x ∈ (A ∪ B)ᶜ ↔ x ∈ Aᶜ ∩ Bᶜ");
+    // AI が失敗したら、固定の講評で続ける
+    calls[0]!.reject(new Error("network"));
+    await tick(100);
+    expect(app.frame()).toContain("まだ示していないゴールが残っています");
+    app.unmount();
+  });
+
+  it("Lean の検査が無くても書けて、判定が出ないことを示す", async () => {
+    const app = mount();
+    await app.type("\x1b");
+    await app.type("w");
+    expect(app.frame()).toContain("Lean が使えません");
+    app.unmount();
+  });
+});
