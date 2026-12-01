@@ -53,6 +53,10 @@ export interface ViewState {
   pending: { requestId: string; lessonId: string; stepId: string } | null;
   clarification: Clarification | null;
   nextEntryId: number;
+  /** 開いている解説の道のり（チューターの返答の requestId と、いまの段） */
+  tour: { requestId: string; lessonId: string; index: number } | null;
+  /** 会話に残さない短い知らせ（「これが最後の一手です」など） */
+  notice: { text: string; id: number } | null;
 }
 
 export type Action =
@@ -67,7 +71,11 @@ export type Action =
   | { type: "tutor_error"; requestId: string; message: string }
   | { type: "system"; text: string }
   | { type: "clarify"; clarification: Clarification | null }
-  | { type: "generated_status"; requestId: string; status: GeneratedStatus };
+  | { type: "generated_status"; requestId: string; status: GeneratedStatus }
+  | { type: "tour_open"; requestId: string }
+  | { type: "tour_move"; delta: number }
+  | { type: "tour_close" }
+  | { type: "notice"; text: string | null };
 
 export function initialState(lessonIndex = 0): ViewState {
   return {
@@ -81,7 +89,19 @@ export function initialState(lessonIndex = 0): ViewState {
     pending: null,
     clarification: null,
     nextEntryId: 1,
+    tour: null,
+    notice: null,
   };
+}
+
+function notice(state: ViewState, text: string): ViewState {
+  return { ...state, notice: { text, id: (state.notice?.id ?? 0) + 1 } };
+}
+
+/** 開いているツアーの返答 */
+export function tourReply(state: ViewState): ChatEntry | undefined {
+  const t = state.tour;
+  return t ? state.chat.find((e) => e.role === "tutor" && e.requestId === t.requestId && e.reply?.tour) : undefined;
 }
 
 function push(state: ViewState, entry: Omit<ChatEntry, "id">): ViewState {
@@ -92,6 +112,7 @@ function moveTo(state: ViewState, pos: Position): ViewState {
   if (pos.lessonIndex === state.lessonIndex && pos.stepIndex === state.stepIndex) return { ...state, leanLine: null };
   return {
     ...state,
+    tour: null,
     lessonIndex: pos.lessonIndex,
     stepIndex: pos.stepIndex,
     leanLine: null,
@@ -112,10 +133,10 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
       const c = action.command;
       switch (c.name) {
         case "next_step":
-          if (state.stepIndex >= lesson.steps.length - 1) return push(state, { role: "system", text: "これが最後の一手です。", lessonId: lesson.content.id, stepId: null });
+          if (state.stepIndex >= lesson.steps.length - 1) return notice(state, "これが最後の一手です。");
           return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex + 1 });
         case "previous_step":
-          if (state.stepIndex <= 0) return push(state, { role: "system", text: "これが最初の一手です。", lessonId: lesson.content.id, stepId: null });
+          if (state.stepIndex <= 0) return notice(state, "これが最初の一手です。");
           return moveTo(state, { lessonIndex: state.lessonIndex, stepIndex: state.stepIndex - 1 });
         case "go_to_step": {
           const s = findStep(lesson, c.stepId);
@@ -126,8 +147,8 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
           return { ...state, diagramEmphasis: { regionId: c.regionId } };
         case "history_back": {
           const prev = state.history[state.history.length - 1];
-          if (!prev) return push(state, { role: "system", text: "戻れる履歴がありません。", lessonId: lesson.content.id, stepId: null });
-          return { ...state, lessonIndex: prev.lessonIndex, stepIndex: prev.stepIndex, leanLine: null, diagramEmphasis: null, history: state.history.slice(0, -1) };
+          if (!prev) return notice(state, "戻れる履歴がありません。");
+          return { ...state, tour: null, lessonIndex: prev.lessonIndex, stepIndex: prev.stepIndex, leanLine: null, diagramEmphasis: null, history: state.history.slice(0, -1) };
         }
       }
       return state;
@@ -169,7 +190,13 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
         isAI: action.isAI,
         reply: action.reply,
       });
-      return { ...next, pending: state.pending?.requestId === action.requestId ? null : state.pending };
+      // 解説の道のりがあれば開く（いまの教材についての返答だけ。選択中の一手は動かさない）
+      const openTour = !!action.reply.tour && lessons[state.lessonIndex]?.content.id === action.lessonId;
+      return {
+        ...next,
+        pending: state.pending?.requestId === action.requestId ? null : state.pending,
+        tour: openTour ? { requestId: action.requestId, lessonId: action.lessonId, index: 0 } : state.tour,
+      };
     }
     case "tutor_error": {
       const next = push(state, { role: "system", text: action.message, lessonId: null, stepId: null });
@@ -179,6 +206,23 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
       return push(state, { role: "system", text: action.text, lessonId: null, stepId: null });
     case "clarify":
       return { ...state, clarification: action.clarification };
+    case "tour_open": {
+      const e = state.chat.find((x) => x.role === "tutor" && x.requestId === action.requestId && x.reply?.tour);
+      return e?.lessonId ? { ...state, tour: { requestId: action.requestId, lessonId: e.lessonId, index: 0 } } : notice(state, "開ける解説はありません。");
+    }
+    case "tour_move": {
+      const e = tourReply(state);
+      if (!state.tour || !e?.reply?.tour) return state;
+      const n = e.reply.tour.steps.length;
+      const index = state.tour.index + action.delta;
+      if (index < 0) return notice(state, "解説の最初の段です。");
+      if (index >= n) return { ...notice(state, "解説はここまでです（Esc で閉じる）。"), tour: { ...state.tour, index: n - 1 } };
+      return { ...state, tour: { ...state.tour, index } };
+    }
+    case "tour_close":
+      return { ...state, tour: null };
+    case "notice":
+      return action.text ? notice(state, action.text) : { ...state, notice: null };
     case "generated_status":
       return { ...state, chat: state.chat.map((e) => (e.role === "tutor" && e.requestId === action.requestId ? { ...e, generated: action.status } : e)) };
   }

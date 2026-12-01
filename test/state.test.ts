@@ -48,9 +48,33 @@ describe("選択状態", () => {
     expect(s3.stepIndex).toBe(s1.stepIndex);
   });
 
-  it("端では動かず案内を出す", () => {
+  it("端では動かず、会話には残さず短い知らせを出す", () => {
     const s = run([{ type: "command", command: { name: "previous_step" } }]);
     expect(s.stepIndex).toBe(0);
-    expect(s.chat.at(-1)!.text).toMatch(/最初/);
+    expect(s.notice?.text).toMatch(/最初/);
+    expect(s.chat.length).toBe(0);
+  });
+
+  it("解説の道のり付きの返答は、その場でツアーを開く（選択中の一手は動かさない）。段を進め、手を移ると閉じる", () => {
+    const l = lessons()[1]!;
+    const tour = { target: "lesson" as const, steps: [
+      { title: "a", explain: "x", focus: { kind: "lines" as const, start: 21, end: 21 }, tex: null },
+      { title: "b", explain: "y", focus: { kind: "goals" as const, which: "after" as const }, tex: null },
+    ] };
+    const reply = { answer: "要約", reading: null, reason: null, hint: null, refs: [], tex: [], lean: null, suggest: null, tour };
+    let s = run([
+      { type: "open_lesson", lessonIndex: 1 },
+      { type: "tutor_request", requestId: "r1", lessonId: l.content.id, stepId: l.steps[0]!.stepId, question: "q" },
+      { type: "tutor_reply", requestId: "r1", lessonId: l.content.id, stepId: l.steps[0]!.stepId, reply, source: "fake", isAI: true },
+    ]);
+    expect(s.tour).toEqual({ requestId: "r1", lessonId: l.content.id, index: 0 });
+    expect(s.stepIndex).toBe(0);
+    s = reduce(s, { type: "tour_move", delta: 1 }, lessons());
+    expect(s.tour?.index).toBe(1);
+    s = reduce(s, { type: "tour_move", delta: 1 }, lessons());
+    expect(s.tour?.index).toBe(1);
+    expect(s.notice?.text).toMatch(/ここまで/);
+    s = reduce(s, { type: "command", command: { name: "next_step" } }, lessons());
+    expect(s.tour).toBeNull();
   });
 });
