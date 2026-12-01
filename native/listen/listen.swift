@@ -128,6 +128,30 @@ func level(_ buffer: AVAudioPCMBuffer) -> Double {
 
 nonisolated(unsafe) var maxDb: Double = -120
 nonisolated(unsafe) var deviceUsed = ""
+nonisolated(unsafe) var bufferCount = 0
+nonisolated(unsafe) var lastLevelAt = Date.distantPast
+
+/** AVCaptureAudioDataOutput の CMSampleBuffer を AVAudioPCMBuffer にして渡す */
+final class CaptureDelegate: NSObject, AVCaptureAudioDataOutputSampleBufferDelegate {
+  var debugFirst = true
+  let format: AVAudioFormat
+  let onBuffer: (AVAudioPCMBuffer) -> Void
+  init(format: AVAudioFormat, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) {
+    self.format = format
+    self.onBuffer = onBuffer
+  }
+  func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+    if debugFirst, ProcessInfo.processInfo.environment["LPL_LISTEN_DEBUG"] != nil, let fd = CMSampleBufferGetFormatDescription(sampleBuffer), let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(fd)?.pointee {
+      debugFirst = false
+      FileHandle.standardError.write("asbd rate=\(asbd.mSampleRate) ch=\(asbd.mChannelsPerFrame) bits=\(asbd.mBitsPerChannel) flags=\(asbd.mFormatFlags) bpf=\(asbd.mBytesPerFrame) frames=\(CMSampleBufferGetNumSamples(sampleBuffer))\n".data(using: .utf8)!)
+    }
+    let frames = AVAudioFrameCount(CMSampleBufferGetNumSamples(sampleBuffer))
+    guard frames > 0, let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
+    buf.frameLength = frames
+    let st = CMSampleBufferCopyPCMDataIntoAudioBufferList(sampleBuffer, at: 0, frameCount: Int32(frames), into: buf.mutableAudioBufferList)
+    if st == noErr { onBuffer(buf) }
+  }
+}
 
 @main
 struct Listen {
@@ -200,30 +224,61 @@ struct Listen {
         fail("ファイルを読めません: \(error.localizedDescription)")
       }
       cont.finish()
+    } else if let want = args.device, !want.isEmpty {
+      // マイクを名前で選ぶ：AVCaptureSession で録る（ffmpeg と同じ仕組み。AVAudioEngine の切り替えは不安定だった）
+      let devices = AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone], mediaType: .audio, position: .unspecified).devices
+      guard let dev = devices.first(where: { $0.localizedName.localizedCaseInsensitiveContains(want) }) else {
+        fail("「\(want)」を含む名前のマイクがありません（候補: \(devices.map { $0.localizedName }.joined(separator: "、"))）")
+      }
+      let session = AVCaptureSession()
+      let output = AVCaptureAudioDataOutput()
+      // 受け取る形式：Float32・モノラル・48kHz の非インターリーブ（あとで解析用の形式に変換する）
+      output.audioSettings = [
+        AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 1,
+        AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true, AVLinearPCMIsNonInterleaved: true, AVLinearPCMIsBigEndianKey: false,
+      ]
+      let pcm = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48000, channels: 1, interleaved: false)!
+      let delegate = CaptureDelegate(format: pcm) { buf in
+        let db = level(buf)
+        bufferCount += 1
+        if db > maxDb { maxDb = db }
+        if Date().timeIntervalSince(lastLevelAt) > 0.1 {
+          lastLevelAt = Date()
+          emit(["type": "level", "db": (db * 10).rounded() / 10])
+        }
+        if let c = conv.convert(buf) { cont.yield(AnalyzerInput(buffer: c)) }
+      }
+      do {
+        let input = try AVCaptureDeviceInput(device: dev)
+        guard session.canAddInput(input), session.canAddOutput(output) else { fail("マイク「\(dev.localizedName)」を使えません") }
+        session.addInput(input)
+        session.addOutput(output)
+      } catch {
+        fail("マイク「\(dev.localizedName)」を開けません（マイクの許可を確かめてください）: \(error.localizedDescription)")
+      }
+      output.setSampleBufferDelegate(delegate, queue: DispatchQueue(label: "lpl-listen.capture"))
+      session.startRunning()
+      emit(["type": "ready", "device": dev.localizedName])
+      deviceUsed = dev.localizedName
+      await Task.detached {
+        _ = readLine(strippingNewline: true)
+      }.value
+      session.stopRunning()
+      withExtendedLifetime(delegate) {}
+      cont.finish()
     } else {
-      // マイク：標準入力に改行か EOF が来るまで
+      // 既定のマイク：AVAudioEngine で、標準入力に改行か EOF が来るまで
       let engine = AVAudioEngine()
       let input = engine.inputNode
-      // マイクを名前で選ぶ（指定がなければ既定の入力）
-      var usedDevice = defaultInputDevice().map(deviceName) ?? "既定の入力"
-      if let want = args.device, !want.isEmpty {
-        guard let d = inputDevices().first(where: { $0.name.localizedCaseInsensitiveContains(want) }) else {
-          fail("「\(want)」を含む名前のマイクがありません（候補: \(inputDevices().map { $0.name }.joined(separator: "、"))）")
-        }
-        var id = d.id
-        guard let unit = input.audioUnit,
-              AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, UInt32(MemoryLayout<AudioDeviceID>.size)) == noErr
-        else { fail("マイク「\(d.name)」に切り替えられません") }
-        usedDevice = d.name
-      }
+      let usedDevice = defaultInputDevice().map(deviceName) ?? "既定の入力"
       let inFormat = input.outputFormat(forBus: 0)
       if inFormat.sampleRate == 0 { fail("マイクが使えません（許可がないか、入力デバイスがありません）") }
-      var lastLevel = Date.distantPast
       input.installTap(onBus: 0, bufferSize: 2048, format: inFormat) { buf, _ in
         let db = level(buf)
+        bufferCount += 1
         if db > maxDb { maxDb = db }
-        if Date().timeIntervalSince(lastLevel) > 0.1 {
-          lastLevel = Date()
+        if Date().timeIntervalSince(lastLevelAt) > 0.1 {
+          lastLevelAt = Date()
           emit(["type": "level", "db": (db * 10).rounded() / 10])
         }
         if let c = conv.convert(buf) { cont.yield(AnalyzerInput(buffer: c)) }
@@ -249,6 +304,6 @@ struct Listen {
       emit(["type": "error", "message": "確定に失敗: \(error.localizedDescription)"])
     }
     await results.value
-    emit(["type": "done", "maxDb": (maxDb * 10).rounded() / 10, "device": deviceUsed])
+    emit(["type": "done", "maxDb": (maxDb * 10).rounded() / 10, "device": deviceUsed, "buffers": bufferCount])
   }
 }
