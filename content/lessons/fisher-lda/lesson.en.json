@@ -1,0 +1,189 @@
+{
+  "id": "fisher-lda",
+  "title": "Statistics: Fisher's discriminant analysis (the maximum of the criterion)",
+  "order": 340,
+  "leanFile": "LeanProofLens/Lessons/Fisher.lean",
+  "intro": "To separate two classes by projecting onto one direction w, Fisher's criterion J(w) = (wᵀ(μ₁ − μ₀))² / (wᵀ S_W w) is maximized by w = S_W⁻¹(μ₁ − μ₀). With the inner product ⟨u, v⟩ = uᵀ S_W v, this is exactly the Cauchy–Schwarz inequality.",
+  "course": "3. Functions, topology, and statistics",
+  "learn": [
+    "Rewrite the criterion J(w) with the inner product given by the within-class scatter S_W",
+    "Check that the denominator is positive before clearing the fraction",
+    "Bound J(w) by Cauchy–Schwarz, and show that w = S_W⁻¹(μ₁ − μ₀) reaches the bound"
+  ],
+  "prerequisites": [
+    "rewrite-calc"
+  ],
+  "minutes": 20,
+  "parts": [
+    {
+      "id": "bound",
+      "decl": "LeanProofLens.Fisher.fisherJ_le",
+      "title": "An upper bound for the criterion",
+      "statement": {
+        "ja": "Written with the S_W inner product, the criterion J(w) = ⟨w, d⟩² / ⟨w, w⟩ is at most ⟨d, d⟩ whenever w ≠ 0.",
+        "tex": "J(w) = \\frac{\\langle w, d\\rangle^2}{\\langle w, w\\rangle} \\le \\langle d, d\\rangle \\quad (w \\neq 0)"
+      },
+      "notes": [
+        "With ⟨u, v⟩ = uᵀ S_W v and d = S_W⁻¹(μ₁ − μ₀), we have wᵀ(μ₁ − μ₀) = ⟨w, d⟩ and wᵀ S_W w = ⟨w, w⟩, so this is the original J(w).",
+        "In Lean, the S_W inner product is treated as the inner product of a general real inner product space (S_W positive definite gives an inner product)."
+      ]
+    },
+    {
+      "id": "attain",
+      "decl": "LeanProofLens.Fisher.fisherJ_self",
+      "title": "The direction that maximizes it",
+      "statement": {
+        "ja": "For w = d, that is w = S_W⁻¹(μ₁ − μ₀), J(d) = ⟨d, d⟩. It reaches the bound, so it is the maximum.",
+        "tex": "J(d) = \\langle d, d\\rangle, \\quad d = S_W^{-1}(\\mu_1 - \\mu_0)"
+      },
+      "notes": [
+        "d ≠ 0 corresponds to the two class means being different (μ₁ ≠ μ₀)."
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "fd.J",
+      "tex": "J(w) = \\frac{\\langle w, d\\rangle^2}{\\langle w, w\\rangle}"
+    },
+    {
+      "id": "fd.pos",
+      "tex": "w \\neq 0 \\Rightarrow \\langle w, w\\rangle > 0"
+    },
+    {
+      "id": "fd.clear",
+      "tex": "\\frac{a}{c} \\le b \\iff a \\le b\\,c \\quad (c > 0)"
+    },
+    {
+      "id": "fd.cs",
+      "tex": "\\langle w, d\\rangle^2 \\le \\langle w, w\\rangle\\,\\langle d, d\\rangle"
+    },
+    {
+      "id": "fe.cancel",
+      "tex": "\\frac{\\langle d, d\\rangle^2}{\\langle d, d\\rangle} = \\langle d, d\\rangle"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "fd.unfold",
+      "title": "Unfold the criterion",
+      "text": "By definition $J(w)$ is $\\langle w, d\\rangle^2 / \\langle w, w\\rangle$. We must show $\\langle w, d\\rangle^2 / \\langle w, w\\rangle \\le \\langle d, d\\rangle$.",
+      "texIds": [
+        "fd.J"
+      ],
+      "diagramRegions": [],
+      "changed": "fisherJ d w in the goal was replaced by its body inner ℝ w d ^ 2 / inner ℝ w w.",
+      "why": "This is the definition of fisherJ: the name is replaced by its body, and nothing is proved yet.",
+      "syntax": "unfold fisherJ. Expands a defined name into the expression it stands for.",
+      "hints": [
+        "What are the numerator and denominator of J(w)?"
+      ]
+    },
+    {
+      "stepId": "fd.pos",
+      "title": "Check that the denominator is positive",
+      "text": "Since $w \\neq 0$, positive definiteness of the inner product gives $\\langle w, w\\rangle > 0$. With a positive denominator we can clear the fraction next.",
+      "texIds": [
+        "fd.pos"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis hpos : 0 < inner ℝ w w was added. The goal is unchanged.",
+      "why": "Positive definiteness: ⟨w, w⟩ > 0 iff w ≠ 0 (real_inner_self_pos). This is where S_W being positive definite matters.",
+      "syntax": "have hpos : 0 < inner ℝ w w := real_inner_self_pos.mpr hw. Applies the right-to-left direction (.mpr) of the iff to hw.",
+      "hints": [
+        "Is the denominator ⟨w, w⟩ positive? Can it be 0?"
+      ]
+    },
+    {
+      "stepId": "fd.clear",
+      "title": "Clear the denominator",
+      "text": "Because $\\langle w, w\\rangle$ is positive, $\\langle w, d\\rangle^2 / \\langle w, w\\rangle \\le \\langle d, d\\rangle$ is equivalent to $\\langle w, d\\rangle^2 \\le \\langle d, d\\rangle\\,\\langle w, w\\rangle$.",
+      "texIds": [
+        "fd.clear"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal became inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w.",
+      "why": "Multiplying both sides by a positive number keeps the direction of the inequality (div_le_iff₀).",
+      "syntax": "rw [div_le_iff₀ hpos]. Rewrites the goal with a / c ≤ b ↔ a ≤ b * c (when 0 < c).",
+      "hints": [
+        "How can an inequality with a positive divisor be rewritten?"
+      ]
+    },
+    {
+      "stepId": "fd.cs",
+      "title": "The Cauchy–Schwarz inequality",
+      "text": "Use the Cauchy–Schwarz inequality $\\langle w, d\\rangle^2 \\le \\langle w, w\\rangle\\,\\langle d, d\\rangle$. In terms of discriminant analysis: the squared difference of the projected means never exceeds the projected within-class scatter times $\\langle d, d\\rangle$.",
+      "texIds": [
+        "fd.cs"
+      ],
+      "diagramRegions": [],
+      "changed": "The hypothesis cs : inner ℝ w d * inner ℝ w d ≤ inner ℝ w w * inner ℝ d d was added.",
+      "why": "Cauchy–Schwarz in a real inner product space (real_inner_mul_inner_self_le).",
+      "syntax": "have cs : … := real_inner_mul_inner_self_le w d. Passes w and d to the Mathlib theorem and keeps the result as a hypothesis.",
+      "hints": [
+        "Which famous inequality bounds the square of an inner product?"
+      ]
+    },
+    {
+      "stepId": "fd.close",
+      "title": "Rearrange and conclude",
+      "text": "$\\langle w, d\\rangle^2 = \\langle w, d\\rangle\\,\\langle w, d\\rangle \\le \\langle w, w\\rangle\\,\\langle d, d\\rangle = \\langle d, d\\rangle\\,\\langle w, w\\rangle$. Hence $J(w) \\le \\langle d, d\\rangle$.",
+      "texIds": [
+        "fd.cs"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "A square is a product with itself (sq), then cs, then swapping the factors (mul_comm), chained with = and ≤.",
+      "syntax": "calc chains equalities and inequalities one line at a time, each with a reason. _ stands for the right side of the previous line.",
+      "hints": [
+        "Write ⟨w, d⟩² as a product, apply cs, then swap the factors."
+      ]
+    },
+    {
+      "stepId": "fe.unfold",
+      "title": "Unfold the criterion at w = d",
+      "text": "$J(d) = \\langle d, d\\rangle^2 / \\langle d, d\\rangle$. We show this equals $\\langle d, d\\rangle$.",
+      "texIds": [
+        "fd.J"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal became inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d.",
+      "why": "The definition of fisherJ with w = d.",
+      "syntax": "unfold fisherJ.",
+      "hints": [
+        "With d in place of w, what are the numerator and denominator?"
+      ]
+    },
+    {
+      "stepId": "fe.ne",
+      "title": "⟨d, d⟩ is not 0",
+      "text": "Since $d \\neq 0$, $\\langle d, d\\rangle > 0$, in particular $\\langle d, d\\rangle \\neq 0$, so we may cancel. In discriminant analysis this says the two class means differ ($\\mu_1 \\neq \\mu_0$).",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "The hypothesis hne : inner ℝ d d ≠ 0 was added.",
+      "why": "Positive definiteness (real_inner_self_pos), and a positive number is not 0 (.ne').",
+      "syntax": "(real_inner_self_pos.mpr hd).ne'. Extracts x ≠ 0 from 0 < x.",
+      "hints": [
+        "What must be checked so that we never divide by 0?"
+      ]
+    },
+    {
+      "stepId": "fe.cancel",
+      "title": "Cancel, and see that the bound is reached",
+      "text": "$\\langle d, d\\rangle^2 / \\langle d, d\\rangle = \\langle d, d\\rangle \\cdot (\\langle d, d\\rangle / \\langle d, d\\rangle) = \\langle d, d\\rangle \\cdot 1 = \\langle d, d\\rangle$. The bound is reached, so $w = d = S_W^{-1}(\\mu_1 - \\mu_0)$ maximizes the criterion.",
+      "texIds": [
+        "fe.cancel"
+      ],
+      "diagramRegions": [],
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "x² = x · x (sq), a · b / c = a · (b / c) (mul_div_assoc), x / x = 1 (div_self), a · 1 = a (mul_one).",
+      "syntax": "rw [sq, mul_div_assoc, div_self hne, mul_one]. Rewrites left to right and closes when both sides match.",
+      "hints": [
+        "Turn the square into a product, then make ⟨d, d⟩ / ⟨d, d⟩ into 1."
+      ]
+    }
+  ]
+}

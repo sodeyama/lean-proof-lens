@@ -1,0 +1,189 @@
+{
+  "id": "fisher-lda",
+  "title": "統計：フィッシャーの判別分析（判別基準の最大値）",
+  "order": 340,
+  "leanFile": "LeanProofLens/Lessons/Fisher.lean",
+  "intro": "二つのクラスを一本の向き w に射影して分けるとき、フィッシャーの判別基準 J(w) = (wᵀ(μ₁ − μ₀))² / (wᵀ S_W w) を最大にする向きは w = S_W⁻¹(μ₁ − μ₀)。内積を ⟨u, v⟩ = uᵀ S_W v と取り直すと、これはコーシー＝シュワルツの不等式そのものになる。",
+  "course": "3. 関数・位相・統計",
+  "learn": [
+    "判別基準 J(w) を、クラス内の散らばり S_W で決まる内積で書き直す",
+    "分母が正であることを確かめてから、分数の不等式を払う",
+    "コーシー＝シュワルツの不等式で上界を出し、w = S_W⁻¹(μ₁ − μ₀) で上界に届くことを示す"
+  ],
+  "prerequisites": [
+    "rewrite-calc"
+  ],
+  "minutes": 20,
+  "parts": [
+    {
+      "id": "bound",
+      "decl": "LeanProofLens.Fisher.fisherJ_le",
+      "title": "判別基準の上界",
+      "statement": {
+        "ja": "S_W の内積で書いた判別基準 J(w) = ⟨w, d⟩² / ⟨w, w⟩ は、w ≠ 0 なら ⟨d, d⟩ 以下。",
+        "tex": "J(w) = \\frac{\\langle w, d\\rangle^2}{\\langle w, w\\rangle} \\le \\langle d, d\\rangle \\quad (w \\neq 0)"
+      },
+      "notes": [
+        "⟨u, v⟩ = uᵀ S_W v、d = S_W⁻¹(μ₁ − μ₀) と置くと、wᵀ(μ₁ − μ₀) = ⟨w, d⟩、wᵀ S_W w = ⟨w, w⟩ なので、元の J(w) と同じもの。",
+        "Lean では、S_W の内積を一般の実内積空間の内積として扱う（S_W が正定値なら内積になる）。"
+      ]
+    },
+    {
+      "id": "attain",
+      "decl": "LeanProofLens.Fisher.fisherJ_self",
+      "title": "最大にする向き",
+      "statement": {
+        "ja": "w = d、つまり w = S_W⁻¹(μ₁ − μ₀) のとき J(d) = ⟨d, d⟩。上界に届くので、これが最大。",
+        "tex": "J(d) = \\langle d, d\\rangle, \\quad d = S_W^{-1}(\\mu_1 - \\mu_0)"
+      },
+      "notes": [
+        "d ≠ 0 は、二つのクラスの平均が違う（μ₁ ≠ μ₀）ことに当たる。"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "fd.J",
+      "tex": "J(w) = \\frac{\\langle w, d\\rangle^2}{\\langle w, w\\rangle}"
+    },
+    {
+      "id": "fd.pos",
+      "tex": "w \\neq 0 \\Rightarrow \\langle w, w\\rangle > 0"
+    },
+    {
+      "id": "fd.clear",
+      "tex": "\\frac{a}{c} \\le b \\iff a \\le b\\,c \\quad (c > 0)"
+    },
+    {
+      "id": "fd.cs",
+      "tex": "\\langle w, d\\rangle^2 \\le \\langle w, w\\rangle\\,\\langle d, d\\rangle"
+    },
+    {
+      "id": "fe.cancel",
+      "tex": "\\frac{\\langle d, d\\rangle^2}{\\langle d, d\\rangle} = \\langle d, d\\rangle"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "fd.unfold",
+      "title": "判別基準の定義を開く",
+      "text": "$J(w)$ は定義により $\\langle w, d\\rangle^2 / \\langle w, w\\rangle$。示すことは $\\langle w, d\\rangle^2 / \\langle w, w\\rangle \\le \\langle d, d\\rangle$。",
+      "texIds": [
+        "fd.J"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールの fisherJ d w が、中身の inner ℝ w d ^ 2 / inner ℝ w w に置き換わった。",
+      "why": "fisherJ の定義そのもの（名前を中身で置き換えただけで、何も証明していない）。",
+      "syntax": "unfold fisherJ。定義の名前を、その中身の式に展開する。",
+      "hints": [
+        "J(w) の分子と分母は何？"
+      ]
+    },
+    {
+      "stepId": "fd.pos",
+      "title": "分母が正であることを確かめる",
+      "text": "$w \\neq 0$ なので、内積の正定値性から $\\langle w, w\\rangle > 0$。分母が正なので、このあと分数の不等式を払える。",
+      "texIds": [
+        "fd.pos"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 hpos : 0 < inner ℝ w w が加わった。ゴールは同じ。",
+      "why": "内積の正定値性：⟨w, w⟩ > 0 ⟺ w ≠ 0（real_inner_self_pos）。S_W が正定値であることがここで効く。",
+      "syntax": "have hpos : 0 < inner ℝ w w := real_inner_self_pos.mpr hw。同値（↔）の右から左（.mpr）を仮定 hw に当てる。",
+      "hints": [
+        "分母の ⟨w, w⟩ は正？ 0 になることはある？"
+      ]
+    },
+    {
+      "stepId": "fd.clear",
+      "title": "分母を払う",
+      "text": "分母 $\\langle w, w\\rangle$ が正なので、$\\langle w, d\\rangle^2 / \\langle w, w\\rangle \\le \\langle d, d\\rangle$ は $\\langle w, d\\rangle^2 \\le \\langle d, d\\rangle\\,\\langle w, w\\rangle$ と同値。",
+      "texIds": [
+        "fd.clear"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w になった。",
+      "why": "正の数を両辺に掛けても、不等号の向きは変わらない（div_le_iff₀）。",
+      "syntax": "rw [div_le_iff₀ hpos]。a / c ≤ b ↔ a ≤ b * c（0 < c のとき）で、ゴールを書き換える。",
+      "hints": [
+        "正の数で割った不等式は、どう書き直せる？"
+      ]
+    },
+    {
+      "stepId": "fd.cs",
+      "title": "コーシー＝シュワルツの不等式",
+      "text": "内積のコーシー＝シュワルツの不等式 $\\langle w, d\\rangle^2 \\le \\langle w, w\\rangle\\,\\langle d, d\\rangle$ を使う。判別分析の言葉では、射影した平均の差の 2 乗は、射影したクラス内の散らばりと $\\langle d, d\\rangle$ の積を超えない。",
+      "texIds": [
+        "fd.cs"
+      ],
+      "diagramRegions": [],
+      "changed": "仮定 cs : inner ℝ w d * inner ℝ w d ≤ inner ℝ w w * inner ℝ d d が加わった。",
+      "why": "実内積空間のコーシー＝シュワルツの不等式（real_inner_mul_inner_self_le）。",
+      "syntax": "have cs : … := real_inner_mul_inner_self_le w d。Mathlib の定理に w と d を渡して、そのまま仮定にする。",
+      "hints": [
+        "内積の 2 乗を上から押さえる、有名な不等式は？"
+      ]
+    },
+    {
+      "stepId": "fd.close",
+      "title": "並べ替えて結論",
+      "text": "$\\langle w, d\\rangle^2 = \\langle w, d\\rangle\\,\\langle w, d\\rangle \\le \\langle w, w\\rangle\\,\\langle d, d\\rangle = \\langle d, d\\rangle\\,\\langle w, w\\rangle$。よって $J(w) \\le \\langle d, d\\rangle$。",
+      "texIds": [
+        "fd.cs"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "2 乗は自分との積（sq）、cs、掛ける順の入れ替え（mul_comm）を、等号と不等号でつないだ。",
+      "syntax": "calc で、等式と不等式を一行ずつ理由付きでつなぐ。_ は前の行の右辺。",
+      "hints": [
+        "⟨w, d⟩² を積で書き、cs を当て、最後に掛ける順を入れ替える。"
+      ]
+    },
+    {
+      "stepId": "fe.unfold",
+      "title": "w = d で判別基準を開く",
+      "text": "$J(d) = \\langle d, d\\rangle^2 / \\langle d, d\\rangle$。これが $\\langle d, d\\rangle$ に等しいことを示す。",
+      "texIds": [
+        "fd.J"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d になった。",
+      "why": "fisherJ の定義に w = d を入れただけ。",
+      "syntax": "unfold fisherJ。",
+      "hints": [
+        "w のところに d を入れると、分子と分母は？"
+      ]
+    },
+    {
+      "stepId": "fe.ne",
+      "title": "⟨d, d⟩ は 0 でない",
+      "text": "$d \\neq 0$ なので $\\langle d, d\\rangle > 0$、とくに $\\langle d, d\\rangle \\neq 0$。これで約分できる。判別分析では、二つのクラスの平均が違う（$\\mu_1 \\neq \\mu_0$）ことに当たる。",
+      "texIds": [],
+      "diagramRegions": [],
+      "changed": "仮定 hne : inner ℝ d d ≠ 0 が加わった。",
+      "why": "内積の正定値性（real_inner_self_pos）から、正の数は 0 でない（.ne'）。",
+      "syntax": "(real_inner_self_pos.mpr hd).ne'。0 < x から x ≠ 0 を取り出す。",
+      "hints": [
+        "0 で割らないために、何を確かめる？"
+      ]
+    },
+    {
+      "stepId": "fe.cancel",
+      "title": "約分して、上界に届くことを確かめる",
+      "text": "$\\langle d, d\\rangle^2 / \\langle d, d\\rangle = \\langle d, d\\rangle \\cdot (\\langle d, d\\rangle / \\langle d, d\\rangle) = \\langle d, d\\rangle \\cdot 1 = \\langle d, d\\rangle$。上界に届いたので、$w = d = S_W^{-1}(\\mu_1 - \\mu_0)$ が判別基準を最大にする向き。",
+      "texIds": [
+        "fe.cancel"
+      ],
+      "diagramRegions": [],
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "x² = x · x（sq）、a · b / c = a · (b / c)（mul_div_assoc）、x / x = 1（div_self）、a · 1 = a（mul_one）。",
+      "syntax": "rw [sq, mul_div_assoc, div_self hne, mul_one]。左から順に書き換え、両辺が同じ形になったら閉じる。",
+      "hints": [
+        "2 乗を積に直してから、⟨d, d⟩ / ⟨d, d⟩ を 1 にする。"
+      ]
+    }
+  ]
+}

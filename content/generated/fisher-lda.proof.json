@@ -1,0 +1,899 @@
+{
+  "format": "lean-proof-lens/proof-data",
+  "formatVersion": 1,
+  "lessonFile": "LeanProofLens/Lessons/Fisher.lean",
+  "sourceHash": "781292cdda2da0a8a99a2b32930a309a0342842605bea4ffb7c3c1189c84ef03",
+  "leanVersion": "4.30.0",
+  "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
+  "source": "import Mathlib\n\n/-!\n# フィッシャーの判別分析：判別基準の最大値と、最大にする向き\n\n二つのクラスの平均を μ₀, μ₁、クラス内の散らばり行列を S_W（正定値）とする。\n射影の向き w に対するフィッシャーの判別基準は J(w) = (wᵀ(μ₁ − μ₀))² / (wᵀ S_W w)。\n\n内積を ⟨u, v⟩ = uᵀ S_W v と取り直し、d = S_W⁻¹(μ₁ − μ₀) と置くと、\nwᵀ(μ₁ − μ₀) = ⟨w, d⟩、wᵀ S_W w = ⟨w, w⟩ なので J(w) = ⟨w, d⟩² / ⟨w, w⟩。\nしたがって、一般の実内積空間で次の二つを示せばよい。\n\n* `fisherJ_le`：J(w) ≤ ⟨d, d⟩（コーシー＝シュワルツの不等式）\n* `fisherJ_self`：w = d で J(d) = ⟨d, d⟩（上界に届く。最適な向きは S_W⁻¹(μ₁ − μ₀)）\n-/\n\nnamespace LeanProofLens.Fisher\n\nvariable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n\n/-- フィッシャーの判別基準（S_W の内積で書いたもの）：J(w) = ⟨w, d⟩² / ⟨w, w⟩ -/\nnoncomputable def fisherJ (d w : E) : ℝ := inner ℝ w d ^ 2 / inner ℝ w w\n\ntheorem fisherJ_le (d w : E) (hw : w ≠ 0) : fisherJ d w ≤ inner ℝ d d := by\n  -- @step fd.unfold\n  unfold fisherJ\n  -- @step fd.pos\n  have hpos : 0 < inner ℝ w w := real_inner_self_pos.mpr hw\n  -- @step fd.clear\n  rw [div_le_iff₀ hpos]\n  -- @step fd.cs\n  have cs : inner ℝ w d * inner ℝ w d ≤ inner ℝ w w * inner ℝ d d := real_inner_mul_inner_self_le w d\n  -- @step fd.close\n  calc inner ℝ w d ^ 2 = inner ℝ w d * inner ℝ w d := sq _\n    _ ≤ inner ℝ w w * inner ℝ d d := cs\n    _ = inner ℝ d d * inner ℝ w w := mul_comm _ _\n\ntheorem fisherJ_self (d : E) (hd : d ≠ 0) : fisherJ d d = inner ℝ d d := by\n  -- @step fe.unfold\n  unfold fisherJ\n  -- @step fe.ne\n  have hne : inner ℝ d d ≠ 0 := (real_inner_self_pos.mpr hd).ne'\n  -- @step fe.cancel\n  rw [sq, mul_div_assoc, div_self hne, mul_one]\n\nend LeanProofLens.Fisher\n",
+  "steps": [
+    {
+      "stepId": "fd.unfold",
+      "decl": "LeanProofLens.Fisher.fisherJ_le",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 26
+        },
+        "end": {
+          "col": 16,
+          "line": 26
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.unfold",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 26
+            },
+            "end": {
+              "col": 16,
+              "line": 26
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\n⊢ fisherJ d w ≤ inner ℝ d d",
+          "target": "fisherJ d w ≤ inner ℝ d d"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\n⊢ inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d",
+          "target": "inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d"
+        }
+      ]
+    },
+    {
+      "stepId": "fd.pos",
+      "decl": "LeanProofLens.Fisher.fisherJ_le",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 28
+        },
+        "end": {
+          "col": 59,
+          "line": 28
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 28
+            },
+            "end": {
+              "col": 59,
+              "line": 28
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\n⊢ inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d",
+          "target": "inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpos",
+              "type": "0 < inner ℝ w w"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\nhpos : 0 < inner ℝ w w\n⊢ inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d",
+          "target": "inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d"
+        }
+      ]
+    },
+    {
+      "stepId": "fd.clear",
+      "decl": "LeanProofLens.Fisher.fisherJ_le",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 30
+        },
+        "end": {
+          "col": 23,
+          "line": 30
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 30
+            },
+            "end": {
+              "col": 23,
+              "line": 30
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpos",
+              "type": "0 < inner ℝ w w"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\nhpos : 0 < inner ℝ w w\n⊢ inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d",
+          "target": "inner ℝ w d ^ 2 / inner ℝ w w ≤ inner ℝ d d"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpos",
+              "type": "0 < inner ℝ w w"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\nhpos : 0 < inner ℝ w w\n⊢ inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w",
+          "target": "inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w"
+        }
+      ]
+    },
+    {
+      "stepId": "fd.cs",
+      "decl": "LeanProofLens.Fisher.fisherJ_le",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 32
+        },
+        "end": {
+          "col": 101,
+          "line": 32
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 32
+            },
+            "end": {
+              "col": 101,
+              "line": 32
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpos",
+              "type": "0 < inner ℝ w w"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\nhpos : 0 < inner ℝ w w\n⊢ inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w",
+          "target": "inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpos",
+              "type": "0 < inner ℝ w w"
+            },
+            {
+              "inaccessible": false,
+              "name": "cs",
+              "type": "inner ℝ w d * inner ℝ w d ≤ inner ℝ w w * inner ℝ d d"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\nhpos : 0 < inner ℝ w w\ncs : inner ℝ w d * inner ℝ w d ≤ inner ℝ w w * inner ℝ d d\n⊢ inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w",
+          "target": "inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w"
+        }
+      ]
+    },
+    {
+      "stepId": "fd.close",
+      "decl": "LeanProofLens.Fisher.fisherJ_le",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 34
+        },
+        "end": {
+          "col": 49,
+          "line": 36
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.calcTactic",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 34
+            },
+            "end": {
+              "col": 49,
+              "line": 36
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "w",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hw",
+              "type": "w ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hpos",
+              "type": "0 < inner ℝ w w"
+            },
+            {
+              "inaccessible": false,
+              "name": "cs",
+              "type": "inner ℝ w d * inner ℝ w d ≤ inner ℝ w w * inner ℝ d d"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd w : E\nhw : w ≠ 0\nhpos : 0 < inner ℝ w w\ncs : inner ℝ w d * inner ℝ w d ≤ inner ℝ w w * inner ℝ d d\n⊢ inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w",
+          "target": "inner ℝ w d ^ 2 ≤ inner ℝ d d * inner ℝ w w"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "fe.unfold",
+      "decl": "LeanProofLens.Fisher.fisherJ_self",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 40
+        },
+        "end": {
+          "col": 16,
+          "line": 40
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.unfold",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 40
+            },
+            "end": {
+              "col": 16,
+              "line": 40
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hd",
+              "type": "d ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd : E\nhd : d ≠ 0\n⊢ fisherJ d d = inner ℝ d d",
+          "target": "fisherJ d d = inner ℝ d d"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hd",
+              "type": "d ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd : E\nhd : d ≠ 0\n⊢ inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d",
+          "target": "inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d"
+        }
+      ]
+    },
+    {
+      "stepId": "fe.ne",
+      "decl": "LeanProofLens.Fisher.fisherJ_self",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 42
+        },
+        "end": {
+          "col": 64,
+          "line": 42
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 42
+            },
+            "end": {
+              "col": 64,
+              "line": 42
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hd",
+              "type": "d ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd : E\nhd : d ≠ 0\n⊢ inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d",
+          "target": "inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hd",
+              "type": "d ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hne",
+              "type": "inner ℝ d d ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd : E\nhd : d ≠ 0\nhne : inner ℝ d d ≠ 0\n⊢ inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d",
+          "target": "inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d"
+        }
+      ]
+    },
+    {
+      "stepId": "fe.cancel",
+      "decl": "LeanProofLens.Fisher.fisherJ_self",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 44
+        },
+        "end": {
+          "col": 47,
+          "line": 44
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 44
+            },
+            "end": {
+              "col": 47,
+              "line": 44
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "E",
+              "type": "Type u_1"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "NormedAddCommGroup E"
+            },
+            {
+              "inaccessible": true,
+              "name": "inst",
+              "type": "InnerProductSpace ℝ E"
+            },
+            {
+              "inaccessible": false,
+              "name": "d",
+              "type": "E"
+            },
+            {
+              "inaccessible": false,
+              "name": "hd",
+              "type": "d ≠ 0"
+            },
+            {
+              "inaccessible": false,
+              "name": "hne",
+              "type": "inner ℝ d d ≠ 0"
+            }
+          ],
+          "pp": "E : Type u_1\ninst✝¹ : NormedAddCommGroup E\ninst✝ : InnerProductSpace ℝ E\nd : E\nhd : d ≠ 0\nhne : inner ℝ d d ≠ 0\n⊢ inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d",
+          "target": "inner ℝ d d ^ 2 / inner ℝ d d = inner ℝ d d"
+        }
+      ],
+      "goalsAfter": []
+    }
+  ],
+  "declarations": [
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Fisher.fisherJ_le",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 24
+        },
+        "end": {
+          "col": 49,
+          "line": 36
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.Fisher.fisherJ_self",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 38
+        },
+        "end": {
+          "col": 47,
+          "line": 44
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "def",
+      "name": "LeanProofLens.Fisher.fisherJ",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 21
+        },
+        "end": {
+          "col": 72,
+          "line": 22
+        }
+      }
+    }
+  ],
+  "messages": [],
+  "report": {
+    "verified": true,
+    "problems": [],
+    "axiomsOk": true,
+    "axiomsByDecl": {
+      "LeanProofLens.Fisher.fisherJ_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.Fisher.fisherJ_self": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.Fisher.fisherJ": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "extractor": "lean-proof-lens/Extract.lean (InfoTree) v1"
+}
