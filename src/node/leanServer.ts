@@ -157,3 +157,19 @@ export function useWholeMathlib(code: string): string {
   const body = lines.filter((l) => !/^\s*import\s+Mathlib(\.|\s|$)/.test(l));
   return ["import Mathlib", ...body].join("\n");
 }
+
+/** 行番号を変えずに、Mathlib の import を「import Mathlib」1 行にする（ほかの import 行は空にする） */
+export function wholeMathlibKeepingLines(code: string): string {
+  let first = true;
+  return code
+    .split("\n")
+    .map((l) => {
+      if (!/^\s*import\s+Mathlib(\.|\s|$)/.test(l)) return l;
+      if (first) {
+        first = false;
+        return "import Mathlib";
+      }
+      return "";
+    })
+    .join("\n");
+}
