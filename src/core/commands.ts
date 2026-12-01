@@ -19,7 +19,7 @@ export type Parsed =
   | { kind: "question"; text: string }
   | { kind: "clarify"; prompt: string; options: { label: string; parsed: Parsed }[] }
   | { kind: "reject"; reason: string }
-  | { kind: "meta"; name: "help" | "explain" | "hint" | "provider" | "lesson" | "speak" | "quit"; arg?: string };
+  | { kind: "meta"; name: "help" | "explain" | "hint" | "provider" | "lesson" | "speak" | "quit" | "write" | "review"; arg?: string };
 
 /** 外から来たコマンド（AI の提案など）も、ここで形と中身を検査してから使う */
 export function validateCommand(raw: unknown, lesson: Lesson): { ok: true; command: Command } | { ok: false; reason: string } {
@@ -88,11 +88,15 @@ export function parseInput(input: string, lesson: Lesson): Parsed {
       case "lesson": return { kind: "meta", name: "lesson", arg };
       case "speak": return { kind: "meta", name: "speak" };
       case "quit": case "q": return { kind: "meta", name: "quit" };
+      case "write": case "w": return { kind: "meta", name: "write" };
+      case "review": return { kind: "meta", name: "review" };
       default: return { kind: "reject", reason: `知らないコマンドです: /${head}（/help で一覧）` };
     }
   }
 
   const core = text.replace(POLITE, "").replace(/\s/g, "");
+  if (/^(自分で)?(書く|書いてみる|書いてみたい|練習する)$/u.test(core)) return { kind: "meta", name: "write" };
+  if (/^(書いたの|自分の証明|私の証明|僕の証明)(を)?(見て|チェックして|添削して)$/u.test(core)) return { kind: "meta", name: "review" };
   if (NEXT.test(core)) return { kind: "command", command: { name: "next_step" } };
   if (PREV.test(core)) return { kind: "command", command: { name: "previous_step" } };
   if (BACK.test(core)) return { kind: "command", command: { name: "history_back" } };

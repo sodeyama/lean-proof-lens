@@ -77,7 +77,7 @@ export function createApiServer(deps: ServerDeps): Server {
         if (!question.trim()) throw new HttpError(400, "質問が空です");
         const provider = deps.providers.find((p) => p.id === b.providerId) ?? deps.providers[0];
         if (!provider) throw new HttpError(503, "チューターがありません");
-        const mode = (["hint", "explain", "free"] as const).includes(b.mode as TutorMode) ? (b.mode as TutorMode) : undefined;
+        const mode = (["hint", "explain", "free"] as TutorMode[]).includes(b.mode as TutorMode) ? (b.mode as TutorMode) : undefined;
         const requestId = `s${++n}-${Date.now()}`;
         const tutorReq = buildTutorRequest(l, step, question, { requestId, mode });
         try {

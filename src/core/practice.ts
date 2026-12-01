@@ -7,6 +7,7 @@
  * - 教材との照合：学習者のゴールが教材のどの手の前の状態と同じかを探し、その手の固定ヒントを出す。
  */
 import type { RawExtraction } from "./proofData.ts";
+import type { TutorAttempt } from "./tutor.ts";
 import type { Goal, JoinedStep, Lesson, LessonPart } from "./types.ts";
 
 export interface PracticeTemplate {
@@ -191,4 +192,36 @@ export function matchReferenceStep(lesson: Lesson, partId: string, goal: Goal): 
   return (
     lesson.steps.find((s) => s.part.id === partId && s.proof.goalsBefore.some((g) => norm(g.target) === target)) ?? null
   );
+}
+
+// ---------------------------------------------------------------------------
+// チューターに見てもらうための材料（固定の講評つき）
+
+export function buildAttempt(lesson: Lesson, t: PracticeTemplate, body: string, result: PracticeResult, cursorRow: number): TutorAttempt {
+  const lines = body.split("\n");
+  const code = lines.map((l, i) => `${String(i + 1).padStart(3)}| ${l}`).join("\n");
+  const at = goalsAtLine(result, cursorRow);
+  const goals = at?.goals ?? [];
+  const matched = goals[0] ? matchReferenceStep(lesson, t.partId, goals[0]) : null;
+  const firstError = result.messages.find((m) => m.severity === "error");
+  let answer: string;
+  if (result.status === "solved") answer = `Lean が受理しました。証明できています${result.axioms.includes("Classical.choice") ? "（排中律などの古典論理を使っています）" : ""}。`;
+  else if (result.status === "empty") answer = "まだ何も書いていません。まず、ゴール（⊢ の右）が何の形かを見てください。";
+  else if (firstError && !/^unsolved goals/.test(firstError.text)) answer = `${firstError.line + 1} 行目で Lean がエラーを出しています。`;
+  else answer = "ここまでは Lean が受理していますが、まだ示していないゴールが残っています。";
+  const reason = firstError ? (firstError.ja ?? firstError.text.split("\n")[0]!) : result.problems[0] ?? null;
+  const hint = matched
+    ? `いまの状態は、教材の手「${matched.content.title}」の前の状態と同じです。${matched.content.hints[0] ?? ""}`
+    : goals.length === 0 && result.status !== "solved"
+      ? "カーソルを、状態を知りたい行に動かしてください。"
+      : null;
+  return {
+    statement: t.prefix.split("\n").filter((l) => /^\s*(example|theorem|lemma)\b|^\s{4}/.test(l)).join(" ").trim(),
+    code,
+    status: result.status,
+    messages: result.messages.map((m) => `${m.line + 1} 行目 ${m.severity}: ${m.text.split("\n").slice(0, 6).join(" / ")}`),
+    goals: goals.map((g) => g.pp).join("\n---\n"),
+    matchedStepId: matched?.stepId ?? null,
+    fixedFeedback: { answer, reason, hint },
+  };
 }

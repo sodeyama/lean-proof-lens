@@ -10,7 +10,24 @@ import { findStep } from "./lesson.ts";
 import { inlineToPlain } from "./tex.ts";
 import type { JoinedStep, Lesson } from "./types.ts";
 
-export type TutorMode = "hint" | "explain" | "free";
+export type TutorMode = "hint" | "explain" | "free" | "review";
+
+/** 学習者が自分で書いた Lean と、Lean の検査結果（review のとき） */
+export interface TutorAttempt {
+  /** 定理の主張（学習者は触らない） */
+  statement: string;
+  /** 学習者が書いた部分（行番号付き） */
+  code: string;
+  status: "solved" | "error" | "incomplete" | "empty";
+  /** Lean のメッセージ（行は学習者の行番号） */
+  messages: string[];
+  /** カーソルの行の時点の状態（Lean の出力） */
+  goals: string;
+  /** 同じ状態の教材の手（あれば） */
+  matchedStepId: string | null;
+  /** AI を使わない返答（固定ヒントのチューターはこれを返す。AI にも参考として渡す） */
+  fixedFeedback: { answer: string; reason: string | null; hint: string | null };
+}
 
 export interface TutorRequest {
   requestId: string;
@@ -36,6 +53,8 @@ export interface TutorRequest {
   mode: TutorMode;
   /** 同じ教材での直前のやり取り（最大 4 件、短く） */
   recent: { q: string; a: string }[];
+  /** 学習者が自分で書いた Lean（練習のとき） */
+  attempt?: TutorAttempt;
 }
 
 export interface GeneratedLean {
@@ -133,7 +152,7 @@ export function buildTutorRequest(
   lesson: Lesson,
   step: JoinedStep,
   question: string,
-  opts: { requestId: string; mode?: TutorMode; recent?: { q: string; a: string }[] },
+  opts: { requestId: string; mode?: TutorMode; recent?: { q: string; a: string }[]; attempt?: TutorAttempt },
 ): TutorRequest {
   const src = lesson.proof.source;
   const r = step.proof.range;
@@ -165,8 +184,9 @@ export function buildTutorRequest(
     },
     outline: lesson.steps.map((s) => ({ stepId: s.stepId, title: s.content.title })),
     question,
-    mode: detectMode(question, opts.mode),
+    mode: opts.attempt ? "review" : detectMode(question, opts.mode),
     recent: (opts.recent ?? []).slice(-4),
+    ...(opts.attempt ? { attempt: opts.attempt } : {}),
   };
 }
 
@@ -184,6 +204,11 @@ export const TUTOR_SYSTEM_PROMPT = `あなたは、紙の数学は読めるが L
   各手の前の行に "-- @step g1" のような印を付け、stepNotes に印ごとの短い説明と数式を書く。
   sorry・admit・axiom・#eval・set_option・IO は使わない。lean は検証前の提案として扱われる。
 - 画面を動かしたほうがよいと思えば suggest に go_to_step（stepId）を入れる。勝手には動かない。
+- mode が review のときは、学習者が自分で書いた Lean を見る。
+  answer：学習者のコードが紙の証明として何をしているかを、行番号を挙げて説明する（できているところは認める）。
+  reason：Lean のメッセージ（与えたものが事実）を根拠に、誤りや足りないところを指摘する。Lean が受理していれば、そう言う。
+  hint：直す方向を一つだけ。完成した証明のコードは出さない（学習者が明示的に求めても、まずヒント）。lean は null。
+  教材の手と同じ状態なら、その stepId を refs に入れる。
 - 返答は指定の JSON だけ。`;
 
 export function buildTutorPrompt(req: TutorRequest): string {
@@ -211,6 +236,23 @@ export function buildTutorPrompt(req: TutorRequest): string {
     `なぜ正当か: ${req.explanation.why}`,
     `文法: ${req.explanation.syntax}`,
     ...(req.recent.length > 0 ? [``, `# 直前のやり取り`, ...req.recent.map((r) => `Q: ${r.q}\nA: ${r.a}`)] : []),
+    ...(req.attempt
+      ? [
+          ``,
+          `# 学習者が自分で書いた Lean（いまの定理の証明。Lean の検査結果つき）`,
+          `主張: ${req.attempt.statement}`,
+          `## 学習者のコード（行番号は学習者の行）`,
+          req.attempt.code || "(空)",
+          `## Lean の判定: ${req.attempt.status === "solved" ? "受理（証明できた）" : req.attempt.status === "incomplete" ? "未完成（ゴールが残る・sorry）" : req.attempt.status === "empty" ? "まだ何も書いていない" : "エラー"}`,
+          `## Lean のメッセージ（確認済み）`,
+          req.attempt.messages.join("\n") || "(なし)",
+          `## カーソルの行の時点の状態（Lean の出力）`,
+          req.attempt.goals || "(なし)",
+          `## 同じ状態の教材の手: ${req.attempt.matchedStepId ?? "なし"}`,
+          `## 固定の説明（参考。AI ではない）`,
+          [req.attempt.fixedFeedback.answer, req.attempt.fixedFeedback.reason, req.attempt.fixedFeedback.hint].filter(Boolean).join("\n"),
+        ]
+      : []),
     ``,
     `# 質問（mode: ${req.mode}）`,
     req.question,
@@ -284,6 +326,12 @@ export function fixedHintReply(lesson: Lesson, stepId: string, mode: TutorMode, 
   };
 }
 
+/** 自分で書いた Lean への固定の講評（AI ではない。Lean の判定と教材の照合だけから作る） */
+export function fixedReviewReply(a: TutorAttempt): TutorReply {
+  const f = a.fixedFeedback;
+  return { answer: f.answer, reading: null, reason: f.reason, hint: f.hint, refs: a.matchedStepId ? [a.matchedStepId] : [], tex: [], lean: null, suggest: null };
+}
+
 export function createFixedHintProvider(getLesson: (lessonId: string) => Lesson | undefined): TutorProvider {
   let n = 0;
   return {
@@ -291,6 +339,7 @@ export function createFixedHintProvider(getLesson: (lessonId: string) => Lesson 
     async ask(req) {
       const lesson = getLesson(req.lessonId);
       if (!lesson) throw new Error(`教材がありません: ${req.lessonId}`);
+      if (req.attempt) return fixedReviewReply(req.attempt);
       return fixedHintReply(lesson, req.stepId, req.mode, n++);
     },
   };
