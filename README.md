@@ -528,6 +528,11 @@ Lessons come in two forms. If the goal is to prove a theorem, the theorem is pro
 - `factors[].tex` must be a piece of the formula's TeX; it is the part that gets coloured.
 - `factors[].children` nests parts inside a part.
 - `formulas[].route` holds the route lines (same shape as parts; `expr` is a line such as "= 2x + h").
+- Do not skip steps.
+  - `formulas[].why` holds paragraphs on why the formula looks like this: what it measures, why this shape, what a naive alternative gets wrong, and a numeric example. They appear under the formula in the overview.
+  - Every part and route line has `why` (one line, shown under the row in the overview) and `explain` (paragraphs, shown when opened).
+  - A route line's `lines` holds the intermediate rewrites, one step per line. Even on a line proved in Lean, they come before the Lean steps when opened.
+  - Loading stops if any of these is missing.
 - The route on paper and the route of the Lean proof must match. When they differ, add a small lemma in Lean that follows the paper route.
 - Loading stops if a proved part has no theorem, a numerically checked part has no figure, or a part's TeX is not in the formula.
 
