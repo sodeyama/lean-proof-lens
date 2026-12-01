@@ -407,14 +407,15 @@ describe("教材ページと確認の質問", () => {
       answeredCheck() {},
     };
     const r = render(<App lessons={lessons()} initialLesson={DM()} size={{ columns: 180, rows: 50 }} services={{ providers: [fixed()], progress }} startInLibrary />);
-    await tick();
-    const f = r.lastFrame() ?? "";
+    const f0 = () => r.lastFrame() ?? "";
+    await settled(f0);
+    const f = f0();
     expect(f).toContain("1. 論理と集合で Lean に慣れる");
     expect(f).toContain("3. 関数・位相・統計");
     expect(f).toContain("学ぶこと");
     expect(f).toContain("1/19 手を読んだ・確認の質問に 1 回答えた");
     r.stdin.write("\r");
-    await tick();
+    await settled(f0);
     // 続きから（最後に開いた手 dm.split）
     expect(r.lastFrame()).toContain("一手 3/11");
     expect(visits).toContain("de-morgan/dm.split");
@@ -504,14 +505,15 @@ describe("マウス", () => {
 
   it("教材ページでは、行をクリックして選び、もう一度クリックで開く", async () => {
     const r = render(<App lessons={lessons()} initialLesson={DM()} size={{ columns: 170, rows: 50 }} services={{ providers: [fixed()] }} startInLibrary />);
-    await tick();
-    const lines = (r.lastFrame() ?? "").split("\n");
+    const f0 = () => r.lastFrame() ?? "";
+    await settled(f0);
+    const lines = f0().split("\n");
     const y = lines.findIndex((l) => l.includes("命題と証明：→ と intro")) + 1;
     r.stdin.write(`\x1b[<0;6;${y}M`);
-    await tick();
+    await settled(f0);
     expect(r.lastFrame()).toMatch(/命題と証明：→ と intro\s+Lean 検証済み/); // 右に紹介が出る
     r.stdin.write(`\x1b[<0;6;${y}M`);
-    await tick();
+    await settled(f0);
     expect(r.lastFrame()).toContain("一手 1/2");
     r.unmount();
   });
