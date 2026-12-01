@@ -298,6 +298,9 @@ Most figures are written as a kind plus numbers; `src/core/figureGallery.ts` has
 | `sequence` | a sequence converging to a limit, with an ε band |
 | `density` | normal, uniform, exponential, chi-squared, and gamma densities, with a shaded probability |
 | `simulation` | a seeded random experiment: draw a sample, compute a statistic (sum, mean, sum of squares, max, min, variance) many times, and overlay the theoretical density |
+| `mcmc` | a seeded Metropolis chain: the histogram of visited points over the target density (written as a formula, need not be normalised) |
+| `values` | a table of values: substitute values for a variable and compute the formulas (e.g. a difference quotient approaching 2); numbers are never typed by hand |
+| `linmap` | a 2×2 linear map: the grid before and after, and the parallelogram of two vectors |
 | `histogram` | a histogram from counts or samples |
 | `scatter` | a scatter plot with group means, a line, a direction arrow, or covariance ellipses |
 | `boxplot` | box plots of several groups |
@@ -426,16 +429,15 @@ If Lean accepts the code, `o` opens it step by step. Goals and hypotheses come f
 | Numbers and equations | Equations, numbers, and induction | `rewrite-calc` | rw, calc, ring | `Rewrite.lean` |
 |  |  | `even-add` | even + even is even (reading Even as ∃) | `EvenAdd.lean` |
 |  |  | `induction-sum` | 2·(0+1+…+n) = n(n+1) by induction | `InductionSum.lean` |
-| Statistics | Descriptive statistics | `speed-zones` | A bar chart of synthetic speeds split into half-open zones: boundary values and disjoint neighbouring zones | `SpeedZones.lean` |
-|  | Multivariate analysis | `fisher-lda` | Fisher's discriminant analysis: with the inner product given by the within-class scatter, the criterion is bounded by Cauchy–Schwarz and maximized by w = S_W⁻¹(μ₁ − μ₀) | `Fisher.lean` |
-|  | Bayesian statistics | `metropolis-hastings` | The Metropolis–Hastings algorithm: with acceptance probability min(1, π(y)q(y→x) / (π(x)q(x→y))) both flows equal the smaller weight, so detailed balance holds; the acceptance probability lies in (0, 1] | `Metropolis.lean` |
+| Statistics | Descriptive statistics | `speed-zones` | Formula page: the zone formula b_k ≤ v < b_{k+1}; where boundary values go and that neighbouring zones do not overlap, in Lean | `SpeedZones.lean` |
+|  | Multivariate analysis | `fisher-lda` | Formula page: what the numerator and denominator of Fisher's J(w) mean; the bound (Cauchy–Schwarz) and its attainment at w = S_W⁻¹(μ₁ − μ₀), in Lean | `Fisher.lean` |
+|  | Bayesian statistics | `metropolis-hastings` | Formula page: each part of the acceptance probability α (the ratio of π, the correction for q, the min); 0 < α ≤ 1 and detailed balance in Lean, and a seeded chain that approaches π | `Metropolis.lean` |
 |  |  | `wishart` | The Wishart density read part by part (formula lens): the trace inside exp and the p = 1 case (a gamma density) are proved in Lean; the other parts are tied to Mathlib definitions or checked with random numbers | `Wishart.lean` |
-| Linear algebra | Linear maps | `linear-zero` | A linear map sends 0 to 0 (0 = 0 · 0, map_smul, zero_smul) | `LinearZero.lean` |
-|  |  | `linear-ker-add` | The kernel is closed under addition (map_add, rewriting with the hypotheses) | `KernelAdd.lean` |
-| Calculus | Derivatives | `deriv-square` | (x · x)' = 2x by the product rule (HasDerivAt.mul) | `DerivSquare.lean` |
-|  |  | `deriv-linear` | Linearity of the derivative: (3x² + x)' = 6x + 1 (const_mul, add, convert, ring) | `DerivLinear.lean` |
-| Optimization | Minimum and maximum | `quad-min` | The minimum of x² − 2x is −1 at x = 1 (completing the square, linarith) | `QuadMin.lean` |
-|  |  | `product-max` | With a fixed sum the product is largest when equal: ab ≤ ((a + b)/2)² | `ProductMax.lean` |
+| Linear algebra | Linear maps | `linear-map` | Formula page: f(au + bv) = a f(u) + b f(v); a grid figure, and f(0) = 0 and "the kernel is closed under addition" in Lean | `Linear.lean` |
+| Calculus | Derivatives | `deriv-square` | Formula page: (x²)' read as the limit of the difference quotient; the route (quotient = 2x + h → 2x) line by line in Lean, a value table and secants; the product rule as another route | `DerivSquare.lean` |
+|  |  | `deriv-linear` | Formula page: (a f + g)' = a f' + g'; the route of the example (3x² + x)' = 6x + 1 in Lean, and a table of difference quotients | `DerivLinear.lean` |
+| Optimization | Minimum and maximum | `quad-min` | Formula page: the route of completing the square, x² − 2x = (x − 1)² − 1 ≥ −1, in Lean | `QuadMin.lean` |
+|  |  | `product-max` | Formula page: the route of ab = ((a+b)/2)² − ((a−b)/2)² ≤ ((a+b)/2)² in Lean | `ProductMax.lean` |
 
 Course 4 is a sample written from scratch with standard material. It does not follow the chapters or text of any particular book, and lessons will be added little by little.
 
@@ -463,22 +465,24 @@ The axiom check shows that `compl_union_eq` uses only `propext` and `Quot.sound`
    - `npm run lean:extract -- <lesson id>` runs one lesson.
 5. Run `npm test`. Loading stops if a step ID is missing or extra between the lesson and the Lean file, or if a TeX fragment or diagram region does not exist.
 
-### Formula pages (fields where the proof is not the point)
+### Formula pages (everything that is not a theorem: lessons for understanding a formula)
 
-In statistics, optimization, and similar fields, a lesson usually explains a formula rather than proves a theorem. Such a lesson adds `formulas` to `lesson.json`: one page per formula, split into parts (`factors`). The overview shows the formula, with the selected part coloured, and the parts with a mark that says how sure each one is:
+Lessons come in two forms. If the goal is to prove a theorem, the theorem is proved step by step in Lean as before. If the goal is to understand what a formula means (much of statistics, calculus, linear algebra and optimization), the lesson is a formula page. Such a lesson adds `formulas` to `lesson.json`: one page per formula, split into parts (`factors`). The overview shows the formula, with the selected part coloured, and the parts with a mark that says how sure each one is. When rewriting the formula reveals its meaning (difference quotient → 2x + h → 2x, for instance), a route (`route`) goes under the parts: each line has its own mark, and opening a line proved in Lean shows its steps.
 
 | Mark (`evidence`) | Meaning | What opens |
 | --- | --- | --- |
 | Proved in Lean (`proved`) | the part is a theorem in the Lean file (`decls`) | the statement and each step, Lean on the left and words on the right |
-| Checked with random numbers (`sampled`) | a seeded simulation matches the formula | the reading of the formula, a note that it is not proved, and the figure |
+| Checked numerically (`sampled`) | a seeded random experiment or a table of computed values matches the formula | the reading of the formula, a note that it is not proved, and the figure or table |
 | Definition (`definition`) | the part is tied to Mathlib names (`names`) | the reading, and the names to open with `#check` and `#print` |
 | Explanation only (`explained`) | words only | the reading and a note that it is not proved |
 
 - `formulas[].decls` lists the theorems gathered on that page; a formula page needs at least one.
 - `factors[].tex` must be a piece of the formula's TeX; it is the part that gets coloured.
 - `factors[].children` nests parts inside a part.
-- Loading stops if a proved part has no theorem, a sampled part has no figure, or a part's TeX is not in the formula.
+- `formulas[].route` holds the route lines (same shape as parts; `expr` is a line such as "= 2x + h").
+- The route on paper and the route of the Lean proof must match. When they differ, add a small lemma in Lean that follows the paper route.
+- Loading stops if a proved part has no theorem, a numerically checked part has no figure, or a part's TeX is not in the formula.
 
-`wishart` is the example. Lessons that follow a commercial book go in `content/private/`, which is not committed.
+`wishart` (parts only) and `deriv-square` (parts and a route) are the examples. The rules for making lessons are in `.claude/skills/lesson-authoring/SKILL.md`, and making a lesson from the chat follows the same rules. Lessons that follow a commercial book go in `content/private/`, which is not committed.
 
 The TeX, diagrams, and prose are written by people and are not formally verified. On screen, only the before/after proof states are marked as Lean's output.

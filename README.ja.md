@@ -251,6 +251,9 @@ Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲
 | `sequence` | 点列の収束（ε の帯） |
 | `density` | 確率密度（正規・一様・指数・カイ二乗・ガンマ。区間の確率に色） |
 | `simulation` | 種を固定した乱数の実験。標本を引いて統計量（和・平均・二乗和・最大・最小・分散）を何度も作り、理論の密度を重ねる |
+| `mcmc` | メトロポリス法の連鎖（種を固定）。訪れた点のヒストグラムと、目標の密度（式で書く。正規化しなくてよい）を重ねる |
+| `values` | 数表。変数に値を入れて式を計算する（差分商が 2 に近づく、など。数を手で書かない） |
+| `linmap` | 2×2 行列の線形写像。格子の前後と、ベクトルの平行四辺形 |
 | `histogram` | ヒストグラム（度数か標本から） |
 | `scatter` | 散布図（群の平均・直線・向きの矢印・共分散の楕円） |
 | `boxplot` | 箱ひげ図 |
@@ -329,16 +332,15 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 | 数と式 | 等式・数・帰納法 | `rewrite-calc` | rw・calc・ring | `Rewrite.lean` |
 |  |  | `even-add` | 偶数＋偶数は偶数（Even を ∃ として読む） | `EvenAdd.lean` |
 |  |  | `induction-sum` | 2·(0+1+…+n) = n(n+1) を帰納法で | `InductionSum.lean` |
-| 統計学 | 記述統計 | `speed-zones` | 人工データの速度を半開区間のゾーンに分けた棒グラフ。境界値と、隣のゾーンが交わらないこと | `SpeedZones.lean` |
-|  | 多変量解析 | `fisher-lda` | フィッシャーの判別分析。クラス内の散らばりで決まる内積で書くと、判別基準はコーシー＝シュワルツで押さえられ、w = S_W⁻¹(μ₁ − μ₀) で最大 | `Fisher.lean` |
-|  | ベイズ統計 | `metropolis-hastings` | メトロポリス・ヘイスティングス法。受理確率 min(1, π(y)q(y→x) / (π(x)q(x→y))) で、両向きの流れが重みの小さいほうに等しくなり、詳細釣り合いが成り立つ。受理確率は 0 より大きく 1 以下 | `Metropolis.lean` |
+| 統計学 | 記述統計 | `speed-zones` | 式のページ：ゾーンの式 b_k ≤ v < b_{k+1}。境界値の行き先と、隣のゾーンが交わらないことを Lean で | `SpeedZones.lean` |
+|  | 多変量解析 | `fisher-lda` | 式のページ：判別基準 J(w) の分子・分母の意味。上界（コーシー＝シュワルツ）と、w = S_W⁻¹(μ₁ − μ₀) で最大になることを Lean で | `Fisher.lean` |
+|  | ベイズ統計 | `metropolis-hastings` | 式のページ：受理確率 α の各部分（π の比・q の補正・min）。0 < α ≤ 1 と詳細釣り合いを Lean で、長く回すと π に近づくことを乱数の図で | `Metropolis.lean` |
 |  |  | `wishart` | ウィシャート分布の密度を部品に分けて読む（式の lens）。exp の中のトレースと、p = 1 でガンマ分布に戻ることは Lean で証明。ほかの部品は Mathlib の定義か、乱数で確かめる | `Wishart.lean` |
-| 線形代数 | 線形写像 | `linear-zero` | 線形写像は 0 を 0 に送る（0 = 0 · 0、map_smul、zero_smul） | `LinearZero.lean` |
-|  |  | `linear-ker-add` | 核は和で閉じる（map_add、仮定で書き換え） | `KernelAdd.lean` |
-| 微分積分 | 微分 | `deriv-square` | 積の微分で (x · x)' = 2x（HasDerivAt.mul） | `DerivSquare.lean` |
-|  |  | `deriv-linear` | 微分の線形性 (3x² + x)' = 6x + 1（const_mul・add・convert・ring） | `DerivLinear.lean` |
-| 最適化 | 最小と最大 | `quad-min` | x² − 2x の最小値は x = 1 で −1（平方完成・linarith） | `QuadMin.lean` |
-|  |  | `product-max` | 和が一定なら積は等しいとき最大：ab ≤ ((a + b)/2)² | `ProductMax.lean` |
+| 線形代数 | 線形写像 | `linear-map` | 式のページ：f(au + bv) = a f(u) + b f(v)。格子の図、f(0) = 0 と「核は和で閉じる」を Lean で | `Linear.lean` |
+| 微分積分 | 微分 | `deriv-square` | 式のページ：(x²)' を差分商の極限として読む。道筋（差分商 = 2x + h → 2x）を一行ずつ Lean で、数表と割線の図。別の道（積の微分）も | `DerivSquare.lean` |
+|  |  | `deriv-linear` | 式のページ：(a f + g)' = a f' + g'。例 (3x² + x)' = 6x + 1 の道筋を Lean で、差分商の数表 | `DerivLinear.lean` |
+| 最適化 | 最小と最大 | `quad-min` | 式のページ：平方完成 x² − 2x = (x − 1)² − 1 ≥ −1 の道筋を Lean で | `QuadMin.lean` |
+|  |  | `product-max` | 式のページ：ab = ((a+b)/2)² − ((a−b)/2)² ≤ ((a+b)/2)² の道筋を Lean で | `ProductMax.lean` |
 
 コース 4 は、特定の本の章立てや文章に沿わず、標準的な内容を一から書いたサンプル。少しずつ足していく。
 
@@ -355,22 +357,24 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 4. `npm run lean:extract -- --server <教材 ID>…`（常駐の Lean でまとめて。Mathlib の読み込みは 1 回）か `npm run lean:extract -- <教材 ID>` で `content/generated/<教材 ID>.proof.json` を作る。検証に失敗すると終了コード 1。
 5. `npm test`。教材と Lean の stepId の過不足、存在しない TeX 断片・図の領域があれば読み込みで止まる。
 
-### 式のページ（証明が主役でない分野）
+### 式のページ（定理以外：式の意味を理解する教材）
 
-統計・最適化などでは、定理の証明より、式の意味を説明する教材が多い。そうした教材は `lesson.json` に `formulas` を足す。式ごとに 1 ページで、式を部品（`factors`）に分ける。全容には式（選んだ部品に色が付く）と部品の一覧が出て、部品ごとに確かさの印が付く。
+教材は 2 つの形に分ける。定理を示すことが目的なら、今までどおり定理を Lean で一手ずつ証明する。式の意味を理解することが目的なら（統計・微分積分・線形代数・最適化の多く）、式のページにする。`lesson.json` に `formulas` を足し、式ごとに 1 ページで、式を部品（`factors`）に分ける。全容には式（選んだ部品に色が付く）と部品の一覧が出て、部品ごとに確かさの印が付く。式を変形して意味が見えるもの（差分商 → 2x + h → 2x など）は、部品の表の下に道筋（`route`）を足す。道筋の行にも確かさの印が付き、Lean で証明した行を開くとその手が並ぶ。
 
 | 印（`evidence`） | 意味 | 開くと出るもの |
 | --- | --- | --- |
 | Lean で証明（`proved`） | 部品が Lean のファイルの定理（`decls`） | 主張と手の一行ずつ（左が Lean、右が言葉） |
-| 乱数で確認（`sampled`） | 種を固定した乱数の結果が式と合う | 式の読み、証明していないことの断り、図 |
+| 数値で確認（`sampled`） | 種を固定した乱数の実験や数表の値が式と合う | 式の読み、証明していないことの断り、図や数表 |
 | 定義（`definition`） | Mathlib の名前（`names`）につながる | 式の読みと、`#check`・`#print` で開ける名前 |
 | 説明のみ（`explained`） | 言葉だけ | 式の読みと、証明していないことの断り |
 
 - `formulas[].decls` は、そのページにまとめる定理。式のページには少なくとも 1 つ要る。
 - `factors[].tex` は式の TeX の一部で、選ぶとそこに色が付く。
 - `factors[].children` で、部品の中に部品を入れられる。
-- 証明の印なのに定理が無い、乱数の印なのに図が無い、部品の TeX が式に無い、のどれかがあれば読み込みで止まる。
+- `formulas[].route` は道筋の行（形は部品と同じ。`expr` に「= 2x + h」のような一行）。
+- 紙の道筋と Lean の証明の道は揃える。違うときは、道筋に合わせた小さな補題を Lean に足す。
+- 証明の印なのに定理が無い、数値の印なのに図が無い、部品の TeX が式に無い、のどれかがあれば読み込みで止まる。
 
-見本は `wishart`。市販の本に沿う教材は、git に入れない `content/private/` に置く。
+見本は `wishart`（部品だけ）と `deriv-square`（部品と道筋）。教材の作り方の決まりは `.claude/skills/lesson-authoring/SKILL.md` にあり、チャットから教材を作るときも同じ決まりを使う。市販の本に沿う教材は、git に入れない `content/private/` に置く。
 
 TeX と図と日本語は人が書いたもので、形式検証はされていない。画面でも「Lean の出力」は前後の状態だけと区別している。
