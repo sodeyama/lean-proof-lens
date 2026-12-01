@@ -73,3 +73,17 @@ describe("練習の雛形と検査結果", () => {
     expect(explainLeanMessage("something new")).toBeNull();
   });
 });
+
+describe("Lean 4.30 の実際の出力", () => {
+  it("Unknown identifier `hx` の形（大文字・逆引用符）も説明する", () => {
+    expect(explainLeanMessage("Unknown identifier `hx`")).toContain("「hx」という名前");
+  });
+
+  it("¬x ∈ A と x ∉ A の表記の違いがあっても、教材の手と照合できる", () => {
+    const l = lesson("de-morgan");
+    const step = l.steps.find((s) => s.part.id === "union" && s.proof.goalsBefore.some((g) => g.target.includes("¬x ∈ A")))!;
+    const g = step.proof.goalsBefore[0]!;
+    const alt = { ...g, target: g.target.replace(/¬x ∈ A/g, "x ∉ A").replace(/¬x ∈ B/g, "x ∉ B") };
+    expect(matchReferenceStep(l, "union", alt)?.stepId).toBe(step.stepId);
+  });
+});

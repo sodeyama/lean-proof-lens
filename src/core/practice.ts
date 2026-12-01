@@ -93,19 +93,19 @@ const CONTAINER_KINDS = new Set([
 ]);
 
 const EXPLANATIONS: [RegExp, string][] = [
-  [/^unsolved goals/, "まだ示していないゴールが残っています。下の「いまの状態」の ⊢ の右を、次の一手で示してください。"],
-  [/^No goals to be solved|^no goals/, "ゴールはもう全部閉じています。この行は要りません（前の行までで証明が終わっています）。"],
-  [/^unknown identifier '([^']+)'/, "「$1」という名前が見つかりません。仮定の名前（いまの状態の : の左）か、定理の名前を確かめてください。"],
-  [/^unknown constant '([^']+)'/, "「$1」という定理・定義はありません。名前を確かめてください。"],
-  [/^type mismatch/, "形が合いません。示すべき命題（⊢ の右）と、渡したものの命題を見比べてください。"],
-  [/^application type mismatch/, "関数に渡した引数の形が合いません。何を渡すべきかを、関数の型で確かめてください。"],
-  [/^unexpected token|^expected/, "書き方の誤りです。字下げ（空白 2 つずつ）・括弧・記号（⟨ ⟩、·）を確かめてください。"],
-  [/^simp made no progress/, "simp では何も変わりませんでした。使う補題を [ ] に名指しするか、別の手を考えてください。"],
+  [/^unsolved goals/i, "まだ示していないゴールが残っています。下の「いまの状態」の ⊢ の右を、次の一手で示してください。"],
+  [/^no goals/i, "ゴールはもう全部閉じています。この行は要りません（前の行までで証明が終わっています）。"],
+  [/^unknown identifier [`'‘]([^`'’]+)[`'’]/i, "「$1」という名前が見つかりません。仮定の名前（いまの状態の : の左）か、定理の名前を確かめてください。"],
+  [/^unknown constant [`'‘]([^`'’]+)[`'’]/i, "「$1」という定理・定義はありません。名前を確かめてください。"],
+  [/^type mismatch/i, "形が合いません。示すべき命題（⊢ の右）と、渡したものの命題を見比べてください。"],
+  [/^application type mismatch/i, "関数に渡した引数の形が合いません。何を渡すべきかを、関数の型で確かめてください。"],
+  [/^unexpected token|^expected/i, "書き方の誤りです。字下げ（空白 2 つずつ）・括弧・記号（⟨ ⟩、·）を確かめてください。"],
+  [/^simp made no progress/i, "simp では何も変わりませんでした。使う補題を [ ] に名指しするか、別の手を考えてください。"],
   [/linarith failed/, "linarith では示せませんでした。必要な不等式が仮定にそろっているか確かめてください。"],
   [/^The rfl tactic failed|^tactic 'rfl' failed|Not a definitional equality/, "両辺が「定義どおりに同じ」ではないので rfl では閉じません。"],
-  [/^failed to synthesize/, "必要な型クラスのインスタンスが見つかりません。型（α など）に付けた条件を確かめてください。"],
-  [/^invalid field '([^']+)'/, "「.$1」は使えません。その仮定の形（∧ なら .1 .2、↔ なら .mp .mpr）を確かめてください。"],
-  [/^function expected/, "関数ではないものに引数を渡しています。仮定の形を確かめてください。"],
+  [/^failed to synthesize/i, "必要な型クラスのインスタンスが見つかりません。型（α など）に付けた条件を確かめてください。"],
+  [/^invalid field (?:notation )?[`'‘]([^`'’]+)[`'’]/i, "「.$1」は使えません。その仮定の形（∧ なら .1 .2、↔ なら .mp .mpr）を確かめてください。"],
+  [/^function expected/i, "関数ではないものに引数を渡しています。仮定の形を確かめてください。"],
   [/^declaration uses 'sorry'/, "sorry（未完成の印）が残っています。"],
   [/^The rintro tactic failed|^rcases tactic failed|^rintro/, "分解のパターンが仮定の形と合いません。∧ は ⟨h1, h2⟩、∨ は (h1 | h2) です。"],
   [/^Case tag .* not found|^ambiguous/, "名前の指し方があいまいか、見つかりません。"],
@@ -144,7 +144,9 @@ export function readPractice(t: PracticeTemplate, body: string, raw: RawExtracti
     const prev = ends.get(l);
     if (!prev || tac.end.col >= prev.col) ends.set(l, { col: tac.end.col, goals: tac.goalsAfter });
   }
-  for (const [l, v] of ends) goalsAfterLine[l] = v.goals;
+  // エラーの出た行は、Lean がその場でゴールを閉じたことにするので「後の状態」を出さない（手前の行の状態を見せる）
+  const errorLines = new Set(messages.filter((m) => m.severity === "error" && !/^unsolved goals/i.test(m.text) && m.line >= 0).map((m) => m.line));
+  for (const [l, v] of ends) if (!errorLines.has(l)) goalsAfterLine[l] = v.goals;
   const hasError = messages.some((m) => m.severity === "error");
   const usesSorry = messages.some((m) => /declaration uses 'sorry'/.test(m.text));
   const axioms = [...new Set(raw.declarations.flatMap((d) => d.axioms))];
@@ -156,7 +158,7 @@ export function readPractice(t: PracticeTemplate, body: string, raw: RawExtracti
   const status: PracticeResult["status"] = empty
     ? "empty"
     : hasError
-      ? messages.some((m) => m.severity === "error" && !/^unsolved goals/.test(m.text))
+      ? messages.some((m) => m.severity === "error" && !/^unsolved goals/i.test(m.text))
         ? "error"
         : "incomplete"
       : problems.length > 0
@@ -182,8 +184,13 @@ export function goalsAtLine(result: PracticeResult, line: number): { goals: Goal
 // ---------------------------------------------------------------------------
 // 教材との照合
 
+/** 表記の違い（¬x ∈ A と x ∉ A など、読み込んだ Mathlib の範囲で変わる）をそろえる */
 function norm(s: string): string {
-  return s.replace(/\s+/g, " ").trim();
+  return s
+    .replace(/\s+/g, " ")
+    .replace(/¬\s*([^\s()¬]+) ∈ /g, "$1 ∉ ")
+    .replace(/¬\s*([^\s()¬]+) = /g, "$1 ≠ ")
+    .trim();
 }
 
 /** 学習者のゴールと同じ「前の状態」を持つ教材の手を探す（ゴールの命題で比べる） */
