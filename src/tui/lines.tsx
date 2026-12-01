@@ -111,6 +111,7 @@ export function clipLine(line: Line, width: number): Line {
       if (w < width) out.push({ text: "…" });
       break;
     } else {
+      if (width - w <= 0) break; // 残りが無ければ「…」も足さない（足すと 1 桁はみ出し、端末で折り返して画面がずれる）
       const t = truncate(s.text, width - w);
       if (t) out.push({ ...s, text: t });
       break;
