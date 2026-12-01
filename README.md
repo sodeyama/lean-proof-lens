@@ -18,7 +18,8 @@ Lean 4 の証明を一手ずつ、紙の証明（数式・図・日本語）と�
 ## 起動（利用者向け）
 
 必要なもの：Node.js 20 以上、[elan](https://github.com/leanprover/elan)（Lean のツールチェーン管理）。
-任意：`claude` か `codex` の CLI（AI のチューター）、`ffmpeg` と `whisper`（音声入力、macOS）。
+任意：`claude` か `codex` の CLI（AI のチューター）、`ffmpeg` と `whisper`（音声入力、macOS）、
+[terminal-math](https://github.com/sodeyama/terminal-math) の `tmath`（数式を TeX の組版で画像にする）。
 
 ```sh
 npm install
@@ -43,6 +44,15 @@ npm start -- 1               # 教材の番号か ID（intro-inter-subset など
 | 押して話す | `Ctrl+R` で録音開始、もう一度押すと停止して文字起こし。結果は入力欄に入るので、確かめて Enter |
 | テキストの操作 | `/next` `/prev` `/go 3` `/go dm.split` `/back` `/diagram outside` `/tutor claude` `/lesson 3` `/help` |
 
+### 数式の画像（terminal-math）
+
+`tmath` があり、端末が Kitty グラフィックスの Unicode プレースホルダを描ける（Ghostty・kitty・herdr・WezTerm）とき、
+定理・TeX 断片・説明文の `$…$`・チューターの返答の数式を、`tmath mod-render` で組版した画像で出す。
+起動時に全教材の数式をまとめて組版して端末に送り（仮想配置 `U=1`、画像 ID は 1〜255）、画面にはプレースホルダの文字を書くので、
+ink の再描画や折り返しにそのまま乗る。tmux の中では passthrough で包む（`allow-passthrough on` が要る）。
+画像にできないとき（`tmath` が無い、端末が分からない、組版に失敗した、幅に収まらない）は、今までどおり Unicode の文字で出す。
+`t` で TeX の原表記にすると画像は出さない。起動時のチューター欄に、どちらで出しているかを書く。
+
 数式の選択（左）と Lean の範囲（右）と図の領域は、どれも「いまの一手」一つを共有している。
 Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲と前後の状態が、同時に変わる。
 チューターの返答は画面を動かさない（別の手についての返答には「（dm.unfold について）」と付く）。
@@ -59,6 +69,9 @@ Lean の行を選ぶと左の手と図が、左の手を移すと Lean の範囲
 | `LPL_MIC` | 録音デバイス（ffmpeg avfoundation） | `:default` |
 | `LPL_WHISPER_MODEL` | 文字起こしのモデル | `small` |
 | `LPL_SAY_VOICE` | 読み上げの声（macOS の say） | `Kyoko` |
+| `LPL_MATH_IMAGES` | `1` で端末の判定を飛ばして数式を画像に、`0` で文字に | 対応する端末なら画像 |
+| `LPL_TMATH_BIN` | tmath の場所 | `tmath` |
+| `LPL_MATH_FG` | 数式の画像の色（`#rrggbb`） | `#f0b4ff` |
 
 - **外部に送るもの**：claude / codex を選んでいるときだけ、質問・選択中の一手の Lean コードと前後の状態・教材の説明・直前のやり取り 2 件を、それぞれの CLI 経由で Anthropic / OpenAI に送る。画面のチューター欄に送り先を常に出す。固定ヒントは何も送らない。
 - **音声**：録音は ffmpeg、文字起こしは手元の whisper。音声は外部に送らない。録音・文字起こしの一時ファイルはすぐ消す。
