@@ -1,15 +1,15 @@
 {
   "id": "deriv-linear",
-  "title": "Calculus: linearity of the derivative",
+  "title": "Calculus: reading the linearity of the derivative, (a f + g)' = a f' + g'",
   "order": 710,
   "leanFile": "LeanProofLens/Lessons/DerivLinear.lean",
   "field": "Calculus",
-  "intro": "(3x² + x)' = 6x + 1: multiply (x²)' = 2x by 3 and add x' = 1. The derivative preserves constant multiples and sums.",
+  "intro": "Differentiation preserves constant multiples and sums, so a polynomial can be differentiated term by term. With the example (3x² + x)' = 6x + 1, we check each line of the route in Lean.",
   "course": "Derivatives",
   "learn": [
-    "The power rule (xⁿ)' = n xⁿ⁻¹",
-    "Derivatives of constant multiples and sums",
-    "Match the derivative by computation (convert and ring)"
+    "Constant multiples come outside",
+    "Sums are differentiated separately and added",
+    "Example: (3x² + x)' = 6x + 1"
   ],
   "prerequisites": [],
   "minutes": 15,
@@ -141,6 +141,132 @@
         }
       ],
       "caption": "Where the derivative 6x + 1 is 0 (x = −1/6), the function turns around"
+    },
+    {
+      "id": "f.dq7",
+      "kind": "values",
+      "var": "h",
+      "at": [
+        1,
+        0.1,
+        0.01,
+        0.001
+      ],
+      "rows": [
+        {
+          "label": "(f(1+h) - f(1))/h",
+          "expr": "(3*(1+h)^2 + (1+h) - 4)/h"
+        }
+      ],
+      "caption": "The difference quotient of f(x) = 3x² + x at x = 1, computed. It approaches 7"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "deriv-lin",
+      "title": "Linearity of the derivative",
+      "statement": {
+        "ja": "Constant multiples and sums can be taken outside the derivative.",
+        "tex": "(a f + g)' = a f' + g', \\qquad (3x^2 + x)' = 3 \\cdot 2x + 1 = 6x + 1"
+      },
+      "decls": [
+        "LeanProofLens.DerivLinear.deriv_poly"
+      ],
+      "factors": [
+        {
+          "id": "dl.lin",
+          "expr": "(a f + g)' = a f' + g'",
+          "tex": "(a f + g)' = a f' + g'",
+          "means": "Linearity: the derivative preserves constant multiples and sums",
+          "evidence": "definition",
+          "names": [
+            "HasDerivAt.const_mul",
+            "HasDerivAt.add"
+          ],
+          "children": [
+            {
+              "id": "dl.c",
+              "expr": "a f'",
+              "tex": "a f'",
+              "means": "A constant multiple comes outside (stretching the graph by a multiplies slopes by a)",
+              "evidence": "definition",
+              "names": [
+                "HasDerivAt.const_mul"
+              ]
+            },
+            {
+              "id": "dl.s",
+              "expr": "+ g'",
+              "tex": "+ g'",
+              "means": "A sum is differentiated term by term (adding heights adds slopes)",
+              "evidence": "definition",
+              "names": [
+                "HasDerivAt.add"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dl.ex",
+          "expr": "(3x² + x)' = 6x + 1",
+          "tex": "= 6x + 1",
+          "means": "An example. At x = 1 the slope is 7",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ],
+          "figureIds": [
+            "f.lin"
+          ]
+        },
+        {
+          "id": "dl.num",
+          "expr": "A table of difference quotients",
+          "means": "At x = 1 the difference quotient approaches 7",
+          "evidence": "sampled",
+          "figureIds": [
+            "f.dq7"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "dl.r1",
+          "expr": "(3x² + x)'",
+          "means": "The function to differentiate",
+          "evidence": "explained"
+        },
+        {
+          "id": "dl.r2",
+          "expr": "= 3 (x²)' + (x)'",
+          "means": "Take the constant multiple and the sum outside",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ]
+        },
+        {
+          "id": "dl.r3",
+          "expr": "= 3 · 2x + 1",
+          "means": "(x²)' = 2x and x' = 1",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ]
+        },
+        {
+          "id": "dl.r4",
+          "expr": "= 6x + 1",
+          "means": "Simplify",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.lin"
+      ]
     }
   ]
 }

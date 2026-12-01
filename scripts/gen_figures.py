@@ -322,6 +322,8 @@ F["metropolis-hastings"] = {
         svgfig("f.min", 320, 130, f'<rect x="60" y="30" width="50" height="80" fill="{{blue}}" fill-opacity="0.4" stroke="{{blue}}"/><rect x="150" y="60" width="50" height="50" fill="{{green}}" fill-opacity="0.4" stroke="{{green}}"/>'
                + line(40, 60, 230, 60, "yellow", 1.6, dash=True) + t(78, 124, "a", "blue", 13) + t(168, 124, "b", "green", 13) + t(236, 64, "min(a, b)", "yellow", 12),
                "a に受理確率 min(1, b/a) を掛けると、a と b の小さいほうになる", "Multiplying a by the acceptance probability min(1, b/a) gives the smaller of a and b"),
+        kind("f.mcmc", {"kind": "mcmc", "target": "0.6*exp(-(x+1.2)^2/0.5) + 0.4*exp(-(x-1.5)^2/0.98)", "step": 1, "steps": 20000, "seed": 7, "range": [-3.5, 4], "label": "target pi"},
+             "提案を α で受理して 2 万歩。訪れた点のヒストグラムが目標の π に重なる（種を固定）", "Accepting proposals with α for 20,000 steps: the histogram of visited points matches the target π (fixed seed)"),
     ],
     "parts": {"lemma": ["f.min"], "balance": ["f.flow"], "prob": ["f.min"]},
     "steps": {"mh.comm": ["f.flow"]},
@@ -329,27 +331,37 @@ F["metropolis-hastings"] = {
 
 
 # ---- 線形代数・微分積分・最適化 -----------------------------------------------------------
-F["linear-zero"] = {
-    "figures": [kind("f.map", {"kind": "map", "name": "f", "from": {"label": "V", "items": ["0", "v", "2v"]}, "to": {"label": "W", "items": ["0", "f(v)", "2 f(v)"]}, "arrows": [[0, 0], [1, 1], [2, 2]], "highlightFrom": [0], "highlightTo": [0]},
-                     "線形写像は 0 を 0 に、v の 2 倍を f(v) の 2 倍に送る", "A linear map sends 0 to 0, and twice v to twice f(v)")],
-    "parts": {"main": ["f.map"]},
-    "steps": {"lz.map": ["f.map"]},
-}
-F["linear-ker-add"] = {
-    "figures": [kind("f.ker", {"kind": "map", "name": "f", "from": {"label": "V", "items": ["x", "y", "x + y", "z"]}, "to": {"label": "W", "items": ["0", "f(z)"]}, "arrows": [[0, 0], [1, 0], [2, 0], [3, 1]], "highlightFrom": [0, 1, 2], "highlightTo": [0]},
-                     "核（0 に送られる元）の二つを足しても、また 0 に送られる", "Adding two elements of the kernel (sent to 0) gives another element sent to 0")],
-    "parts": {"main": ["f.ker"]},
-    "steps": {"ka.hyp": ["f.ker"]},
+F["linear-map"] = {
+    "figures": [
+        kind("f.grid", {"kind": "linmap", "matrix": [[1.4, 0.5], [0.25, 1]], "vectors": [{"v": [1.5, 0], "label": "au"}, {"v": [0, 1], "label": "bv"}]},
+             "格子は格子に、平行四辺形は平行四辺形に写る。原点は動かない（a = 1.5, b = 1）", "The grid maps to a grid and the parallelogram to a parallelogram; the origin stays put (a = 1.5, b = 1)"),
+        kind("f.map", {"kind": "map", "name": "f", "from": {"label": "V", "items": ["0", "v", "2v"]}, "to": {"label": "W", "items": ["0", "f(v)", "2 f(v)"]}, "arrows": [[0, 0], [1, 1], [2, 2]], "highlightFrom": [0], "highlightTo": [0]},
+             "線形写像は 0 を 0 に、v の 2 倍を f(v) の 2 倍に送る", "A linear map sends 0 to 0, and twice v to twice f(v)"),
+        kind("f.ker", {"kind": "map", "name": "f", "from": {"label": "V", "items": ["x", "y", "x + y", "z"]}, "to": {"label": "W", "items": ["0", "f(z)"]}, "arrows": [[0, 0], [1, 0], [2, 0], [3, 1]], "highlightFrom": [0, 1, 2], "highlightTo": [0]},
+             "核（0 に送られる元）の二つを足しても、また 0 に送られる", "Adding two elements of the kernel (sent to 0) gives another element sent to 0"),
+    ],
+    "parts": {"zero": ["f.map"], "kernel": ["f.ker"]},
+    "steps": {"lz.map": ["f.map"], "ka.hyp": ["f.ker"]},
 }
 F["deriv-square"] = {
-    "figures": [kind("f.tangent", {"kind": "function", "x": [-0.5, 2.2], "y": [-1.5, 4.5], "curves": [{"expr": "x^2", "label": "y = x²"}, {"expr": "2*x - 1", "label": "slope 2 at x = 1", "color": "yellow"}], "points": [{"x": 1, "y": 1, "label": "(1, 1)"}]},
-                     "y = x² の x = 1 での接線の傾きは 2 · 1 = 2", "The tangent to y = x² at x = 1 has slope 2 · 1 = 2")],
-    "parts": {"main": ["f.tangent"]},
-    "steps": {"ds.prod": ["f.tangent"]},
+    "figures": [
+        kind("f.secant", {"kind": "function", "x": [0.3, 2.3], "y": [-0.5, 5], "curves": [{"expr": "x^2", "label": "y = x²"}, {"expr": "3*(x - 1) + 1", "label": "h = 1: slope 3", "color": "pink"}, {"expr": "2.5*(x - 1) + 1", "label": "h = 0.5: slope 2.5", "color": "yellow"}, {"expr": "2*(x - 1) + 1", "label": "tangent: slope 2", "color": "green"}], "points": [{"x": 1, "y": 1, "label": "x = 1"}, {"x": 2, "y": 4, "color": "pink"}, {"x": 1.5, "y": 2.25}]},
+             "x = 1 からの割線（h = 1, 0.5）は、h を小さくすると接線（傾き 2）に近づく", "Secants from x = 1 (h = 1, 0.5) approach the tangent (slope 2) as h shrinks"),
+        kind("f.dq", {"kind": "values", "var": "h", "at": [1, 0.5, 0.1, 0.01, 0.001], "rows": [{"label": "((1+h)^2 - 1)/h", "expr": "((1+h)^2 - 1)/h"}, {"label": "2 + h", "expr": "2 + h"}]},
+             "x = 1 での差分商を計算した表。2 + h と同じ値で、h → 0 で 2 に近づく", "The difference quotient at x = 1, computed. It equals 2 + h and approaches 2 as h → 0"),
+        kind("f.tangent", {"kind": "function", "x": [-0.5, 2.2], "y": [-1.5, 4.5], "curves": [{"expr": "x^2", "label": "y = x²"}, {"expr": "2*x - 1", "label": "slope 2 at x = 1", "color": "yellow"}], "points": [{"x": 1, "y": 1, "label": "(1, 1)"}]},
+             "y = x² の x = 1 での接線の傾きは 2 · 1 = 2", "The tangent to y = x² at x = 1 has slope 2 · 1 = 2"),
+    ],
+    "parts": {"quot": ["f.dq"], "limit": ["f.secant"], "product": ["f.tangent"]},
+    "steps": {"ds.prod": ["f.tangent"], "dsq.def": ["f.secant"]},
 }
 F["deriv-linear"] = {
-    "figures": [kind("f.lin", {"kind": "function", "x": [-1.2, 1.2], "curves": [{"expr": "3*x^2 + x", "label": "3x² + x"}, {"expr": "6*x + 1", "label": "(3x² + x)' = 6x + 1", "color": "pink"}], "vlines": [{"x": -1/6, "label": "x = −1/6"}]},
-                     "導関数 6x + 1 が 0 になる x = −1/6 で、元の関数は向きを変える", "Where the derivative 6x + 1 is 0 (x = −1/6), the function turns around")],
+    "figures": [
+        kind("f.lin", {"kind": "function", "x": [-1.2, 1.2], "curves": [{"expr": "3*x^2 + x", "label": "3x² + x"}, {"expr": "6*x + 1", "label": "(3x² + x)' = 6x + 1", "color": "pink"}], "vlines": [{"x": -1/6, "label": "x = −1/6"}]},
+             "導関数 6x + 1 が 0 になる x = −1/6 で、元の関数は向きを変える", "Where the derivative 6x + 1 is 0 (x = −1/6), the function turns around"),
+        kind("f.dq7", {"kind": "values", "var": "h", "at": [1, 0.1, 0.01, 0.001], "rows": [{"label": "(f(1+h) - f(1))/h", "expr": "(3*(1+h)^2 + (1+h) - 4)/h"}]},
+             "f(x) = 3x² + x の x = 1 での差分商を計算した表。7 に近づく", "The difference quotient of f(x) = 3x² + x at x = 1, computed. It approaches 7"),
+    ],
     "parts": {"main": ["f.lin"]},
     "steps": {"dl.add": ["f.lin"]},
 }

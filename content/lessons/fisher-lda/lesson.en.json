@@ -1,10 +1,10 @@
 {
   "id": "fisher-lda",
-  "title": "Statistics: Fisher's discriminant analysis (the maximum of the criterion)",
+  "title": "Statistics: reading Fisher's criterion J(w)",
   "order": 340,
   "leanFile": "LeanProofLens/Lessons/Fisher.lean",
   "field": "Statistics",
-  "intro": "To separate two classes by projecting onto one direction w, Fisher's criterion J(w) = (wᵀ(μ₁ − μ₀))² / (wᵀ S_W w) is maximized by w = S_W⁻¹(μ₁ − μ₀). With the inner product ⟨u, v⟩ = uᵀ S_W v, this is exactly the Cauchy–Schwarz inequality.",
+  "intro": "Two classes are separated by projecting onto a direction w. J(w) is the gap between the means divided by the spread within the classes. We split the formula into parts and check in Lean its maximum and the direction that attains it.",
   "course": "Multivariate analysis",
   "learn": [
     "Rewrite the criterion J(w) with the inner product given by the within-class scatter S_W",
@@ -264,6 +264,105 @@
         "label": "w"
       },
       "caption": "Projecting onto w = S_W⁻¹(μ₁ − μ₀) separates the two classes well (example points)"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "fisher",
+      "title": "Fisher's criterion",
+      "statement": {
+        "ja": "The squared gap between the projected means, divided by the projected within-class spread. The larger, the better the classes separate.",
+        "tex": "J(w) = \\frac{(w^\\top(\\mu_1 - \\mu_0))^2}{w^\\top S_W w}"
+      },
+      "decls": [
+        "LeanProofLens.Fisher.fisherJ_le",
+        "LeanProofLens.Fisher.fisherJ_self"
+      ],
+      "factors": [
+        {
+          "id": "fd.num",
+          "expr": "(wᵀ(μ₁ − μ₀))²",
+          "tex": "(w^\\top(\\mu_1 - \\mu_0))^2",
+          "means": "The squared difference of the projected means: how far apart the classes are",
+          "evidence": "explained"
+        },
+        {
+          "id": "fd.den",
+          "expr": "wᵀ S_W w",
+          "tex": "w^\\top S_W w",
+          "means": "The within-class spread after projecting (sum of variances)",
+          "evidence": "explained"
+        },
+        {
+          "id": "fd.inner",
+          "expr": "⟨u, v⟩ = uᵀ S_W v,  d = S_W⁻¹(μ₁ − μ₀)",
+          "means": "With this inner product, J(w) = ⟨w, d⟩² / ⟨w, w⟩",
+          "evidence": "definition",
+          "explain": "If $S_W$ is positive definite, $\\langle u, v\\rangle = u^\\top S_W v$ is an inner product. With $d = S_W^{-1}(\\mu_1 - \\mu_0)$, $w^\\top(\\mu_1 - \\mu_0) = \\langle w, d\\rangle$ and $w^\\top S_W w = \\langle w, w\\rangle$.",
+          "names": [
+            "inner"
+          ]
+        },
+        {
+          "id": "fd.max",
+          "expr": "J(w) ≤ ⟨d, d⟩",
+          "means": "No direction exceeds the bound (Cauchy–Schwarz)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_le"
+          ]
+        },
+        {
+          "id": "fd.arg",
+          "expr": "Maximal at w = S_W⁻¹(μ₁ − μ₀)",
+          "means": "This direction attains the bound: the best projection",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_self"
+          ],
+          "figureIds": [
+            "f.lda"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "fd.r1",
+          "expr": "J(w) = ⟨w, d⟩² / ⟨w, w⟩",
+          "means": "The form with the new inner product (the definition fisherJ)",
+          "evidence": "definition"
+        },
+        {
+          "id": "fd.r2",
+          "expr": "≤ ⟨w, w⟩⟨d, d⟩ / ⟨w, w⟩",
+          "means": "Cauchy–Schwarz ⟨w, d⟩² ≤ ⟨w, w⟩⟨d, d⟩",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_le"
+          ]
+        },
+        {
+          "id": "fd.r3",
+          "expr": "= ⟨d, d⟩",
+          "means": "Cancel ⟨w, w⟩ > 0",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_le"
+          ]
+        },
+        {
+          "id": "fd.r4",
+          "expr": "J(d) = ⟨d, d⟩",
+          "means": "w = d attains the bound",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_self"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.lda"
+      ]
     }
   ]
 }

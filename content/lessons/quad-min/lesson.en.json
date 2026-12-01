@@ -1,6 +1,6 @@
 {
   "id": "quad-min",
-  "title": "Optimization: the minimum of x² − 2x",
+  "title": "Optimization: reading the minimum of x² − 2x by completing the square",
   "order": 800,
   "leanFile": "LeanProofLens/Lessons/QuadMin.lean",
   "field": "Optimization",
@@ -142,6 +142,92 @@
         }
       ],
       "caption": "The parabola never goes below y = −1 and reaches it exactly at x = 1"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "quad",
+      "title": "Completing the square",
+      "statement": {
+        "ja": "Rewriting x² − 2x as (x − 1)² − 1 shows the minimum −1 and where it is attained, x = 1.",
+        "tex": "x^2 - 2x = (x - 1)^2 - 1 \\ge -1"
+      },
+      "decls": [
+        "LeanProofLens.QuadMin.quad_ge",
+        "LeanProofLens.QuadMin.quad_at_one"
+      ],
+      "factors": [
+        {
+          "id": "qm.sq",
+          "expr": "(x − 1)²",
+          "tex": "(x - 1)^2",
+          "means": "The squared distance between x and 1. Always ≥ 0, and 0 only at x = 1",
+          "evidence": "explained"
+        },
+        {
+          "id": "qm.min",
+          "expr": "≥ −1",
+          "tex": "\\ge -1",
+          "means": "At least −1 for every x",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.at",
+          "expr": "−1 at x = 1",
+          "means": "Exactly −1 at x = 1 (the minimum)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_at_one"
+          ],
+          "figureIds": [
+            "f.min"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "qm.r1",
+          "expr": "(x − 1)² ≥ 0",
+          "means": "A square is ≥ 0",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.r2",
+          "expr": "(x − 1)² = x² − 2x + 1",
+          "means": "Expand",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.r3",
+          "expr": "x² − 2x ≥ −1",
+          "means": "Move the 1 across",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.r4",
+          "expr": "1² − 2 · 1 = −1",
+          "means": "Attained at x = 1",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_at_one"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.min"
+      ]
     }
   ]
 }

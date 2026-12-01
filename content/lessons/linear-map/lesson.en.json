@@ -1,0 +1,399 @@
+{
+  "id": "linear-map",
+  "title": "Linear algebra: reading the formula of a linear map, f(au + bv) = a f(u) + b f(v)",
+  "order": 600,
+  "leanFile": "LeanProofLens/Lessons/Linear.lean",
+  "field": "Linear algebra",
+  "intro": "A linear map is one where \"stretch and add, then map\" gives the same result as \"map, then stretch and add\". We split the formula into parts to follow its meaning, and check in Lean two consequences: f(0) = 0, and the kernel is closed under addition.",
+  "course": "Linear maps",
+  "learn": [
+    "What each side of the linearity formula does",
+    "In the plane it means multiplying by a matrix (a grid maps to a grid)",
+    "What follows from it: f(0) = 0, and the kernel is closed under addition"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "zero",
+      "decl": "LeanProofLens.Linear.map_zero'",
+      "title": "0 goes to 0",
+      "statement": {
+        "ja": "For a linear map f, f(0) = 0.",
+        "tex": "f(0) = 0"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.map"
+      ]
+    },
+    {
+      "id": "kernel",
+      "decl": "LeanProofLens.Linear.ker_add",
+      "title": "Closed under addition",
+      "statement": {
+        "ja": "If f(x) = 0 and f(y) = 0, then f(x + y) = 0.",
+        "tex": "f(x) = 0,\\ f(y) = 0 \\Rightarrow f(x + y) = 0"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.ker"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "lz.smul",
+      "tex": "0 = 0 \\cdot 0"
+    },
+    {
+      "id": "lz.map",
+      "tex": "f(c\\,v) = c\\,f(v)"
+    },
+    {
+      "id": "ka.add",
+      "tex": "f(x + y) = f(x) + f(y)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "lz.smul",
+      "title": "Write 0 as a scalar multiple",
+      "text": "Rewrite the vector $0$ as $0 \\cdot 0$ (the scalar 0 times 0).",
+      "changed": "The goal became f (0 • 0) = 0.",
+      "why": "Zero times any vector is 0 (zero_smul), used right to left.",
+      "syntax": "rw [← zero_smul ℝ (0 : V)]. The arrow uses the equation right to left.",
+      "texIds": [
+        "lz.smul"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "Once 0 is a scalar multiple, what can you use?"
+      ]
+    },
+    {
+      "stepId": "lz.map",
+      "title": "Pull the scalar out by linearity",
+      "text": "By linearity $f(c\\,v) = c\\,f(v)$, $f(0 \\cdot 0) = 0 \\cdot f(0)$.",
+      "changed": "The goal became 0 • f 0 = 0.",
+      "why": "A linear map preserves scalar multiplication (map_smul).",
+      "syntax": "rw [f.map_smul].",
+      "texIds": [
+        "lz.map"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "Can a scalar inside f come out?"
+      ],
+      "figureIds": [
+        "f.map"
+      ]
+    },
+    {
+      "stepId": "lz.zero",
+      "title": "Zero times anything is 0",
+      "text": "$0 \\cdot f(0) = 0$, so $f(0) = 0$.",
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "Zero times any vector is 0 (zero_smul).",
+      "syntax": "exact zero_smul ℝ (f 0).",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "What is 0 times a vector?"
+      ]
+    },
+    {
+      "stepId": "ka.add",
+      "title": "Split the sum",
+      "text": "By linearity, $f(x + y) = f(x) + f(y)$.",
+      "changed": "The goal became f x + f y = 0.",
+      "why": "A linear map preserves sums (map_add).",
+      "syntax": "rw [map_add].",
+      "texIds": [
+        "ka.add"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "Can a sum inside f come out?"
+      ]
+    },
+    {
+      "stepId": "ka.hyp",
+      "title": "Use the hypotheses",
+      "text": "Rewriting with $f(x) = 0$ and $f(y) = 0$ gives $0 + 0 = 0$.",
+      "changed": "The goal became 0 + 0 = 0.",
+      "why": "The hypotheses hx and hy, used as rewrites.",
+      "syntax": "rw [hx, hy].",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "What are f x and f y equal to?"
+      ],
+      "figureIds": [
+        "f.ker"
+      ]
+    },
+    {
+      "stepId": "ka.zero",
+      "title": "0 + 0 = 0",
+      "text": "$0 + 0 = 0$, so $x + y$ is in the kernel too.",
+      "changed": "The goal was closed (the proof is complete).",
+      "why": "Adding 0 changes nothing (add_zero).",
+      "syntax": "exact add_zero 0.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "What is 0 plus 0?"
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "id": "linear",
+      "title": "Linear maps preserve stretching and adding",
+      "statement": {
+        "ja": "\"Stretch and add, then map\" is the same as \"map, then stretch and add\".",
+        "tex": "f(a u + b v) = a\\,f(u) + b\\,f(v)"
+      },
+      "decls": [
+        "LeanProofLens.Linear.map_zero'",
+        "LeanProofLens.Linear.ker_add"
+      ],
+      "factors": [
+        {
+          "id": "lm.comb",
+          "expr": "a u + b v",
+          "tex": "a u + b v",
+          "means": "u stretched by a plus v stretched by b (the diagonal of a parallelogram)",
+          "evidence": "explained",
+          "figureIds": [
+            "f.grid"
+          ]
+        },
+        {
+          "id": "lm.def",
+          "expr": "f(au + bv) = a f(u) + b f(v)",
+          "tex": "f(a u + b v) = a\\,f(u) + b\\,f(v)",
+          "means": "The definition of linear. LinearMap in Mathlib (map_add and map_smul)",
+          "evidence": "definition",
+          "names": [
+            "LinearMap",
+            "LinearMap.map_add",
+            "LinearMap.map_smul"
+          ],
+          "children": [
+            {
+              "id": "lm.left",
+              "expr": "f(au + bv)",
+              "tex": "f(a u + b v)",
+              "means": "Stretch and add, then map",
+              "evidence": "explained"
+            },
+            {
+              "id": "lm.right",
+              "expr": "a f(u) + b f(v)",
+              "tex": "a\\,f(u) + b\\,f(v)",
+              "means": "Map, then stretch and add",
+              "evidence": "explained"
+            }
+          ]
+        },
+        {
+          "id": "lm.mat",
+          "expr": "f(x) = A x",
+          "means": "In the plane, multiplying by a 2×2 matrix. The columns of A are f(e₁), f(e₂)",
+          "evidence": "definition",
+          "explain": "A linear map of the plane is determined by where the basis vectors $e_1, e_2$ go. If $x = x_1 e_1 + x_2 e_2$ then $f(x) = x_1 f(e_1) + x_2 f(e_2)$; the matrix $A$ lists these. In the figure, the grid maps to a grid and the parallelogram to a parallelogram.",
+          "names": [
+            "Matrix.mulVecLin"
+          ],
+          "figureIds": [
+            "f.grid"
+          ]
+        },
+        {
+          "id": "lm.zero",
+          "expr": "f(0) = 0",
+          "means": "The case a = b = 0. The origin does not move",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ],
+          "figureIds": [
+            "f.map"
+          ]
+        },
+        {
+          "id": "lm.ker",
+          "expr": "f(x) = 0, f(y) = 0 ⇒ f(x + y) = 0",
+          "means": "Directions crushed to 0 (the kernel) stay inside when added",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.ker_add"
+          ],
+          "figureIds": [
+            "f.ker"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "lm.r1",
+          "expr": "f(0) = f(0 · 0)",
+          "means": "Write the zero vector as 0 times something",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ]
+        },
+        {
+          "id": "lm.r2",
+          "expr": "= 0 · f(0)",
+          "means": "Linearity (constant multiples come outside)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ]
+        },
+        {
+          "id": "lm.r3",
+          "expr": "= 0",
+          "means": "Zero times anything is zero",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.grid"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.grid",
+      "kind": "linmap",
+      "matrix": [
+        [
+          1.4,
+          0.5
+        ],
+        [
+          0.25,
+          1
+        ]
+      ],
+      "vectors": [
+        {
+          "v": [
+            1.5,
+            0
+          ],
+          "label": "au"
+        },
+        {
+          "v": [
+            0,
+            1
+          ],
+          "label": "bv"
+        }
+      ],
+      "caption": "The grid maps to a grid and the parallelogram to a parallelogram; the origin stays put (a = 1.5, b = 1)"
+    },
+    {
+      "id": "f.map",
+      "kind": "map",
+      "name": "f",
+      "from": {
+        "label": "V",
+        "items": [
+          "0",
+          "v",
+          "2v"
+        ]
+      },
+      "to": {
+        "label": "W",
+        "items": [
+          "0",
+          "f(v)",
+          "2 f(v)"
+        ]
+      },
+      "arrows": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "highlightFrom": [
+        0
+      ],
+      "highlightTo": [
+        0
+      ],
+      "caption": "A linear map sends 0 to 0, and twice v to twice f(v)"
+    },
+    {
+      "id": "f.ker",
+      "kind": "map",
+      "name": "f",
+      "from": {
+        "label": "V",
+        "items": [
+          "x",
+          "y",
+          "x + y",
+          "z"
+        ]
+      },
+      "to": {
+        "label": "W",
+        "items": [
+          "0",
+          "f(z)"
+        ]
+      },
+      "arrows": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "highlightFrom": [
+        0,
+        1,
+        2
+      ],
+      "highlightTo": [
+        0
+      ],
+      "caption": "Adding two elements of the kernel (sent to 0) gives another element sent to 0"
+    }
+  ]
+}

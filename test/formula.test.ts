@@ -69,6 +69,38 @@ describe("式の lens：画面", () => {
   });
 });
 
+describe("式の lens：道筋（式変形を一行ずつ）", () => {
+  const all = lessons();
+  const d = all.find((l) => l.content.id === "deriv-square")!;
+  const ctx = { lessons: all, lesson: d, infos: {} };
+  const f = d.content.formulas![0]!;
+  const state = { ...initialState(all.indexOf(d)), stepIndex: 0, showTexSource: true };
+
+  it("定理以外の 8 本は式のページで、検査を通る", () => {
+    for (const id of ["deriv-square", "deriv-linear", "linear-map", "fisher-lda", "metropolis-hastings", "speed-zones", "quad-min", "product-max"]) {
+      const l = all.find((x) => x.content.id === id)!;
+      expect(l.content.formulas?.length, id).toBe(1);
+      expect(validateLesson(l.content, l.proof), id).toEqual([]);
+      // 教材のどの宣言も、式のページに入っている
+      expect(new Set(l.content.parts.map((p) => p.decl)), id).toEqual(new Set(l.content.formulas![0]!.decls));
+    }
+  });
+
+  it("部品の表の下に道筋が出る。行は a, b, c … で、確かさの印が付く", () => {
+    const out = text(lensLines(ctx, [], [0], state, 140, 80, false));
+    expect(out).toContain("道筋");
+    expect(out).toMatch(/ c {2}= 2x \+ h +Lean で証明/);
+    expect(out).toMatch(/ e {2}x = 1: .+数値で確認/);
+  });
+
+  it("Lean で証明した道筋の行を開くと、その行の補題の手が並ぶ", () => {
+    const k = f.factors.length + 2; // 道筋の c
+    const open = text(lensLines(ctx, [{ focus: { kind: "factor", id: f.route![2]!.id }, from: k }], [k], state, 140, 200, false));
+    expect(open).toContain("rw [div_eq_iff hh]");
+    expect(open).toContain("✓ ゴールなし");
+  });
+});
+
 describe("式の lens：文字で出すときの TeX", async () => {
   const { texToUnicode } = await import("../src/core/tex.ts");
   it("色の指定は捨てて中身だけ。\\tfrac は分数、^{\\top} は ᵀ", () => {

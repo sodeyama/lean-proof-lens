@@ -1,15 +1,15 @@
 {
   "id": "metropolis-hastings",
-  "title": "統計：メトロポリス・ヘイスティングス法（詳細釣り合い）",
+  "title": "統計：メトロポリス・ヘイスティングス法の受理確率を読む",
   "order": 350,
   "leanFile": "LeanProofLens/Lessons/Metropolis.lean",
   "field": "統計学",
-  "intro": "ベイズ統計で事後分布 π からサンプルを作るメトロポリス・ヘイスティングス法。提案 y を確率 α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y))) で受理すると、x→y と y→x の流れが等しくなる（詳細釣り合い）。両方の流れが「二つの重みの小さいほう」になるのが要。",
+  "intro": "提案 x → y を確率 α(x, y) で受け入れる。α の各部分が何をしているかを追い、確率として意味があること（0 < α ≤ 1）と詳細釣り合いを Lean で、長く回すと目標の分布に近づくことを乱数で確かめる。",
   "course": "ベイズ統計",
   "learn": [
-    "受理確率 α を min で書き、掛け算を min の中に配る",
-    "a · min(1, b/a) = min(a, b)：流れは二つの重みの小さいほう",
-    "詳細釣り合い π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x) と、α が確率（0 < α ≤ 1）であること"
+    "π の比：行き先のほうが確からしければ受け入れやすい",
+    "q の比：提案の偏りを打ち消す",
+    "詳細釣り合い：どちら向きの流れも min(a, b)"
   ],
   "prerequisites": [
     "rewrite-calc"
@@ -246,6 +246,130 @@
       "h": 130,
       "svg": "<rect x=\"60\" y=\"30\" width=\"50\" height=\"80\" fill=\"{blue}\" fill-opacity=\"0.4\" stroke=\"{blue}\"/><rect x=\"150\" y=\"60\" width=\"50\" height=\"50\" fill=\"{green}\" fill-opacity=\"0.4\" stroke=\"{green}\"/><line x1=\"40\" y1=\"60\" x2=\"230\" y2=\"60\" stroke=\"{yellow}\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\"/><text x=\"78\" y=\"124\" fill=\"{blue}\" font-size=\"13\" >a</text><text x=\"168\" y=\"124\" fill=\"{green}\" font-size=\"13\" >b</text><text x=\"236\" y=\"64\" fill=\"{yellow}\" font-size=\"12\" >min(a, b)</text>",
       "caption": "a に受理確率 min(1, b/a) を掛けると、a と b の小さいほうになる"
+    },
+    {
+      "id": "f.mcmc",
+      "kind": "mcmc",
+      "target": "0.6*exp(-(x+1.2)^2/0.5) + 0.4*exp(-(x-1.5)^2/0.98)",
+      "step": 1,
+      "steps": 20000,
+      "seed": 7,
+      "range": [
+        -3.5,
+        4
+      ],
+      "label": "target pi",
+      "caption": "提案を α で受理して 2 万歩。訪れた点のヒストグラムが目標の π に重なる（種を固定）"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "mh",
+      "title": "MH 法の受理確率",
+      "statement": {
+        "ja": "提案 x → y を受け入れる確率。",
+        "tex": "\\alpha(x, y) = \\min\\left(1, \\frac{\\pi(y)}{\\pi(x)} \\cdot \\frac{q(y \\to x)}{q(x \\to y)}\\right)"
+      },
+      "decls": [
+        "LeanProofLens.Metropolis.mul_min_one_div",
+        "LeanProofLens.Metropolis.detailed_balance",
+        "LeanProofLens.Metropolis.accept_prob_mem"
+      ],
+      "factors": [
+        {
+          "id": "mh.pi",
+          "expr": "π(y) / π(x)",
+          "tex": "\\frac{\\pi(y)}{\\pi(x)}",
+          "means": "行き先のほうが確からしければ 1 以上。比なので π の正規化定数は要らない",
+          "evidence": "explained"
+        },
+        {
+          "id": "mh.q",
+          "expr": "q(y→x) / q(x→y)",
+          "tex": "\\frac{q(y \\to x)}{q(x \\to y)}",
+          "means": "提案の偏りを打ち消す補正。q が対称なら 1（メトロポリス法）",
+          "evidence": "explained"
+        },
+        {
+          "id": "mh.min",
+          "expr": "min(1, ·)",
+          "tex": "\\min",
+          "means": "確率として 0 < α ≤ 1",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.accept_prob_mem"
+          ],
+          "figureIds": [
+            "f.min"
+          ]
+        },
+        {
+          "id": "mh.bal",
+          "expr": "π(x)q(x→y)α(x,y) = π(y)q(y→x)α(y,x)",
+          "means": "詳細釣り合い：どちら向きの流れも min(a, b)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.mul_min_one_div",
+            "LeanProofLens.Metropolis.detailed_balance"
+          ],
+          "figureIds": [
+            "f.flow"
+          ]
+        },
+        {
+          "id": "mh.stat",
+          "expr": "π が定常分布",
+          "means": "釣り合いの式を x について足すと、π は 1 歩で変わらない",
+          "evidence": "explained"
+        },
+        {
+          "id": "mh.conv",
+          "expr": "長く回すと π に近づく",
+          "means": "訪れた点のヒストグラムが π に重なる",
+          "evidence": "sampled",
+          "figureIds": [
+            "f.mcmc"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "mh.r1",
+          "expr": "π(x) q(x→y) α(x, y) = a · min(1, b/a)",
+          "means": "a = π(x)q(x→y)、b = π(y)q(y→x) と置く",
+          "evidence": "definition"
+        },
+        {
+          "id": "mh.r2",
+          "expr": "= min(a, b)",
+          "means": "a > 0 を min の中に配る",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.mul_min_one_div"
+          ]
+        },
+        {
+          "id": "mh.r3",
+          "expr": "= min(b, a)",
+          "means": "min は順によらない",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.detailed_balance"
+          ]
+        },
+        {
+          "id": "mh.r4",
+          "expr": "= b · min(1, a/b) = π(y) q(y→x) α(y, x)",
+          "means": "同じ補題を逆向きに使う",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.detailed_balance"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.mcmc"
+      ]
     }
   ]
 }

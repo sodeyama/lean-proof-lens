@@ -1,25 +1,51 @@
 {
   "id": "deriv-square",
-  "title": "微分積分：x · x の導関数は 2x",
+  "title": "微分積分：微分の定義で x² の導関数を読む",
   "order": 700,
   "leanFile": "LeanProofLens/Lessons/DerivSquare.lean",
   "field": "微分積分",
-  "intro": "恒等関数 y ↦ y の微分係数は 1。積の微分 (uv)' = u'v + uv' で (x · x)' = 1 · x + x · 1 = 2x。",
+  "intro": "瞬間の傾きは、割線の傾き（差分商）の行き先。x² の差分商は 2x + h に等しいので、h → 0 で 2x になる。式を部品と道筋に分けて意味を追い、道筋の各行を Lean で確かめる。",
   "course": "微分",
   "learn": [
-    "恒等関数の微分係数は 1",
-    "積の微分 (uv)' = u'v + uv'",
-    "2x = 1 · x + x · 1 と書き直して合わせる"
+    "差分商は割線の傾き",
+    "差分商を展開すると 2x + h",
+    "h → 0 で 2x（微分係数の定義）"
   ],
   "prerequisites": [],
   "minutes": 15,
   "parts": [
     {
-      "id": "main",
-      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
-      "title": "積の微分",
+      "id": "quot",
+      "decl": "LeanProofLens.DerivSquare.diffQuot_sq",
+      "title": "差分商は 2x + h",
       "statement": {
-        "ja": "x · x は点 x で微分係数 2x をもつ。",
+        "ja": "h ≠ 0 なら ((x + h)² − x²) / h = 2x + h。",
+        "tex": "\\frac{(x+h)^2 - x^2}{h} = 2x + h"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.dq"
+      ]
+    },
+    {
+      "id": "limit",
+      "decl": "LeanProofLens.DerivSquare.deriv_sq",
+      "title": "差分商の行き先",
+      "statement": {
+        "ja": "x² は点 x で微分係数 2x をもつ（差分商の極限として）。",
+        "tex": "(x^2)' = \\lim_{h \\to 0} \\frac{(x+h)^2 - x^2}{h} = 2x"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.secant"
+      ]
+    },
+    {
+      "id": "product",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "title": "別の道：積の微分",
+      "statement": {
+        "ja": "x · x は点 x で微分係数 2x をもつ（積の微分から）。",
         "tex": "(x \\cdot x)' = 2x"
       },
       "notes": [],
@@ -36,12 +62,132 @@
     {
       "id": "ds.eq",
       "tex": "2x = 1 \\cdot x + x \\cdot 1"
+    },
+    {
+      "id": "dq.eq",
+      "tex": "\\frac{(x+h)^2 - x^2}{h} = 2x + h"
+    },
+    {
+      "id": "dq.mul",
+      "tex": "(x+h)^2 - x^2 = (2x + h)h"
+    },
+    {
+      "id": "dsq.def",
+      "tex": "f'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}"
+    },
+    {
+      "id": "dsq.lim",
+      "tex": "\\lim_{h \\to 0} (2x + h) = 2x"
     }
   ],
   "diagram": {
     "kind": "none"
   },
   "steps": [
+    {
+      "stepId": "dq.mul",
+      "title": "h を掛けた形にする",
+      "text": "$h \\neq 0$ なので、$\\frac{A}{h} = B$ は $A = B h$ と同じ。両辺に h を掛けた形にする。",
+      "changed": "ゴールが (x + h) ^ 2 - x ^ 2 = (2 * x + h) * h になった。",
+      "why": "div_eq_iff：h ≠ 0 なら a / h = b ↔ a = b * h。",
+      "syntax": "rw [div_eq_iff hh]。",
+      "texIds": [
+        "dq.mul"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "割り算を消すには？"
+      ]
+    },
+    {
+      "stepId": "dq.ring",
+      "title": "展開して比べる",
+      "text": "両辺を展開すると、どちらも $2xh + h^2$。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "多項式の等式は ring で確かめられる。",
+      "syntax": "ring。",
+      "texIds": [
+        "dq.eq"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "両辺を展開すると？"
+      ]
+    },
+    {
+      "stepId": "dsq.def",
+      "title": "微分係数の定義に戻す",
+      "text": "$(x^2)' = 2x$ を「差分商 $\\frac{(x+h)^2 - x^2}{h}$ が h → 0（h ≠ 0）で 2x に近づく」と言い換える。",
+      "changed": "ゴールが Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x)) になった。",
+      "why": "hasDerivAt_iff_tendsto_slope_zero：微分係数は差分商の極限。",
+      "syntax": "rw [hasDerivAt_iff_tendsto_slope_zero]。",
+      "texIds": [
+        "dsq.def"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "微分係数を差分商で言うと？"
+      ],
+      "figureIds": [
+        "f.secant"
+      ]
+    },
+    {
+      "stepId": "dsq.lim",
+      "title": "2x + h の行き先",
+      "text": "$2x + h$ は h → 0 で $2x$ に近づく（定数と h の和。h が 0 に近づく）。",
+      "changed": "仮定 hlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x)) が加わった。",
+      "why": "定数の極限は定数、h の極限は 0。和の極限は極限の和。",
+      "syntax": "have hlim : … := by …（tendsto_const_nhds.add tendsto_id）。",
+      "texIds": [
+        "dsq.lim"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "2x + h は h → 0 でどこへ？"
+      ]
+    },
+    {
+      "stepId": "dsq.congr",
+      "title": "差分商を 2x + h に取り替える",
+      "text": "h ≠ 0 の近くで差分商と $2x + h$ が等しければ、行き先も同じ。示すことは、その等しさだけになる。",
+      "changed": "ゴールが「0 の近く（0 を除く）で、2x + h と差分商が等しい」になった。",
+      "why": "Tendsto.congr'：近くで等しい関数は、同じ行き先をもつ。",
+      "syntax": "refine hlim.congr' ?_。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "hlim と行き先が同じと言うには？"
+      ]
+    },
+    {
+      "stepId": "dsq.near",
+      "title": "h ≠ 0 の h を一つ取る",
+      "text": "0 の近くの、0 でない h を一つ取る（仮定 hh : h ≠ 0）。",
+      "changed": "仮定 hh : h ∈ {0}ᶜ が加わり、ゴールが 2 * x + h = h⁻¹ • ((x + h) ^ 2 - x ^ 2) になった。",
+      "why": "self_mem_nhdsWithin：𝓝[≠] 0 では、h ≠ 0 がいつも成り立つ。",
+      "syntax": "filter_upwards [self_mem_nhdsWithin] with h hh。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "h ≠ 0 をどう仮定に入れる？"
+      ]
+    },
+    {
+      "stepId": "dsq.quot",
+      "title": "差分商は 2x + h",
+      "text": "$h^{-1}((x+h)^2 - x^2)$ は差分商そのもの。補題 diffQuot_sq で $2x + h$ に等しい。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "smul_eq_mul・inv_mul_eq_div で割り算の形にし、diffQuot_sq で書き換える。",
+      "syntax": "rw [smul_eq_mul, inv_mul_eq_div, diffQuot_sq x h hh]。",
+      "texIds": [
+        "dq.eq"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "差分商を 2x + h に直す補題は？"
+      ]
+    },
     {
       "stepId": "ds.prod",
       "title": "積の微分を当てる",
@@ -91,6 +237,79 @@
   ],
   "figures": [
     {
+      "id": "f.secant",
+      "kind": "function",
+      "x": [
+        0.3,
+        2.3
+      ],
+      "y": [
+        -0.5,
+        5
+      ],
+      "curves": [
+        {
+          "expr": "x^2",
+          "label": "y = x²"
+        },
+        {
+          "expr": "3*(x - 1) + 1",
+          "label": "h = 1: slope 3",
+          "color": "pink"
+        },
+        {
+          "expr": "2.5*(x - 1) + 1",
+          "label": "h = 0.5: slope 2.5",
+          "color": "yellow"
+        },
+        {
+          "expr": "2*(x - 1) + 1",
+          "label": "tangent: slope 2",
+          "color": "green"
+        }
+      ],
+      "points": [
+        {
+          "x": 1,
+          "y": 1,
+          "label": "x = 1"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "color": "pink"
+        },
+        {
+          "x": 1.5,
+          "y": 2.25
+        }
+      ],
+      "caption": "x = 1 からの割線（h = 1, 0.5）は、h を小さくすると接線（傾き 2）に近づく"
+    },
+    {
+      "id": "f.dq",
+      "kind": "values",
+      "var": "h",
+      "at": [
+        1,
+        0.5,
+        0.1,
+        0.01,
+        0.001
+      ],
+      "rows": [
+        {
+          "label": "((1+h)^2 - 1)/h",
+          "expr": "((1+h)^2 - 1)/h"
+        },
+        {
+          "label": "2 + h",
+          "expr": "2 + h"
+        }
+      ],
+      "caption": "x = 1 での差分商を計算した表。2 + h と同じ値で、h → 0 で 2 に近づく"
+    },
+    {
       "id": "f.tangent",
       "kind": "function",
       "x": [
@@ -120,6 +339,135 @@
         }
       ],
       "caption": "y = x² の x = 1 での接線の傾きは 2 · 1 = 2"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "deriv-sq",
+      "title": "微分の定義：x² の導関数は 2x",
+      "statement": {
+        "ja": "瞬間の傾き ＝ 割線の傾きの行き先。x から x + h までの平均の傾きを取り、h を 0 に近づける。",
+        "tex": "(x^2)' = \\lim_{h \\to 0} \\frac{(x+h)^2 - x^2}{h} = \\lim_{h \\to 0} (2x + h) = 2x"
+      },
+      "decls": [
+        "LeanProofLens.DerivSquare.diffQuot_sq",
+        "LeanProofLens.DerivSquare.deriv_sq",
+        "LeanProofLens.DerivSquare.deriv_mul_self"
+      ],
+      "factors": [
+        {
+          "id": "ds.dq",
+          "expr": "((x+h)² − x²) / h",
+          "tex": "\\frac{(x+h)^2 - x^2}{h}",
+          "means": "割線の傾き（平均の変化率）",
+          "evidence": "definition",
+          "explain": "x と x + h の 2 点を結ぶ直線（割線）の傾き。高さの増え $(x+h)^2 - x^2$ を、横の増え $h$ で割る。h ≠ 0 のときだけ意味がある。",
+          "lines": [
+            "(f(x+h) − f(x)) / h",
+            "f(y) = y²"
+          ],
+          "names": [
+            "slope"
+          ],
+          "figureIds": [
+            "f.secant"
+          ],
+          "children": [
+            {
+              "id": "ds.num",
+              "expr": "(x+h)² − x²",
+              "tex": "(x+h)^2 - x^2",
+              "means": "x から x + h へ進んだときの、高さの増え",
+              "evidence": "explained",
+              "explain": "展開すると $x^2$ が消えて $2xh + h^2$。h に比例する部分 $2xh$ と、h² の部分に分かれる。",
+              "lines": [
+                "(x+h)² − x² = 2xh + h²"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ds.lim",
+          "expr": "lim h→0",
+          "tex": "\\lim_{h \\to 0}",
+          "means": "h を 0 に近づけた行き先。Mathlib の HasDerivAt",
+          "evidence": "definition",
+          "explain": "Mathlib の HasDerivAt f f' x は「差分商が h → 0（h ≠ 0）で f' に近づく」と言い換えられる（hasDerivAt_iff_tendsto_slope_zero）。",
+          "names": [
+            "HasDerivAt",
+            "hasDerivAt_iff_tendsto_slope_zero"
+          ]
+        },
+        {
+          "id": "ds.res",
+          "expr": "2x",
+          "tex": "= 2x",
+          "means": "接線の傾き。x = 1 なら 2",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.deriv_sq"
+          ],
+          "figureIds": [
+            "f.tangent"
+          ]
+        },
+        {
+          "id": "ds.prod",
+          "expr": "別の道：(x · x)' = 1·x + x·1",
+          "means": "積の微分 (uv)' = u'v + uv' からも 2x が出る",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.deriv_mul_self"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "ds.r1",
+          "expr": "((x+h)² − x²) / h",
+          "means": "差分商。h ≠ 0 のときだけ意味がある",
+          "evidence": "explained"
+        },
+        {
+          "id": "ds.r2",
+          "expr": "= (2xh + h²) / h",
+          "means": "(x+h)² を展開すると x² が消える",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.diffQuot_sq"
+          ]
+        },
+        {
+          "id": "ds.r3",
+          "expr": "= 2x + h",
+          "means": "h で割る。h の分だけ割線は接線より急",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.diffQuot_sq"
+          ]
+        },
+        {
+          "id": "ds.r4",
+          "expr": "→ 2x   (h → 0)",
+          "means": "残った h が消える。微分係数の定義どおり",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.deriv_sq"
+          ]
+        },
+        {
+          "id": "ds.r5",
+          "expr": "x = 1:  3, 2.5, 2.1, 2.01, 2.001",
+          "means": "差分商を計算した数表。2 に近づく",
+          "evidence": "sampled",
+          "figureIds": [
+            "f.dq"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.secant"
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "speed-zones",
-  "title": "Statistics: speed zones and boundary values",
+  "title": "Statistics: reading the speed-zone formula (half-open intervals)",
   "order": 330,
   "leanFile": "LeanProofLens/Lessons/SpeedZones.lean",
   "field": "Statistics",
@@ -331,6 +331,73 @@
         }
       ],
       "caption": "The boundary b is not in the lower zone but is in the upper one, so the zones do not overlap"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "zones",
+      "title": "Speed zones",
+      "statement": {
+        "ja": "A speed v is in zone k if b_k ≤ v < b_{k+1}.",
+        "tex": "\\mathrm{zone}(v) = k \\iff b_k \\le v < b_{k+1}"
+      },
+      "decls": [
+        "LeanProofLens.SpeedZones.boundary_not_in_lower",
+        "LeanProofLens.SpeedZones.boundary_in_upper",
+        "LeanProofLens.SpeedZones.zones_disjoint"
+      ],
+      "factors": [
+        {
+          "id": "sz.ico",
+          "expr": "b_k ≤ v < b_{k+1}",
+          "tex": "b_k \\le v < b_{k+1}",
+          "means": "The half-open interval [b_k, b_{k+1}): includes the left end, not the right",
+          "evidence": "definition",
+          "names": [
+            "Set.Ico",
+            "Set.mem_Ico"
+          ]
+        },
+        {
+          "id": "sz.lower",
+          "expr": "b ∉ [a, b)",
+          "means": "The boundary value is not in the lower zone",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.boundary_not_in_lower"
+          ]
+        },
+        {
+          "id": "sz.upper",
+          "expr": "b ∈ [b, c)",
+          "means": "The boundary value is in the upper zone",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.boundary_in_upper"
+          ]
+        },
+        {
+          "id": "sz.disj",
+          "expr": "[a, b) ∩ [b, c) = ∅",
+          "means": "Neighbouring zones do not overlap",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.zones_disjoint"
+          ],
+          "figureIds": [
+            "f.zones"
+          ]
+        },
+        {
+          "id": "sz.count",
+          "expr": "Counts add up to the total",
+          "means": "Every speed is in exactly one zone, so the counts add up to the total",
+          "evidence": "explained"
+        }
+      ],
+      "figureIds": [
+        "f.zones"
+      ]
     }
   ]
 }

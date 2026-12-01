@@ -1,25 +1,51 @@
 {
   "id": "deriv-square",
-  "title": "Calculus: the derivative of x · x is 2x",
+  "title": "Calculus: reading the derivative of x² from the definition",
   "order": 700,
   "leanFile": "LeanProofLens/Lessons/DerivSquare.lean",
   "field": "Calculus",
-  "intro": "The identity y ↦ y has derivative 1. The product rule (uv)' = u'v + uv' gives (x · x)' = 1 · x + x · 1 = 2x.",
+  "intro": "The instantaneous slope is where the slope of a secant (the difference quotient) goes. For x² the difference quotient equals 2x + h, so it goes to 2x as h → 0. We split the formula into parts and a route, and check each line of the route in Lean.",
   "course": "Derivatives",
   "learn": [
-    "The identity has derivative 1",
-    "The product rule (uv)' = u'v + uv'",
-    "Rewrite 2x as 1 · x + x · 1 to match"
+    "The difference quotient is the slope of a secant",
+    "Expanding it gives 2x + h",
+    "As h → 0 it goes to 2x (the definition of the derivative)"
   ],
   "prerequisites": [],
   "minutes": 15,
   "parts": [
     {
-      "id": "main",
-      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
-      "title": "The product rule",
+      "id": "quot",
+      "decl": "LeanProofLens.DerivSquare.diffQuot_sq",
+      "title": "The difference quotient is 2x + h",
       "statement": {
-        "ja": "x · x has derivative 2x at x.",
+        "ja": "If h ≠ 0 then ((x + h)² − x²) / h = 2x + h.",
+        "tex": "\\frac{(x+h)^2 - x^2}{h} = 2x + h"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.dq"
+      ]
+    },
+    {
+      "id": "limit",
+      "decl": "LeanProofLens.DerivSquare.deriv_sq",
+      "title": "Where the difference quotient goes",
+      "statement": {
+        "ja": "x² has derivative 2x at x (as the limit of the difference quotient).",
+        "tex": "(x^2)' = \\lim_{h \\to 0} \\frac{(x+h)^2 - x^2}{h} = 2x"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.secant"
+      ]
+    },
+    {
+      "id": "product",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "title": "Another route: the product rule",
+      "statement": {
+        "ja": "x · x has derivative 2x at x (by the product rule).",
         "tex": "(x \\cdot x)' = 2x"
       },
       "notes": [],
@@ -36,12 +62,132 @@
     {
       "id": "ds.eq",
       "tex": "2x = 1 \\cdot x + x \\cdot 1"
+    },
+    {
+      "id": "dq.eq",
+      "tex": "\\frac{(x+h)^2 - x^2}{h} = 2x + h"
+    },
+    {
+      "id": "dq.mul",
+      "tex": "(x+h)^2 - x^2 = (2x + h)h"
+    },
+    {
+      "id": "dsq.def",
+      "tex": "f'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}"
+    },
+    {
+      "id": "dsq.lim",
+      "tex": "\\lim_{h \\to 0} (2x + h) = 2x"
     }
   ],
   "diagram": {
     "kind": "none"
   },
   "steps": [
+    {
+      "stepId": "dq.mul",
+      "title": "Multiply through by h",
+      "text": "Since $h \\neq 0$, $\\frac{A}{h} = B$ is the same as $A = B h$. Multiply both sides by h.",
+      "changed": "The goal became (x + h) ^ 2 - x ^ 2 = (2 * x + h) * h.",
+      "why": "div_eq_iff: if h ≠ 0 then a / h = b ↔ a = b * h.",
+      "syntax": "rw [div_eq_iff hh].",
+      "texIds": [
+        "dq.mul"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "How do we get rid of the division?"
+      ]
+    },
+    {
+      "stepId": "dq.ring",
+      "title": "Expand and compare",
+      "text": "Expanding both sides gives $2xh + h^2$ on each.",
+      "changed": "The goal is closed (the proof is complete).",
+      "why": "Polynomial identities are checked by ring.",
+      "syntax": "ring.",
+      "texIds": [
+        "dq.eq"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "What do both sides expand to?"
+      ]
+    },
+    {
+      "stepId": "dsq.def",
+      "title": "Go back to the definition of the derivative",
+      "text": "Restate $(x^2)' = 2x$ as \"the difference quotient $\\frac{(x+h)^2 - x^2}{h}$ tends to 2x as h → 0 with h ≠ 0\".",
+      "changed": "The goal became Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x)).",
+      "why": "hasDerivAt_iff_tendsto_slope_zero: the derivative is the limit of the difference quotient.",
+      "syntax": "rw [hasDerivAt_iff_tendsto_slope_zero].",
+      "texIds": [
+        "dsq.def"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "How is the derivative expressed with the difference quotient?"
+      ],
+      "figureIds": [
+        "f.secant"
+      ]
+    },
+    {
+      "stepId": "dsq.lim",
+      "title": "Where 2x + h goes",
+      "text": "$2x + h$ tends to $2x$ as h → 0 (a constant plus h, and h goes to 0).",
+      "changed": "A hypothesis hlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x)) was added.",
+      "why": "The limit of a constant is the constant, the limit of h is 0, and the limit of a sum is the sum of limits.",
+      "syntax": "have hlim : … := by … (tendsto_const_nhds.add tendsto_id).",
+      "texIds": [
+        "dsq.lim"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "Where does 2x + h go as h → 0?"
+      ]
+    },
+    {
+      "stepId": "dsq.congr",
+      "title": "Swap the difference quotient for 2x + h",
+      "text": "If the difference quotient equals $2x + h$ near h = 0 (with h ≠ 0), they have the same limit. What is left is that equality.",
+      "changed": "The goal became: near 0 (excluding 0), 2x + h equals the difference quotient.",
+      "why": "Tendsto.congr': functions that agree nearby have the same limit.",
+      "syntax": "refine hlim.congr' ?_.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "How do we say it has the same limit as hlim?"
+      ]
+    },
+    {
+      "stepId": "dsq.near",
+      "title": "Take one h ≠ 0",
+      "text": "Take an h near 0 with h ≠ 0 (hypothesis hh : h ≠ 0).",
+      "changed": "A hypothesis hh : h ∈ {0}ᶜ was added and the goal became 2 * x + h = h⁻¹ • ((x + h) ^ 2 - x ^ 2).",
+      "why": "self_mem_nhdsWithin: in 𝓝[≠] 0, h ≠ 0 always holds.",
+      "syntax": "filter_upwards [self_mem_nhdsWithin] with h hh.",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "How do we get h ≠ 0 as a hypothesis?"
+      ]
+    },
+    {
+      "stepId": "dsq.quot",
+      "title": "The difference quotient is 2x + h",
+      "text": "$h^{-1}((x+h)^2 - x^2)$ is the difference quotient itself, equal to $2x + h$ by the lemma diffQuot_sq.",
+      "changed": "The goal is closed (the proof is complete).",
+      "why": "smul_eq_mul and inv_mul_eq_div turn it into a division, and diffQuot_sq rewrites it.",
+      "syntax": "rw [smul_eq_mul, inv_mul_eq_div, diffQuot_sq x h hh].",
+      "texIds": [
+        "dq.eq"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "Which lemma turns the difference quotient into 2x + h?"
+      ]
+    },
     {
       "stepId": "ds.prod",
       "title": "Apply the product rule",
@@ -91,6 +237,79 @@
   ],
   "figures": [
     {
+      "id": "f.secant",
+      "kind": "function",
+      "x": [
+        0.3,
+        2.3
+      ],
+      "y": [
+        -0.5,
+        5
+      ],
+      "curves": [
+        {
+          "expr": "x^2",
+          "label": "y = x²"
+        },
+        {
+          "expr": "3*(x - 1) + 1",
+          "label": "h = 1: slope 3",
+          "color": "pink"
+        },
+        {
+          "expr": "2.5*(x - 1) + 1",
+          "label": "h = 0.5: slope 2.5",
+          "color": "yellow"
+        },
+        {
+          "expr": "2*(x - 1) + 1",
+          "label": "tangent: slope 2",
+          "color": "green"
+        }
+      ],
+      "points": [
+        {
+          "x": 1,
+          "y": 1,
+          "label": "x = 1"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "color": "pink"
+        },
+        {
+          "x": 1.5,
+          "y": 2.25
+        }
+      ],
+      "caption": "Secants from x = 1 (h = 1, 0.5) approach the tangent (slope 2) as h shrinks"
+    },
+    {
+      "id": "f.dq",
+      "kind": "values",
+      "var": "h",
+      "at": [
+        1,
+        0.5,
+        0.1,
+        0.01,
+        0.001
+      ],
+      "rows": [
+        {
+          "label": "((1+h)^2 - 1)/h",
+          "expr": "((1+h)^2 - 1)/h"
+        },
+        {
+          "label": "2 + h",
+          "expr": "2 + h"
+        }
+      ],
+      "caption": "The difference quotient at x = 1, computed. It equals 2 + h and approaches 2 as h → 0"
+    },
+    {
       "id": "f.tangent",
       "kind": "function",
       "x": [
@@ -120,6 +339,135 @@
         }
       ],
       "caption": "The tangent to y = x² at x = 1 has slope 2 · 1 = 2"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "deriv-sq",
+      "title": "The definition of the derivative: (x²)' = 2x",
+      "statement": {
+        "ja": "The instantaneous slope is where the slope of a secant goes. Take the average slope from x to x + h, and let h go to 0.",
+        "tex": "(x^2)' = \\lim_{h \\to 0} \\frac{(x+h)^2 - x^2}{h} = \\lim_{h \\to 0} (2x + h) = 2x"
+      },
+      "decls": [
+        "LeanProofLens.DerivSquare.diffQuot_sq",
+        "LeanProofLens.DerivSquare.deriv_sq",
+        "LeanProofLens.DerivSquare.deriv_mul_self"
+      ],
+      "factors": [
+        {
+          "id": "ds.dq",
+          "expr": "((x+h)² − x²) / h",
+          "tex": "\\frac{(x+h)^2 - x^2}{h}",
+          "means": "The slope of a secant (the average rate of change)",
+          "evidence": "definition",
+          "explain": "The slope of the line (secant) through the two points x and x + h: the rise $(x+h)^2 - x^2$ divided by the run $h$. It only makes sense when h ≠ 0.",
+          "lines": [
+            "(f(x+h) − f(x)) / h",
+            "f(y) = y²"
+          ],
+          "names": [
+            "slope"
+          ],
+          "figureIds": [
+            "f.secant"
+          ],
+          "children": [
+            {
+              "id": "ds.num",
+              "expr": "(x+h)² − x²",
+              "tex": "(x+h)^2 - x^2",
+              "means": "How much the height grows from x to x + h",
+              "evidence": "explained",
+              "explain": "Expanding, $x^2$ cancels and $2xh + h^2$ is left: a part proportional to h, $2xh$, and a part of size h².",
+              "lines": [
+                "(x+h)² − x² = 2xh + h²"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ds.lim",
+          "expr": "lim h→0",
+          "tex": "\\lim_{h \\to 0}",
+          "means": "Where it goes as h approaches 0. HasDerivAt in Mathlib",
+          "evidence": "definition",
+          "explain": "In Mathlib, HasDerivAt f f' x can be restated as \"the difference quotient tends to f' as h → 0 with h ≠ 0\" (hasDerivAt_iff_tendsto_slope_zero).",
+          "names": [
+            "HasDerivAt",
+            "hasDerivAt_iff_tendsto_slope_zero"
+          ]
+        },
+        {
+          "id": "ds.res",
+          "expr": "2x",
+          "tex": "= 2x",
+          "means": "The slope of the tangent. At x = 1 it is 2",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.deriv_sq"
+          ],
+          "figureIds": [
+            "f.tangent"
+          ]
+        },
+        {
+          "id": "ds.prod",
+          "expr": "Another route: (x · x)' = 1·x + x·1",
+          "means": "The product rule (uv)' = u'v + uv' also gives 2x",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.deriv_mul_self"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "ds.r1",
+          "expr": "((x+h)² − x²) / h",
+          "means": "The difference quotient. Only meaningful when h ≠ 0",
+          "evidence": "explained"
+        },
+        {
+          "id": "ds.r2",
+          "expr": "= (2xh + h²) / h",
+          "means": "Expanding (x+h)², the x² cancels",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.diffQuot_sq"
+          ]
+        },
+        {
+          "id": "ds.r3",
+          "expr": "= 2x + h",
+          "means": "Divide by h. The secant is steeper than the tangent by h",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.diffQuot_sq"
+          ]
+        },
+        {
+          "id": "ds.r4",
+          "expr": "→ 2x   (h → 0)",
+          "means": "The leftover h vanishes, exactly as the definition says",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivSquare.deriv_sq"
+          ]
+        },
+        {
+          "id": "ds.r5",
+          "expr": "x = 1:  3, 2.5, 2.1, 2.01, 2.001",
+          "means": "A table of computed difference quotients. They approach 2",
+          "evidence": "sampled",
+          "figureIds": [
+            "f.dq"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.secant"
+      ]
     }
   ]
 }

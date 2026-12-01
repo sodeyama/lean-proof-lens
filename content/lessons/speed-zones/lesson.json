@@ -1,6 +1,6 @@
 {
   "id": "speed-zones",
-  "title": "統計：速度ゾーンと境界値",
+  "title": "統計：速度ゾーンの式（半開区間）を読む",
   "order": 330,
   "leanFile": "LeanProofLens/Lessons/SpeedZones.lean",
   "field": "統計学",
@@ -331,6 +331,73 @@
         }
       ],
       "caption": "境界の b は下のゾーンに入らず、上のゾーンに入る。二つのゾーンは重ならない"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "zones",
+      "title": "速度ゾーン",
+      "statement": {
+        "ja": "速度 v は、b_k 以上 b_{k+1} 未満ならゾーン k に入る。",
+        "tex": "\\mathrm{zone}(v) = k \\iff b_k \\le v < b_{k+1}"
+      },
+      "decls": [
+        "LeanProofLens.SpeedZones.boundary_not_in_lower",
+        "LeanProofLens.SpeedZones.boundary_in_upper",
+        "LeanProofLens.SpeedZones.zones_disjoint"
+      ],
+      "factors": [
+        {
+          "id": "sz.ico",
+          "expr": "b_k ≤ v < b_{k+1}",
+          "tex": "b_k \\le v < b_{k+1}",
+          "means": "左は含み、右は含まない半開区間 [b_k, b_{k+1})",
+          "evidence": "definition",
+          "names": [
+            "Set.Ico",
+            "Set.mem_Ico"
+          ]
+        },
+        {
+          "id": "sz.lower",
+          "expr": "b ∉ [a, b)",
+          "means": "境界値は下のゾーンに入らない",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.boundary_not_in_lower"
+          ]
+        },
+        {
+          "id": "sz.upper",
+          "expr": "b ∈ [b, c)",
+          "means": "境界値は上のゾーンに入る",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.boundary_in_upper"
+          ]
+        },
+        {
+          "id": "sz.disj",
+          "expr": "[a, b) ∩ [b, c) = ∅",
+          "means": "隣のゾーンは重ならない",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.zones_disjoint"
+          ],
+          "figureIds": [
+            "f.zones"
+          ]
+        },
+        {
+          "id": "sz.count",
+          "expr": "度数を足すと全体",
+          "means": "どの速度もちょうど 1 つのゾーンに入るので、度数の合計は件数に等しい",
+          "evidence": "explained"
+        }
+      ],
+      "figureIds": [
+        "f.zones"
+      ]
     }
   ]
 }

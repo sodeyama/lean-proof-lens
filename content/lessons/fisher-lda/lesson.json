@@ -1,10 +1,10 @@
 {
   "id": "fisher-lda",
-  "title": "統計：フィッシャーの判別分析（判別基準の最大値）",
+  "title": "統計：フィッシャーの判別基準 J(w) を読む",
   "order": 340,
   "leanFile": "LeanProofLens/Lessons/Fisher.lean",
   "field": "統計学",
-  "intro": "二つのクラスを一本の向き w に射影して分けるとき、フィッシャーの判別基準 J(w) = (wᵀ(μ₁ − μ₀))² / (wᵀ S_W w) を最大にする向きは w = S_W⁻¹(μ₁ − μ₀)。内積を ⟨u, v⟩ = uᵀ S_W v と取り直すと、これはコーシー＝シュワルツの不等式そのものになる。",
+  "intro": "二つのクラスを、ある向き w に射影して分ける。J(w) は「平均の離れ」を「クラスの中の散らばり」で割ったもの。式を部品に分け、最大値と最大にする向きを Lean で確かめる。",
   "course": "多変量解析",
   "learn": [
     "判別基準 J(w) を、クラス内の散らばり S_W で決まる内積で書き直す",
@@ -264,6 +264,105 @@
         "label": "w"
       },
       "caption": "w = S_W⁻¹(μ₁ − μ₀) の向きに射影すると、二つのクラスがよく分かれる（点は例）"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "fisher",
+      "title": "フィッシャーの判別基準",
+      "statement": {
+        "ja": "射影した平均の離れの二乗を、射影したクラス内の散らばりで割る。大きいほどよく分かれる。",
+        "tex": "J(w) = \\frac{(w^\\top(\\mu_1 - \\mu_0))^2}{w^\\top S_W w}"
+      },
+      "decls": [
+        "LeanProofLens.Fisher.fisherJ_le",
+        "LeanProofLens.Fisher.fisherJ_self"
+      ],
+      "factors": [
+        {
+          "id": "fd.num",
+          "expr": "(wᵀ(μ₁ − μ₀))²",
+          "tex": "(w^\\top(\\mu_1 - \\mu_0))^2",
+          "means": "射影した平均の差の二乗。クラスの離れ",
+          "evidence": "explained"
+        },
+        {
+          "id": "fd.den",
+          "expr": "wᵀ S_W w",
+          "tex": "w^\\top S_W w",
+          "means": "射影したクラス内の散らばり（分散の和）",
+          "evidence": "explained"
+        },
+        {
+          "id": "fd.inner",
+          "expr": "⟨u, v⟩ = uᵀ S_W v,  d = S_W⁻¹(μ₁ − μ₀)",
+          "means": "内積を取り直すと J(w) = ⟨w, d⟩² / ⟨w, w⟩",
+          "evidence": "definition",
+          "explain": "$S_W$ が正定値なら $\\langle u, v\\rangle = u^\\top S_W v$ は内積。$d = S_W^{-1}(\\mu_1 - \\mu_0)$ と置くと $w^\\top(\\mu_1 - \\mu_0) = \\langle w, d\\rangle$、$w^\\top S_W w = \\langle w, w\\rangle$。",
+          "names": [
+            "inner"
+          ]
+        },
+        {
+          "id": "fd.max",
+          "expr": "J(w) ≤ ⟨d, d⟩",
+          "means": "どの向きでも上界を超えない（コーシー＝シュワルツ）",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_le"
+          ]
+        },
+        {
+          "id": "fd.arg",
+          "expr": "w = S_W⁻¹(μ₁ − μ₀) で最大",
+          "means": "この向きで上界に届く。最適な射影の向き",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_self"
+          ],
+          "figureIds": [
+            "f.lda"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "fd.r1",
+          "expr": "J(w) = ⟨w, d⟩² / ⟨w, w⟩",
+          "means": "内積を取り直した形（fisherJ の定義）",
+          "evidence": "definition"
+        },
+        {
+          "id": "fd.r2",
+          "expr": "≤ ⟨w, w⟩⟨d, d⟩ / ⟨w, w⟩",
+          "means": "コーシー＝シュワルツ ⟨w, d⟩² ≤ ⟨w, w⟩⟨d, d⟩",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_le"
+          ]
+        },
+        {
+          "id": "fd.r3",
+          "expr": "= ⟨d, d⟩",
+          "means": "⟨w, w⟩ > 0 で約分",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_le"
+          ]
+        },
+        {
+          "id": "fd.r4",
+          "expr": "J(d) = ⟨d, d⟩",
+          "means": "w = d で上界に届く",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Fisher.fisherJ_self"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.lda"
+      ]
     }
   ]
 }

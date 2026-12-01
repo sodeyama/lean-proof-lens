@@ -1,15 +1,15 @@
 {
   "id": "deriv-linear",
-  "title": "微分積分：微分の線形性",
+  "title": "微分積分：微分の線形性 (a f + g)' = a f' + g' を読む",
   "order": 710,
   "leanFile": "LeanProofLens/Lessons/DerivLinear.lean",
   "field": "微分積分",
-  "intro": "(3x² + x)' = 6x + 1。(x²)' = 2x を 3 倍し、x' = 1 を足す。微分は定数倍と和を保つ。",
+  "intro": "微分は「定数倍」と「和」を保つ。だから多項式は項ごとに微分して足せばよい。例 (3x² + x)' = 6x + 1 で、道筋の各行を Lean で確かめる。",
   "course": "微分",
   "learn": [
-    "べき関数の微分 (xⁿ)' = n xⁿ⁻¹",
-    "定数倍と和の微分",
-    "微分係数の式を計算で合わせる（convert と ring）"
+    "定数倍は外に出る",
+    "和は別々に微分して足す",
+    "例：(3x² + x)' = 6x + 1"
   ],
   "prerequisites": [],
   "minutes": 15,
@@ -141,6 +141,132 @@
         }
       ],
       "caption": "導関数 6x + 1 が 0 になる x = −1/6 で、元の関数は向きを変える"
+    },
+    {
+      "id": "f.dq7",
+      "kind": "values",
+      "var": "h",
+      "at": [
+        1,
+        0.1,
+        0.01,
+        0.001
+      ],
+      "rows": [
+        {
+          "label": "(f(1+h) - f(1))/h",
+          "expr": "(3*(1+h)^2 + (1+h) - 4)/h"
+        }
+      ],
+      "caption": "f(x) = 3x² + x の x = 1 での差分商を計算した表。7 に近づく"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "deriv-lin",
+      "title": "微分の線形性",
+      "statement": {
+        "ja": "定数倍と和を、微分の外に出せる。",
+        "tex": "(a f + g)' = a f' + g', \\qquad (3x^2 + x)' = 3 \\cdot 2x + 1 = 6x + 1"
+      },
+      "decls": [
+        "LeanProofLens.DerivLinear.deriv_poly"
+      ],
+      "factors": [
+        {
+          "id": "dl.lin",
+          "expr": "(a f + g)' = a f' + g'",
+          "tex": "(a f + g)' = a f' + g'",
+          "means": "線形性：微分は定数倍と和を保つ",
+          "evidence": "definition",
+          "names": [
+            "HasDerivAt.const_mul",
+            "HasDerivAt.add"
+          ],
+          "children": [
+            {
+              "id": "dl.c",
+              "expr": "a f'",
+              "tex": "a f'",
+              "means": "定数倍は外に出る（グラフを縦に a 倍すると傾きも a 倍）",
+              "evidence": "definition",
+              "names": [
+                "HasDerivAt.const_mul"
+              ]
+            },
+            {
+              "id": "dl.s",
+              "expr": "+ g'",
+              "tex": "+ g'",
+              "means": "和は別々に微分して足す（高さを足せば傾きも足される）",
+              "evidence": "definition",
+              "names": [
+                "HasDerivAt.add"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dl.ex",
+          "expr": "(3x² + x)' = 6x + 1",
+          "tex": "= 6x + 1",
+          "means": "例。x = 1 で傾きは 7",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ],
+          "figureIds": [
+            "f.lin"
+          ]
+        },
+        {
+          "id": "dl.num",
+          "expr": "差分商の数表",
+          "means": "x = 1 で差分商が 7 に近づく",
+          "evidence": "sampled",
+          "figureIds": [
+            "f.dq7"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "dl.r1",
+          "expr": "(3x² + x)'",
+          "means": "微分したい関数",
+          "evidence": "explained"
+        },
+        {
+          "id": "dl.r2",
+          "expr": "= 3 (x²)' + (x)'",
+          "means": "定数倍と和を外に出す",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ]
+        },
+        {
+          "id": "dl.r3",
+          "expr": "= 3 · 2x + 1",
+          "means": "(x²)' = 2x と x' = 1",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ]
+        },
+        {
+          "id": "dl.r4",
+          "expr": "= 6x + 1",
+          "means": "まとめる",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.DerivLinear.deriv_poly"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.lin"
+      ]
     }
   ]
 }

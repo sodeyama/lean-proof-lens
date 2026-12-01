@@ -1,6 +1,6 @@
 {
   "id": "quad-min",
-  "title": "最適化：x² − 2x の最小値",
+  "title": "最適化：平方完成で x² − 2x の最小値を読む",
   "order": 800,
   "leanFile": "LeanProofLens/Lessons/QuadMin.lean",
   "field": "最適化",
@@ -142,6 +142,92 @@
         }
       ],
       "caption": "放物線はいつも y = −1 以上で、x = 1 でちょうど −1 に届く"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "quad",
+      "title": "平方完成",
+      "statement": {
+        "ja": "x² − 2x を (x − 1)² − 1 と書き直すと、最小値 −1 と、それを取る x = 1 が読める。",
+        "tex": "x^2 - 2x = (x - 1)^2 - 1 \\ge -1"
+      },
+      "decls": [
+        "LeanProofLens.QuadMin.quad_ge",
+        "LeanProofLens.QuadMin.quad_at_one"
+      ],
+      "factors": [
+        {
+          "id": "qm.sq",
+          "expr": "(x − 1)²",
+          "tex": "(x - 1)^2",
+          "means": "x と 1 の離れの二乗。いつも 0 以上で、x = 1 のときだけ 0",
+          "evidence": "explained"
+        },
+        {
+          "id": "qm.min",
+          "expr": "≥ −1",
+          "tex": "\\ge -1",
+          "means": "どの x でも −1 以上",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.at",
+          "expr": "x = 1 で −1",
+          "means": "x = 1 でちょうど −1 に届く（最小値）",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_at_one"
+          ],
+          "figureIds": [
+            "f.min"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "qm.r1",
+          "expr": "(x − 1)² ≥ 0",
+          "means": "二乗は 0 以上",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.r2",
+          "expr": "(x − 1)² = x² − 2x + 1",
+          "means": "展開する",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.r3",
+          "expr": "x² − 2x ≥ −1",
+          "means": "1 を移す",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_ge"
+          ]
+        },
+        {
+          "id": "qm.r4",
+          "expr": "1² − 2 · 1 = −1",
+          "means": "x = 1 で届く",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.QuadMin.quad_at_one"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.min"
+      ]
     }
   ]
 }

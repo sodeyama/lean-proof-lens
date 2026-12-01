@@ -1,0 +1,399 @@
+{
+  "id": "linear-map",
+  "title": "線形代数：線形写像の式 f(au + bv) = a f(u) + b f(v) を読む",
+  "order": 600,
+  "leanFile": "LeanProofLens/Lessons/Linear.lean",
+  "field": "線形代数",
+  "intro": "線形写像は「伸ばして足してから写す」と「写してから伸ばして足す」が同じ写像。式を部品に分けて意味を追い、そこから出る f(0) = 0 と「核は和で閉じる」を Lean で確かめる。",
+  "course": "線形写像",
+  "learn": [
+    "線形の式の左辺と右辺が何をしているか",
+    "平面なら行列を掛けること（格子は格子に写る）",
+    "式から出ること：f(0) = 0、核は和で閉じる"
+  ],
+  "prerequisites": [],
+  "minutes": 15,
+  "parts": [
+    {
+      "id": "zero",
+      "decl": "LeanProofLens.Linear.map_zero'",
+      "title": "0 は 0 へ",
+      "statement": {
+        "ja": "線形写像 f について f(0) = 0。",
+        "tex": "f(0) = 0"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.map"
+      ]
+    },
+    {
+      "id": "kernel",
+      "decl": "LeanProofLens.Linear.ker_add",
+      "title": "和で閉じる",
+      "statement": {
+        "ja": "f(x) = 0、f(y) = 0 なら f(x + y) = 0。",
+        "tex": "f(x) = 0,\\ f(y) = 0 \\Rightarrow f(x + y) = 0"
+      },
+      "notes": [],
+      "figureIds": [
+        "f.ker"
+      ]
+    }
+  ],
+  "tex": [
+    {
+      "id": "lz.smul",
+      "tex": "0 = 0 \\cdot 0"
+    },
+    {
+      "id": "lz.map",
+      "tex": "f(c\\,v) = c\\,f(v)"
+    },
+    {
+      "id": "ka.add",
+      "tex": "f(x + y) = f(x) + f(y)"
+    }
+  ],
+  "diagram": {
+    "kind": "none"
+  },
+  "steps": [
+    {
+      "stepId": "lz.smul",
+      "title": "0 をスカラー倍の形にする",
+      "text": "ベクトルの $0$ を $0 \\cdot 0$（スカラー 0 倍）と書き直す。",
+      "changed": "ゴールが f (0 • 0) = 0 になった。",
+      "why": "どんなベクトルも 0 倍すると 0（zero_smul）を右から左へ使った。",
+      "syntax": "rw [← zero_smul ℝ (0 : V)]。← は等式を右から左へ使う。",
+      "texIds": [
+        "lz.smul"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "0 をスカラー倍の形にすると、何が使える？"
+      ]
+    },
+    {
+      "stepId": "lz.map",
+      "title": "線形性でスカラーを外に出す",
+      "text": "線形性 $f(c\\,v) = c\\,f(v)$ で、$f(0 \\cdot 0) = 0 \\cdot f(0)$。",
+      "changed": "ゴールが 0 • f 0 = 0 になった。",
+      "why": "線形写像はスカラー倍を保つ（map_smul）。",
+      "syntax": "rw [f.map_smul]。",
+      "texIds": [
+        "lz.map"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "f の中のスカラーは外に出せる？"
+      ],
+      "figureIds": [
+        "f.map"
+      ]
+    },
+    {
+      "stepId": "lz.zero",
+      "title": "0 倍は 0",
+      "text": "$0 \\cdot f(0) = 0$。よって $f(0) = 0$。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "どんなベクトルも 0 倍すると 0（zero_smul）。",
+      "syntax": "exact zero_smul ℝ (f 0)。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "0 倍したベクトルは？"
+      ]
+    },
+    {
+      "stepId": "ka.add",
+      "title": "和を分ける",
+      "text": "線形性で $f(x + y) = f(x) + f(y)$。",
+      "changed": "ゴールが f x + f y = 0 になった。",
+      "why": "線形写像は和を保つ（map_add）。",
+      "syntax": "rw [map_add]。",
+      "texIds": [
+        "ka.add"
+      ],
+      "diagramRegions": [],
+      "hints": [
+        "f の中の和は外に出せる？"
+      ]
+    },
+    {
+      "stepId": "ka.hyp",
+      "title": "仮定を使う",
+      "text": "$f(x) = 0$、$f(y) = 0$ で書き換えると $0 + 0 = 0$。",
+      "changed": "ゴールが 0 + 0 = 0 になった。",
+      "why": "仮定 hx・hy をそのまま書き換えに使った。",
+      "syntax": "rw [hx, hy]。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "f x と f y は何に等しい？"
+      ],
+      "figureIds": [
+        "f.ker"
+      ]
+    },
+    {
+      "stepId": "ka.zero",
+      "title": "0 + 0 = 0",
+      "text": "$0 + 0 = 0$。よって $x + y$ も核に入る。",
+      "changed": "ゴールが閉じた（証明が完了した）。",
+      "why": "0 を足しても変わらない（add_zero）。",
+      "syntax": "exact add_zero 0。",
+      "texIds": [],
+      "diagramRegions": [],
+      "hints": [
+        "0 に 0 を足すと？"
+      ]
+    }
+  ],
+  "formulas": [
+    {
+      "id": "linear",
+      "title": "線形写像：伸ばして足すことを保つ",
+      "statement": {
+        "ja": "「伸ばして足してから写す」と「写してから伸ばして足す」が同じ。",
+        "tex": "f(a u + b v) = a\\,f(u) + b\\,f(v)"
+      },
+      "decls": [
+        "LeanProofLens.Linear.map_zero'",
+        "LeanProofLens.Linear.ker_add"
+      ],
+      "factors": [
+        {
+          "id": "lm.comb",
+          "expr": "a u + b v",
+          "tex": "a u + b v",
+          "means": "u を a 倍、v を b 倍して足した点（平行四辺形の対角）",
+          "evidence": "explained",
+          "figureIds": [
+            "f.grid"
+          ]
+        },
+        {
+          "id": "lm.def",
+          "expr": "f(au + bv) = a f(u) + b f(v)",
+          "tex": "f(a u + b v) = a\\,f(u) + b\\,f(v)",
+          "means": "線形の定義。Mathlib の LinearMap（map_add と map_smul）",
+          "evidence": "definition",
+          "names": [
+            "LinearMap",
+            "LinearMap.map_add",
+            "LinearMap.map_smul"
+          ],
+          "children": [
+            {
+              "id": "lm.left",
+              "expr": "f(au + bv)",
+              "tex": "f(a u + b v)",
+              "means": "伸ばして足してから写す",
+              "evidence": "explained"
+            },
+            {
+              "id": "lm.right",
+              "expr": "a f(u) + b f(v)",
+              "tex": "a\\,f(u) + b\\,f(v)",
+              "means": "写してから伸ばして足す",
+              "evidence": "explained"
+            }
+          ]
+        },
+        {
+          "id": "lm.mat",
+          "expr": "f(x) = A x",
+          "means": "平面なら 2×2 行列を掛けること。A の列は f(e₁), f(e₂)",
+          "evidence": "definition",
+          "explain": "平面の線形写像は、基本ベクトル $e_1, e_2$ の行き先で決まる。$x = x_1 e_1 + x_2 e_2$ なら $f(x) = x_1 f(e_1) + x_2 f(e_2)$。これを並べたものが行列 $A$。図では格子が格子に、平行四辺形が平行四辺形に写る。",
+          "names": [
+            "Matrix.mulVecLin"
+          ],
+          "figureIds": [
+            "f.grid"
+          ]
+        },
+        {
+          "id": "lm.zero",
+          "expr": "f(0) = 0",
+          "means": "a = b = 0 と置いた場合。原点は動かない",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ],
+          "figureIds": [
+            "f.map"
+          ]
+        },
+        {
+          "id": "lm.ker",
+          "expr": "f(x) = 0, f(y) = 0 ⇒ f(x + y) = 0",
+          "means": "0 に潰れる向き（核）は、足しても外に出ない",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.ker_add"
+          ],
+          "figureIds": [
+            "f.ker"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "lm.r1",
+          "expr": "f(0) = f(0 · 0)",
+          "means": "ベクトルの 0 を、0 倍の形に書く",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ]
+        },
+        {
+          "id": "lm.r2",
+          "expr": "= 0 · f(0)",
+          "means": "線形性（定数倍は外に出る）",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ]
+        },
+        {
+          "id": "lm.r3",
+          "expr": "= 0",
+          "means": "0 倍は 0",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.grid"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "id": "f.grid",
+      "kind": "linmap",
+      "matrix": [
+        [
+          1.4,
+          0.5
+        ],
+        [
+          0.25,
+          1
+        ]
+      ],
+      "vectors": [
+        {
+          "v": [
+            1.5,
+            0
+          ],
+          "label": "au"
+        },
+        {
+          "v": [
+            0,
+            1
+          ],
+          "label": "bv"
+        }
+      ],
+      "caption": "格子は格子に、平行四辺形は平行四辺形に写る。原点は動かない（a = 1.5, b = 1）"
+    },
+    {
+      "id": "f.map",
+      "kind": "map",
+      "name": "f",
+      "from": {
+        "label": "V",
+        "items": [
+          "0",
+          "v",
+          "2v"
+        ]
+      },
+      "to": {
+        "label": "W",
+        "items": [
+          "0",
+          "f(v)",
+          "2 f(v)"
+        ]
+      },
+      "arrows": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "highlightFrom": [
+        0
+      ],
+      "highlightTo": [
+        0
+      ],
+      "caption": "線形写像は 0 を 0 に、v の 2 倍を f(v) の 2 倍に送る"
+    },
+    {
+      "id": "f.ker",
+      "kind": "map",
+      "name": "f",
+      "from": {
+        "label": "V",
+        "items": [
+          "x",
+          "y",
+          "x + y",
+          "z"
+        ]
+      },
+      "to": {
+        "label": "W",
+        "items": [
+          "0",
+          "f(z)"
+        ]
+      },
+      "arrows": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "highlightFrom": [
+        0,
+        1,
+        2
+      ],
+      "highlightTo": [
+        0
+      ],
+      "caption": "核（0 に送られる元）の二つを足しても、また 0 に送られる"
+    }
+  ]
+}

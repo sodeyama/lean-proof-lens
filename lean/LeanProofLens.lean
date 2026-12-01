@@ -11,8 +11,7 @@ import LeanProofLens.Lessons.Topology
 import LeanProofLens.Lessons.SpeedZones
 import LeanProofLens.Lessons.Fisher
 import LeanProofLens.Lessons.Metropolis
-import LeanProofLens.Lessons.LinearZero
-import LeanProofLens.Lessons.KernelAdd
+import LeanProofLens.Lessons.Linear
 import LeanProofLens.Lessons.DerivSquare
 import LeanProofLens.Lessons.DerivLinear
 import LeanProofLens.Lessons.QuadMin

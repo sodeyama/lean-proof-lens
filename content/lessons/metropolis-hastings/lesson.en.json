@@ -1,15 +1,15 @@
 {
   "id": "metropolis-hastings",
-  "title": "Statistics: the Metropolis–Hastings algorithm (detailed balance)",
+  "title": "Statistics: reading the acceptance probability of Metropolis–Hastings",
   "order": 350,
   "leanFile": "LeanProofLens/Lessons/Metropolis.lean",
   "field": "Statistics",
-  "intro": "The Metropolis–Hastings algorithm draws samples from a posterior π in Bayesian statistics. Accepting a proposal y with probability α(x, y) = min(1, π(y) q(y→x) / (π(x) q(x→y))) makes the flow x→y equal to the flow y→x (detailed balance). The key is that both flows equal the smaller of the two weights.",
+  "intro": "A proposal x → y is accepted with probability α(x, y). We follow what each part of α does, check in Lean that it is a probability (0 < α ≤ 1) and that detailed balance holds, and check with random numbers that a long run approaches the target distribution.",
   "course": "Bayesian statistics",
   "learn": [
-    "Write the acceptance probability α with min, and distribute a product into the min",
-    "a · min(1, b/a) = min(a, b): the flow is the smaller of the two weights",
-    "Detailed balance π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x), and that α is a probability (0 < α ≤ 1)"
+    "The ratio of π: moves to likelier points are accepted more",
+    "The ratio of q: cancels the bias of the proposal",
+    "Detailed balance: the flow either way is min(a, b)"
   ],
   "prerequisites": [
     "rewrite-calc"
@@ -246,6 +246,130 @@
       "h": 130,
       "svg": "<rect x=\"60\" y=\"30\" width=\"50\" height=\"80\" fill=\"{blue}\" fill-opacity=\"0.4\" stroke=\"{blue}\"/><rect x=\"150\" y=\"60\" width=\"50\" height=\"50\" fill=\"{green}\" fill-opacity=\"0.4\" stroke=\"{green}\"/><line x1=\"40\" y1=\"60\" x2=\"230\" y2=\"60\" stroke=\"{yellow}\" stroke-width=\"1.6\" stroke-dasharray=\"4 3\"/><text x=\"78\" y=\"124\" fill=\"{blue}\" font-size=\"13\" >a</text><text x=\"168\" y=\"124\" fill=\"{green}\" font-size=\"13\" >b</text><text x=\"236\" y=\"64\" fill=\"{yellow}\" font-size=\"12\" >min(a, b)</text>",
       "caption": "Multiplying a by the acceptance probability min(1, b/a) gives the smaller of a and b"
+    },
+    {
+      "id": "f.mcmc",
+      "kind": "mcmc",
+      "target": "0.6*exp(-(x+1.2)^2/0.5) + 0.4*exp(-(x-1.5)^2/0.98)",
+      "step": 1,
+      "steps": 20000,
+      "seed": 7,
+      "range": [
+        -3.5,
+        4
+      ],
+      "label": "target pi",
+      "caption": "Accepting proposals with α for 20,000 steps: the histogram of visited points matches the target π (fixed seed)"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "mh",
+      "title": "The Metropolis–Hastings acceptance probability",
+      "statement": {
+        "ja": "The probability of accepting a proposal x → y.",
+        "tex": "\\alpha(x, y) = \\min\\left(1, \\frac{\\pi(y)}{\\pi(x)} \\cdot \\frac{q(y \\to x)}{q(x \\to y)}\\right)"
+      },
+      "decls": [
+        "LeanProofLens.Metropolis.mul_min_one_div",
+        "LeanProofLens.Metropolis.detailed_balance",
+        "LeanProofLens.Metropolis.accept_prob_mem"
+      ],
+      "factors": [
+        {
+          "id": "mh.pi",
+          "expr": "π(y) / π(x)",
+          "tex": "\\frac{\\pi(y)}{\\pi(x)}",
+          "means": "At least 1 if y is likelier. As a ratio, π's normalising constant is not needed",
+          "evidence": "explained"
+        },
+        {
+          "id": "mh.q",
+          "expr": "q(y→x) / q(x→y)",
+          "tex": "\\frac{q(y \\to x)}{q(x \\to y)}",
+          "means": "Corrects the bias of the proposal. 1 if q is symmetric (the Metropolis method)",
+          "evidence": "explained"
+        },
+        {
+          "id": "mh.min",
+          "expr": "min(1, ·)",
+          "tex": "\\min",
+          "means": "As a probability, 0 < α ≤ 1",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.accept_prob_mem"
+          ],
+          "figureIds": [
+            "f.min"
+          ]
+        },
+        {
+          "id": "mh.bal",
+          "expr": "π(x)q(x→y)α(x,y) = π(y)q(y→x)α(y,x)",
+          "means": "Detailed balance: the flow either way is min(a, b)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.mul_min_one_div",
+            "LeanProofLens.Metropolis.detailed_balance"
+          ],
+          "figureIds": [
+            "f.flow"
+          ]
+        },
+        {
+          "id": "mh.stat",
+          "expr": "π is stationary",
+          "means": "Summing the balance equation over x shows π is unchanged by one step",
+          "evidence": "explained"
+        },
+        {
+          "id": "mh.conv",
+          "expr": "A long run approaches π",
+          "means": "The histogram of visited points matches π",
+          "evidence": "sampled",
+          "figureIds": [
+            "f.mcmc"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "mh.r1",
+          "expr": "π(x) q(x→y) α(x, y) = a · min(1, b/a)",
+          "means": "Put a = π(x)q(x→y), b = π(y)q(y→x)",
+          "evidence": "definition"
+        },
+        {
+          "id": "mh.r2",
+          "expr": "= min(a, b)",
+          "means": "Distribute a > 0 into the min",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.mul_min_one_div"
+          ]
+        },
+        {
+          "id": "mh.r3",
+          "expr": "= min(b, a)",
+          "means": "min does not depend on the order",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.detailed_balance"
+          ]
+        },
+        {
+          "id": "mh.r4",
+          "expr": "= b · min(1, a/b) = π(y) q(y→x) α(y, x)",
+          "means": "Use the same lemma the other way round",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.detailed_balance"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.mcmc"
+      ]
     }
   ]
 }

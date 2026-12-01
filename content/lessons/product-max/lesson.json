@@ -1,6 +1,6 @@
 {
   "id": "product-max",
-  "title": "最適化：和が一定なら積は等しいとき最大",
+  "title": "最適化：和が一定のとき積が最大になる式を読む",
   "order": 810,
   "leanFile": "LeanProofLens/Lessons/ProductMax.lean",
   "field": "最適化",
@@ -132,6 +132,89 @@
         }
       ],
       "caption": "和 a + b = 2 を決めると、積 ab = a(2 − a) は a = b = 1 で最大の 1"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "prod",
+      "title": "和と積",
+      "statement": {
+        "ja": "積 ab は、平均の二乗から差の二乗を引いたもの。差が 0（a = b）のとき最大。",
+        "tex": "ab = \\left(\\frac{a+b}{2}\\right)^2 - \\left(\\frac{a-b}{2}\\right)^2 \\le \\left(\\frac{a+b}{2}\\right)^2"
+      },
+      "decls": [
+        "LeanProofLens.ProductMax.mul_le_half_sq"
+      ],
+      "factors": [
+        {
+          "id": "pm.mean",
+          "expr": "((a + b)/2)²",
+          "tex": "\\left(\\frac{a+b}{2}\\right)^2",
+          "means": "平均の二乗。和を決めると決まる",
+          "evidence": "explained"
+        },
+        {
+          "id": "pm.gap",
+          "expr": "((a − b)/2)²",
+          "tex": "\\left(\\frac{a-b}{2}\\right)^2",
+          "means": "a と b の差（の半分）の二乗。0 以上で、a = b のときだけ 0",
+          "evidence": "explained"
+        },
+        {
+          "id": "pm.le",
+          "expr": "ab ≤ ((a + b)/2)²",
+          "tex": "\\le",
+          "means": "差の二乗を引くので、積は平均の二乗以下",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ],
+          "figureIds": [
+            "f.prod"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "pm.r1",
+          "expr": "(a − b)² ≥ 0",
+          "means": "二乗は 0 以上",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        },
+        {
+          "id": "pm.r2",
+          "expr": "((a + b)/2)² = ab + (a − b)²/4",
+          "means": "展開して比べる",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        },
+        {
+          "id": "pm.r3",
+          "expr": "(a − b)²/4 ≥ 0",
+          "means": "4 で割っても 0 以上",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        },
+        {
+          "id": "pm.r4",
+          "expr": "ab ≤ ((a + b)/2)²",
+          "means": "まとめる",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.prod"
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "product-max",
-  "title": "Optimization: with a fixed sum, the product is largest when equal",
+  "title": "Optimization: reading why the product is largest when the sum is fixed and the two are equal",
   "order": 810,
   "leanFile": "LeanProofLens/Lessons/ProductMax.lean",
   "field": "Optimization",
@@ -132,6 +132,89 @@
         }
       ],
       "caption": "With a + b = 2 fixed, the product ab = a(2 − a) is largest, 1, at a = b = 1"
+    }
+  ],
+  "formulas": [
+    {
+      "id": "prod",
+      "title": "Sum and product",
+      "statement": {
+        "ja": "The product ab is the square of the mean minus the square of the half-difference. It is largest when the difference is 0 (a = b).",
+        "tex": "ab = \\left(\\frac{a+b}{2}\\right)^2 - \\left(\\frac{a-b}{2}\\right)^2 \\le \\left(\\frac{a+b}{2}\\right)^2"
+      },
+      "decls": [
+        "LeanProofLens.ProductMax.mul_le_half_sq"
+      ],
+      "factors": [
+        {
+          "id": "pm.mean",
+          "expr": "((a + b)/2)²",
+          "tex": "\\left(\\frac{a+b}{2}\\right)^2",
+          "means": "The square of the mean. Fixed once the sum is fixed",
+          "evidence": "explained"
+        },
+        {
+          "id": "pm.gap",
+          "expr": "((a − b)/2)²",
+          "tex": "\\left(\\frac{a-b}{2}\\right)^2",
+          "means": "The square of half the difference. ≥ 0, and 0 only when a = b",
+          "evidence": "explained"
+        },
+        {
+          "id": "pm.le",
+          "expr": "ab ≤ ((a + b)/2)²",
+          "tex": "\\le",
+          "means": "Subtracting a square, the product is at most the square of the mean",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ],
+          "figureIds": [
+            "f.prod"
+          ]
+        }
+      ],
+      "route": [
+        {
+          "id": "pm.r1",
+          "expr": "(a − b)² ≥ 0",
+          "means": "A square is ≥ 0",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        },
+        {
+          "id": "pm.r2",
+          "expr": "((a + b)/2)² = ab + (a − b)²/4",
+          "means": "Expand and compare",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        },
+        {
+          "id": "pm.r3",
+          "expr": "(a − b)²/4 ≥ 0",
+          "means": "Still ≥ 0 after dividing by 4",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        },
+        {
+          "id": "pm.r4",
+          "expr": "ab ≤ ((a + b)/2)²",
+          "means": "Combine",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.ProductMax.mul_le_half_sq"
+          ]
+        }
+      ],
+      "figureIds": [
+        "f.prod"
+      ]
     }
   ]
 }

@@ -2,22 +2,210 @@
   "format": "lean-proof-lens/proof-data",
   "formatVersion": 1,
   "lessonFile": "LeanProofLens/Lessons/DerivSquare.lean",
-  "sourceHash": "91611e2adb72bd4f1a77243a6521940c61fa5dba1dcb6c232f95e8742936baaa",
+  "sourceHash": "5ca505503a983dac0adf38caeffa70c9d627f6aba897c74f924fc0912c446bb2",
   "leanVersion": "4.30.0",
   "mathlibRev": "v4.30.0 (c5ea00351c28e24afc9f0f84379aa41082b1188f)",
-  "source": "import Mathlib\n\n/-!\n# x · x の導関数は 2x（積の微分から）\n\n恒等関数 y ↦ y の微分係数は 1。積の微分 (uv)' = u'v + uv' で、(x · x)' = 1 · x + x · 1 = 2x。\n-/\n\nnamespace LeanProofLens.DerivSquare\n\ntheorem deriv_mul_self (x : ℝ) : HasDerivAt (fun y => y * y) (2 * x) x := by\n  -- @step ds.prod\n  have hm := (hasDerivAt_id' x).mul (hasDerivAt_id' x)\n  -- @step ds.rewrite\n  rw [show (2 : ℝ) * x = 1 * x + x * 1 by ring]\n  -- @step ds.exact\n  exact hm\n\nend LeanProofLens.DerivSquare\n",
+  "source": "import Mathlib\n\n/-!\n# 微分の定義で x² の導関数を読む\n\nx から x + h までの平均の傾き（差分商）((x + h)² − x²) / h を取り、h を 0 に近づける。\n差分商は 2x + h に等しいので、行き先は 2x。\n\n* `diffQuot_sq`：h ≠ 0 なら ((x + h)² − x²) / h = 2x + h（展開して h で割る）\n* `deriv_sq`：(x²)' = 2x。微分係数の定義（差分商の極限）どおりに示す\n* `deriv_mul_self`：別の道。積の微分 (uv)' = u'v + uv' からも 2x が出る\n-/\n\nnamespace LeanProofLens.DerivSquare\n\nopen Filter Topology\n\n/-- 差分商は 2x + h（h ≠ 0） -/\ntheorem diffQuot_sq (x h : ℝ) (hh : h ≠ 0) : ((x + h) ^ 2 - x ^ 2) / h = 2 * x + h := by\n  -- @step dq.mul\n  rw [div_eq_iff hh]\n  -- @step dq.ring\n  ring\n\n/-- (x²)' = 2x：差分商 ((x + h)² − x²) / h の h → 0 での行き先 -/\ntheorem deriv_sq (x : ℝ) : HasDerivAt (fun y => y ^ 2) (2 * x) x := by\n  -- @step dsq.def\n  rw [hasDerivAt_iff_tendsto_slope_zero]\n  -- @step dsq.lim\n  have hlim : Tendsto (fun h : ℝ => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x)) := by\n    have h0 : Tendsto (fun h : ℝ => 2 * x + h) (𝓝 0) (𝓝 (2 * x + 0)) :=\n      tendsto_const_nhds.add tendsto_id\n    rw [add_zero] at h0\n    exact h0.mono_left nhdsWithin_le_nhds\n  -- @step dsq.congr\n  refine hlim.congr' ?_\n  -- @step dsq.near\n  filter_upwards [self_mem_nhdsWithin] with h hh\n  -- @step dsq.quot\n  rw [smul_eq_mul, inv_mul_eq_div, diffQuot_sq x h hh]\n\n/-- 別の道：積の微分で (x · x)' = 1 · x + x · 1 = 2x -/\ntheorem deriv_mul_self (x : ℝ) : HasDerivAt (fun y => y * y) (2 * x) x := by\n  -- @step ds.prod\n  have hm := (hasDerivAt_id' x).mul (hasDerivAt_id' x)\n  -- @step ds.rewrite\n  rw [show (2 : ℝ) * x = 1 * x + x * 1 by ring]\n  -- @step ds.exact\n  exact hm\n\nend LeanProofLens.DerivSquare\n",
   "steps": [
     {
-      "stepId": "ds.prod",
-      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "stepId": "dq.mul",
+      "decl": "LeanProofLens.DerivSquare.diffQuot_sq",
       "range": {
         "start": {
           "col": 2,
-          "line": 13
+          "line": 21
         },
         "end": {
-          "col": 54,
-          "line": 13
+          "col": 20,
+          "line": 21
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 21
+            },
+            "end": {
+              "col": 20,
+              "line": 21
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hh",
+              "type": "h ≠ 0"
+            }
+          ],
+          "pp": "x h : ℝ\nhh : h ≠ 0\n⊢ ((x + h) ^ 2 - x ^ 2) / h = 2 * x + h",
+          "target": "((x + h) ^ 2 - x ^ 2) / h = 2 * x + h"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hh",
+              "type": "h ≠ 0"
+            }
+          ],
+          "pp": "x h : ℝ\nhh : h ≠ 0\n⊢ (x + h) ^ 2 - x ^ 2 = (2 * x + h) * h",
+          "target": "(x + h) ^ 2 - x ^ 2 = (2 * x + h) * h"
+        }
+      ]
+    },
+    {
+      "stepId": "dq.ring",
+      "decl": "LeanProofLens.DerivSquare.diffQuot_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 23
+        },
+        "end": {
+          "col": 6,
+          "line": 23
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.RingNF.ring",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 23
+            },
+            "end": {
+              "col": 6,
+              "line": 23
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hh",
+              "type": "h ≠ 0"
+            }
+          ],
+          "pp": "x h : ℝ\nhh : h ≠ 0\n⊢ (x + h) ^ 2 - x ^ 2 = (2 * x + h) * h",
+          "target": "(x + h) ^ 2 - x ^ 2 = (2 * x + h) * h"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "dsq.def",
+      "decl": "LeanProofLens.DerivSquare.deriv_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 28
+        },
+        "end": {
+          "col": 40,
+          "line": 28
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 28
+            },
+            "end": {
+              "col": 40,
+              "line": 28
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "x : ℝ\n⊢ HasDerivAt (fun y => y ^ 2) (2 * x) x",
+          "target": "HasDerivAt (fun y => y ^ 2) (2 * x) x"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "x : ℝ\n⊢ Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))",
+          "target": "Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))"
+        }
+      ]
+    },
+    {
+      "stepId": "dsq.lim",
+      "decl": "LeanProofLens.DerivSquare.deriv_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 30
+        },
+        "end": {
+          "col": 41,
+          "line": 34
         }
       },
       "tactics": [
@@ -26,11 +214,276 @@
           "range": {
             "start": {
               "col": 2,
-              "line": 13
+              "line": 30
+            },
+            "end": {
+              "col": 41,
+              "line": 34
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            }
+          ],
+          "pp": "x : ℝ\n⊢ Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))",
+          "target": "Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hlim",
+              "type": "Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))"
+            }
+          ],
+          "pp": "x : ℝ\nhlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))\n⊢ Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))",
+          "target": "Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))"
+        }
+      ]
+    },
+    {
+      "stepId": "dsq.congr",
+      "decl": "LeanProofLens.DerivSquare.deriv_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 36
+        },
+        "end": {
+          "col": 23,
+          "line": 36
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.refine",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 36
+            },
+            "end": {
+              "col": 23,
+              "line": 36
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hlim",
+              "type": "Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))"
+            }
+          ],
+          "pp": "x : ℝ\nhlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))\n⊢ Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))",
+          "target": "Tendsto (fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)) (𝓝[≠] 0) (𝓝 (2 * x))"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hlim",
+              "type": "Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))"
+            }
+          ],
+          "pp": "x : ℝ\nhlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))\n⊢ (fun h => 2 * x + h) =ᶠ[𝓝[≠] 0] fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)",
+          "target": "(fun h => 2 * x + h) =ᶠ[𝓝[≠] 0] fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)"
+        }
+      ]
+    },
+    {
+      "stepId": "dsq.near",
+      "decl": "LeanProofLens.DerivSquare.deriv_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 38
+        },
+        "end": {
+          "col": 48,
+          "line": 38
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Mathlib.Tactic.filterUpwards",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 38
+            },
+            "end": {
+              "col": 48,
+              "line": 38
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": null,
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hlim",
+              "type": "Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))"
+            }
+          ],
+          "pp": "x : ℝ\nhlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))\n⊢ (fun h => 2 * x + h) =ᶠ[𝓝[≠] 0] fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)",
+          "target": "(fun h => 2 * x + h) =ᶠ[𝓝[≠] 0] fun t => t⁻¹ • ((x + t) ^ 2 - x ^ 2)"
+        }
+      ],
+      "goalsAfter": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hlim",
+              "type": "Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hh",
+              "type": "h ∈ {0}ᶜ"
+            }
+          ],
+          "pp": "case h\nx : ℝ\nhlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))\nh : ℝ\nhh : h ∈ {0}ᶜ\n⊢ 2 * x + h = h⁻¹ • ((x + h) ^ 2 - x ^ 2)",
+          "target": "2 * x + h = h⁻¹ • ((x + h) ^ 2 - x ^ 2)"
+        }
+      ]
+    },
+    {
+      "stepId": "dsq.quot",
+      "decl": "LeanProofLens.DerivSquare.deriv_sq",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 40
+        },
+        "end": {
+          "col": 54,
+          "line": 40
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.rwSeq",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 40
             },
             "end": {
               "col": 54,
-              "line": 13
+              "line": 40
+            }
+          }
+        }
+      ],
+      "goalsBefore": [
+        {
+          "case": "h",
+          "hyps": [
+            {
+              "inaccessible": false,
+              "name": "x",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hlim",
+              "type": "Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))"
+            },
+            {
+              "inaccessible": false,
+              "name": "h",
+              "type": "ℝ"
+            },
+            {
+              "inaccessible": false,
+              "name": "hh",
+              "type": "h ∈ {0}ᶜ"
+            }
+          ],
+          "pp": "case h\nx : ℝ\nhlim : Tendsto (fun h => 2 * x + h) (𝓝[≠] 0) (𝓝 (2 * x))\nh : ℝ\nhh : h ∈ {0}ᶜ\n⊢ 2 * x + h = h⁻¹ • ((x + h) ^ 2 - x ^ 2)",
+          "target": "2 * x + h = h⁻¹ • ((x + h) ^ 2 - x ^ 2)"
+        }
+      ],
+      "goalsAfter": []
+    },
+    {
+      "stepId": "ds.prod",
+      "decl": "LeanProofLens.DerivSquare.deriv_mul_self",
+      "range": {
+        "start": {
+          "col": 2,
+          "line": 45
+        },
+        "end": {
+          "col": 54,
+          "line": 45
+        }
+      },
+      "tactics": [
+        {
+          "kind": "Lean.Parser.Tactic.tacticHave__",
+          "range": {
+            "start": {
+              "col": 2,
+              "line": 45
+            },
+            "end": {
+              "col": 54,
+              "line": 45
             }
           }
         }
@@ -75,11 +528,11 @@
       "range": {
         "start": {
           "col": 2,
-          "line": 15
+          "line": 47
         },
         "end": {
           "col": 47,
-          "line": 15
+          "line": 47
         }
       },
       "tactics": [
@@ -88,11 +541,11 @@
           "range": {
             "start": {
               "col": 2,
-              "line": 15
+              "line": 47
             },
             "end": {
               "col": 47,
-              "line": 15
+              "line": 47
             }
           }
         }
@@ -142,11 +595,11 @@
       "range": {
         "start": {
           "col": 2,
-          "line": 17
+          "line": 49
         },
         "end": {
           "col": 10,
-          "line": 17
+          "line": 49
         }
       },
       "tactics": [
@@ -155,11 +608,11 @@
           "range": {
             "start": {
               "col": 2,
-              "line": 17
+              "line": 49
             },
             "end": {
               "col": 10,
-              "line": 17
+              "line": 49
             }
           }
         }
@@ -194,15 +647,53 @@
         "Quot.sound"
       ],
       "kind": "theorem",
+      "name": "LeanProofLens.DerivSquare.diffQuot_sq",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 18
+        },
+        "end": {
+          "col": 6,
+          "line": 23
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
+      "name": "LeanProofLens.DerivSquare.deriv_sq",
+      "range": {
+        "start": {
+          "col": 0,
+          "line": 25
+        },
+        "end": {
+          "col": 54,
+          "line": 40
+        }
+      }
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "kind": "theorem",
       "name": "LeanProofLens.DerivSquare.deriv_mul_self",
       "range": {
         "start": {
           "col": 0,
-          "line": 11
+          "line": 42
         },
         "end": {
           "col": 10,
-          "line": 17
+          "line": 49
         }
       }
     }
@@ -213,6 +704,16 @@
     "problems": [],
     "axiomsOk": true,
     "axiomsByDecl": {
+      "LeanProofLens.DerivSquare.diffQuot_sq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "LeanProofLens.DerivSquare.deriv_sq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
       "LeanProofLens.DerivSquare.deriv_mul_self": [
         "propext",
         "Classical.choice",
