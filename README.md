@@ -382,17 +382,6 @@ Every public lesson has a Japanese version (`lesson.json`) and an English versio
 
 The axiom check shows that `compl_union_eq` uses only `propext` and `Quot.sound`, not `Classical.choice`. `compl_inter_eq` uses `Classical.choice` because of `by_cases`. The axioms of each theorem are shown below the Lean panel.
 
-### Lessons kept out of git (content/private)
-
-Some lessons have copyright concerns, such as a curriculum that follows a commercial book's chapters. Personal lessons are in the same position. Both go in places that are already listed in `.gitignore`. The app and the extraction scripts load them the same way as public lessons, and only the framework (code) is committed.
-
-| Location | Contents |
-| --- | --- |
-| `content/private/courses/*.json` | curricula: chapters, sections, and finished or planned lessons, in the shape defined in `src/core/curriculum.ts` |
-| `content/private/lessons/<id>/lesson.json` | lesson text |
-| `content/private/generated/<id>.proof.json` | proof data extracted from Lean (`npm run lean:extract -- --server <id>`) |
-| `lean/LeanProofLens/Private/*.lean` | the lessons' Lean (`leanFile` is `LeanProofLens/Private/…`) |
-
 ### Adding a lesson
 
 1. Write the theorem in `lean/LeanProofLens/Lessons/<Name>.lean` and put `-- @step <stepId>` on the line before each step.
@@ -411,55 +400,3 @@ Some lessons have copyright concerns, such as a curriculum that follows a commer
 5. Run `npm test`. Loading stops if a step ID is missing or extra between the lesson and the Lean file, or if a TeX fragment or diagram region does not exist.
 
 The TeX, diagrams, and prose are written by people and are not formally verified. On screen, only the before/after proof states are marked as Lean's output.
-
-## Architecture (layers ready for a web version)
-
-```
-lean/                 Lean 4.30.0 + Mathlib v4.30.0 (pinned to a commit in lake-manifest)
-  Extract.lean        walks the InfoTree and emits tactic ranges, goals before/after, messages, and axioms as raw JSON
-src/core/             no dependency on display or runtime (does not import Node APIs, ink, or react; tested)
-  types.ts            lesson and proof data types
-  proofData.ts        raw → ProofData conversion and validation; the boundary with Lean
-  lesson.ts           joins lessons and proof data by step ID; line ↔ step mapping
-  state.ts            shared selection state and conversation (pure reducer)
-  commands.ts         voice/text → allow-listed commands, questions, or clarifications
-  tutor.ts            building tutor requests, validating replies, fixed hints
-  generated.ts        pre-checks for the AI's Lean examples and conversion into lessons
-  tex.ts diagram.ts   TeX→Unicode for terminals and the diagram model (KaTeX and SVG on the web)
-src/node/             Node only: running lake, loading lessons, the claude/codex CLIs, recording and transcription
-src/tui/              the ink (React) TUI
-src/server/           web API (127.0.0.1 only; no web UI yet)
-bin/plens.mjs         the plens command
-```
-
-Plans for the web version:
-
-- **The browser.** It can run screen sync, command parsing, and fixed hints with only `src/core` and the lesson data from `GET /api/lessons/:id`. It needs neither Lean nor an AI.
-- **The tutor API.** `POST /api/tutor` takes only a lesson ID, a step ID, and a question.
-  - The server builds the request from verified data and does not trust goals sent by the browser.
-  - API keys and CLIs stay on the server.
-- **Verifying the AI's Lean (`/api/verify`).** This is off by default.
-  - To expose it, run it as a separate service, such as a container without network access.
-  - The current pre-check is a deny list and is not a sandbox.
-- **Voice.** It would move to browser recording plus server-side transcription, which is the role `src/node/voice.ts` plays now.
-
-## Open source we looked at
-
-| Project | Status |
-| --- | --- |
-| SubVerso (first candidate) | Not used and not evaluated. Our own extractor (`lean/Extract.lean`, about 110 lines) reads Lean's `InfoTree` directly and already gets ranges, states, and axioms. Switching would mean adding a converter in `src/core/proofData.ts`; the UI keeps `ProofData` |
-| Verso Blueprint | Only the idea of linking formulas and Lean by ID; no code used |
-| ProofWidgets / lean4web | Not used (candidates for diagram widgets and a live editor later) |
-| LeanTutor (paper), Hydor | Only the ideas of "hints without the answer" and "push to talk, confirm the transcript" |
-| Dependencies | Mathlib (Apache-2.0); ink, react, string-width, tsx (MIT) |
-
-## Not implemented yet
-
-- The on-screen interface text (menus, key hints, notices) is only in Japanese. Lessons are available in English.
-- The practice editor only edits the body of one theorem's proof. You cannot write statements or lemmas yourself, and there is no range selection or undo.
-- Practice checks give only tactic ranges and states. They are not linked to TeX or diagrams the way lessons are.
-- There is no web version that runs arbitrary Lean on a server, and no live editor (such as lean4web).
-- There is no web UI (KaTeX, SVG Venn diagrams, and bar charts). Only the API and core exist.
-- There is no always-on recording. Voice input works only on macOS.
-- The statistics material has no means or tests yet. Frequency counting is done in TypeScript and not verified in Lean.
-- The topology diagrams reuse Venn diagrams. The circles are only intuition and are labelled as not a proof.

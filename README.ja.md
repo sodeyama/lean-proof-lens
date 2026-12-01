@@ -255,29 +255,6 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 - **AI がなくても**：固定ヒント（教材に人が書いたもの。「AI ではない」と表示）と、教材・画面の同期はすべて動く。AI の呼び出しが失敗したら理由を出し、固定ヒントで続ける。
 - **AI の Lean の例**：返答に Lean のコードがあれば、危ない命令（`#eval`・`IO`・`set_option`・`sorry`・独自の `axiom`、Mathlib 以外の `import` など）を拒否してから手元の Lean で処理する。受理されれば `o` で一手ずつ開ける。そのときゴールと仮定は Lean の出力で、数式と説明は「AI の説明・未検証」と表示する。AI の返答だけで「証明済み」とは扱わない。
 
-## 実際に実行した検査（2026-12-01）
-
-| コマンド | 結果 |
-| --- | --- |
-| `npm run lean:check` | `lake build` 成功。4 教材とも再抽出の結果が `content/generated` と完全に一致。sorry・admit・独自 axiom・未完のゴールの陰性対照 4 本を、実際に Lean にかけてすべて弾いた |
-| `npm test`（vitest 68 件） | すべて通過。下の受入条件をそれぞれ検査している |
-| `npm run typecheck` | エラーなし |
-| `npx tsx scripts/ask.ts claude de-morgan dm.unfold "…"` | 約 28 秒で返答。返答の Lean の例（2 つの example）を手元の Lean が受理し、前後のゴールを抽出できた |
-| `npx tsx scripts/ask.ts codex intro-inter-subset in.exact "答えは言わずヒントだけ"` | 約 13 秒で、答えを言わずヒントだけの返答 |
-| pty 上で `npm start`（fixed） | 起動・閲覧モード・次の一手・終了を確認 |
-| pty 上で `npm start`（claude） | 質問 → AI の返答 → AI の Lean の例を Lean が受理、まで確認 |
-| ffmpeg の `:default` で 1 秒録音、`say` で作った音声を whisper small で文字起こし | 「次の一手。」と認識（手がかりの文を渡さないと「次の言って」になったので、手がかりの文と言い換えを入れた） |
-
-受入条件とテストの対応：
-
-- 同じ教材が固定した Lean / Mathlib でビルドでき、sorry / admit / 独自 axiom がなく、未完のゴールを検証済み扱いしない → `lean:check`、`test/proofData.test.ts`
-- 数式 → Lean の範囲、Lean の行 → 数式と図、前へ／次へ → 前後の状態が一致し、表示している状態がビルドから作ったデータと一致する → `test/lesson.test.ts`、`test/proofData.test.ts`（ソースのハッシュ一致）、`test/app.test.tsx`
-- 「この一手を説明して」が現在の stepId を使い、古い返答で画面が動かない。「一つ戻って」で三つの表示がそろって戻る → `test/state.test.ts`、`test/app.test.tsx`
-- 音声認識の失敗・許可拒否、モデルの障害でも手入力と固定教材で続けられ、未設定の機能を動くように見せない → `test/app.test.tsx`
-- 音声・テキストの操作は allowlist に限り、存在しない stepId は拒否、曖昧なら聞き返す → `test/commands.test.ts`
-
-マイクの許可を実際に拒否した状態での確認と、ネットワークを切った状態での実機確認はしていない（どちらもテストの模擬で確認）。
-
 ## 教材
 
 | コース | ID | 内容 | Lean |
@@ -307,22 +284,7 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 公開の教材はすべて日本語版（`lesson.json`）と英語版（`lesson.en.json`）がある。`plens --lang en` で英語版を読む。
 英語版は日本語版と同じ id・stepId・TeX 断片 ID・Lean の宣言を持ち、文に日本語が残っていないことを `test/lessonLang.test.ts` で検査している。
 
-
 公理の検査の結果、`compl_union_eq` は `propext, Quot.sound` だけで `Classical.choice` を使わず、`compl_inter_eq` は `by_cases` のため `Classical.choice` を使う。画面の Lean 欄の下に、定理ごとの公理を出している。
-
-### git に入れない教材（content/private）
-
-著作権に配慮が要る教材（市販の本の章立てに沿ったカリキュラムなど）や個人の教材は、`.gitignore` 済みの場所に置く。
-アプリと抽出スクリプトは、公開の教材と同じ形で読み込む。リポジトリにコミットするのは枠組み（コード）だけ。
-
-| 置き場所 | 中身 |
-| --- | --- |
-| `content/private/courses/*.json` | カリキュラム（章・節と、作成済み／予定の教材。`src/core/curriculum.ts` の形） |
-| `content/private/lessons/<id>/lesson.json` | 教材の説明 |
-| `content/private/generated/<id>.proof.json` | Lean から抽出した証明データ（`npm run lean:extract -- --server <id>` で作る） |
-| `lean/LeanProofLens/Private/*.lean` | 教材の Lean（`leanFile` は `LeanProofLens/Private/…`） |
-
-カリキュラムの予定の節は、教材ページで選んで `Enter`、またはまとめて `npx tsx scripts/make-curriculum.ts` で教材にできる（保存先は手元の `~/.local/share/lean-proof-lens/generated`）。
 
 ### 教材の追加方法
 
@@ -333,50 +295,3 @@ plens --gemini               # = --secrets <リポジトリ>/.env.op（起動時
 5. `npm test`。教材と Lean の stepId の過不足、存在しない TeX 断片・図の領域があれば読み込みで止まる。
 
 TeX と図と日本語は人が書いたもので、形式検証はされていない。画面でも「Lean の出力」は前後の状態だけと区別している。
-
-## 構成（Web 版を前提にした層）
-
-```
-lean/                 Lean 4.30.0 + Mathlib v4.30.0（lake-manifest で commit まで固定）
-  Extract.lean        InfoTree を走査し、タクティクの範囲・前後のゴール・メッセージ・公理を raw JSON に出す
-src/core/             表示にも実行環境にも依存しない（Node の API・ink・react を import しない。テストで検査）
-  types.ts            教材・証明データの型
-  proofData.ts        raw → ProofData の変換と検証。Lean 側との境界（抽出方式や版を替えるときはここだけ）
-  lesson.ts           教材と証明データを stepId で結合・検査、行 ↔ 手の対応
-  state.ts            画面全体で共有する選択状態と会話（純粋な reducer）
-  commands.ts         音声・テキスト → allowlist のコマンド／質問／聞き返し
-  tutor.ts            チューターへの依頼の組み立て、返答の検査、固定ヒント
-  generated.ts        AI の Lean の例の事前検査と、教材への変換
-  tex.ts diagram.ts   端末向けの TeX→Unicode、図のモデル（Web では KaTeX と SVG に置き換える）
-src/node/             Node 専用：lake の実行、教材の読み込み、claude/codex の CLI、録音と文字起こし
-src/tui/              ink（React）の TUI
-src/server/           Web 用 API（127.0.0.1 のみ。画面はまだ無い）
-```
-
-Web 版にするときの方針：
-
-- ブラウザは `src/core` と `GET /api/lessons/:id` の教材データだけで、画面の同期・コマンド解釈・固定ヒントまで動かせる（Lean も AI も要らない）。
-- `POST /api/tutor` は教材 ID・stepId・質問だけを受け、依頼はサーバーが検証済みデータから組み立てる（ブラウザが送るゴールは信用しない）。API キーや CLI はサーバー側だけ。
-- AI の Lean の例の検証（`/api/verify`）は既定で無効。公開するなら、ネットワークを持たないコンテナなどの別サービスに分ける。いまの事前検査は禁止語の一覧で、サンドボックスの代わりにはならない。
-- 音声はブラウザの録音と、サーバー側の文字起こしに置き換える（`src/node/voice.ts` の役割）。
-
-## 参考にした OSS と採否
-
-| 対象 | 扱い |
-| --- | --- |
-| SubVerso（第一候補） | 未採用・未評価。まず Lean の `InfoTree` を直接読む自前の抽出器（`lean/Extract.lean`、約 110 行）で、範囲・前後の状態・公理が過不足なく取れたため。SubVerso に替える場合は `src/core/proofData.ts` の変換器を書き足し、UI は `ProofData` のまま |
-| Verso Blueprint | 「数式と Lean の対応を ID で結ぶ」考え方だけ参考。コードは使っていない |
-| ProofWidgets / lean4web | 使っていない（将来、図のウィジェットとライブエディタの候補） |
-| LeanTutor（論文）・Hydor | 「答えを言わずにヒント」「押して話す・文字起こしの確認」の考え方だけ参考 |
-| 使っている依存 | Mathlib（Apache-2.0）、ink・react・string-width（MIT） |
-
-## 未実装の範囲
-
-- 画面の案内（メニュー・キーの案内・知らせ）は日本語だけ。教材は英語版もある
-- 練習の画面は 1 つの定理の証明の中身だけを書く（定理の主張や補題を自分で書くことはできない）。範囲選択・元に戻す（undo）は無い
-- 練習の検査はタクティクの範囲と状態だけで、教材のような TeX・図との対応は付かない
-- 任意の Lean コードをサーバーで実行する Web 版、ライブエディタ（lean4web など）
-- Web の画面（KaTeX・SVG のベン図と棒グラフ）。API と core だけがある
-- 常時録音（意図的に作っていない。Ctrl+R を押している間か、1 回押して黙るまで）。音声入力は macOS のみ
-- 統計の題材の平均・検定（データ構造は `bars` の図と同じ形で足せる）。度数の集計は TypeScript で、Lean では検証していない
-- 位相の題材の図はベン図の流用（円は直観の例で、証明ではないと表示）
