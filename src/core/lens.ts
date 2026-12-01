@@ -266,3 +266,81 @@ export function parsePrint(resolved: string, check: string, print: string | null
   }
   return { resolved, kind, check, print: body };
 }
+
+// ---------------------------------------------------------------------------
+// その場で開くレンズ：全容（定理の手の一覧）の行の下に、選んだものを開く。開いたものの中でさらに開く（入れ子）。
+// 開いているのは 1 本の鎖だけ（別の手を開くと前の手は閉じる）。
+
+/** 開いている段。from は、その段を開いた行の番号（0 段目は定理の中の手の番号、それより深い段は親の候補の番号） */
+export interface OpenLevel {
+  focus: Focus;
+  from: number;
+}
+
+/** 選んでいる行の道筋：[手] か [手, 0 段目の候補, 1 段目の候補, …] */
+export type Cursor = number[];
+
+export const sameCursor = (a: Cursor, b: Cursor) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** 見えている選べる行を、上から順に */
+export function visibleRows(ctx: LensContext, chain: OpenLevel[], stepIndex: number): Cursor[] {
+  const pg = pageOf(ctx.lesson, stepIndex);
+  const out: Cursor[] = [];
+  const rec = (d: number, prefix: Cursor) => {
+    const level = chain[d]!;
+    lensItems(level.focus, ctx, stepIndex).forEach((_, i) => {
+      out.push([...prefix, i]);
+      if (chain[d + 1]?.from === i) rec(d + 1, [...prefix, i]);
+    });
+  };
+  for (let k = 0; k < pg.count; k++) {
+    out.push([k]);
+    if (chain[0]?.from === k) rec(0, [k]);
+  }
+  return out;
+}
+
+/** 道筋の行が指す候補（手の行なら null） */
+export function itemAt(ctx: LensContext, chain: OpenLevel[], cursor: Cursor, stepIndex: number): LensItem | null {
+  if (cursor.length < 2) return null;
+  const level = chain[cursor.length - 2];
+  return level ? (lensItems(level.focus, ctx, stepIndex)[cursor.at(-1)!] ?? null) : null;
+}
+
+export interface LensMove {
+  chain: OpenLevel[];
+  cursor: Cursor;
+  /** いまの手を移す（教材全体の手の番号） */
+  goStep?: number;
+  /** 教材を開く */
+  openLesson?: number;
+}
+
+/** Enter：選んだ行を開く（開いていれば閉じる） */
+export function activate(ctx: LensContext, chain: OpenLevel[], cursor: Cursor, stepIndex: number): LensMove {
+  const pg = pageOf(ctx.lesson, stepIndex);
+  if (cursor.length === 1) {
+    const k = cursor[0]!;
+    if (chain[0]?.from === k) return { chain: [], cursor };
+    return { chain: [{ focus: { kind: "step", index: pg.first + k }, from: k }], cursor, goStep: pg.first + k };
+  }
+  const d = cursor.length - 1; // 開く段（chain[d]）
+  const it = itemAt(ctx, chain, cursor, stepIndex);
+  if (!it) return { chain, cursor };
+  if (it.kind === "lesson") return { chain, cursor, openLesson: it.index };
+  // 前の手で作った仮定：その手の行へ移って、そちらを開く
+  if (it.focus.kind === "step") {
+    const k = it.focus.index - pg.first;
+    return { chain: [{ focus: it.focus, from: k }], cursor: [k], goStep: it.focus.index };
+  }
+  const i = cursor.at(-1)!;
+  if (chain[d]?.from === i) return { chain: chain.slice(0, d), cursor };
+  return { chain: [...chain.slice(0, d), { focus: it.focus, from: i }], cursor };
+}
+
+/** Esc：いちばん内側を閉じ、それを開いた行を選ぶ。閉じるものが無ければ null */
+export function closeInnermost(chain: OpenLevel[], cursor: Cursor): LensMove | null {
+  if (chain.length === 0) return null;
+  const opener = [cursor[0]!, ...chain.slice(1).map((c) => c.from)].slice(0, chain.length);
+  return { chain: chain.slice(0, -1), cursor: opener };
+}

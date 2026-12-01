@@ -97,3 +97,38 @@ describe("レンズ：寄れるもの", () => {
     expect(focusLabel({ kind: "def", key: "open" }, lesson, 0)).toBe("開集合");
   });
 });
+
+describe("レンズ：その場で開く（開いている鎖は 1 本）", async () => {
+  const { activate, closeInnermost, visibleRows } = await import("../src/core/lens.ts");
+  const all = lessons();
+  const lesson = all.find((l) => l.content.id === "de-morgan")!;
+  const ctx: LensContext = { lessons: all, lesson, infos: {} };
+
+  it("何も開いていなければ、見える行は定理の手だけ。開くと、その手の下に候補の行が挟まる", () => {
+    expect(visibleRows(ctx, [], 0)).toHaveLength(11);
+    const m = activate(ctx, [], [1], 0);
+    expect(m.chain).toEqual([{ focus: { kind: "step", index: 1 }, from: 1 }]);
+    expect(m.goStep).toBe(1);
+    const rows = visibleRows(ctx, m.chain, 1);
+    const n = lensItems({ kind: "step", index: 1 }, ctx, 1).length;
+    expect(rows).toHaveLength(11 + n);
+    expect(rows[2]).toEqual([1, 0]); // 手 2 のすぐ下に、その候補
+    expect(rows[2 + n]).toEqual([2]); // その後に手 3 が続く
+  });
+
+  it("別の手を開くと前の手は閉じる。中の候補を開くと入れ子になり、Esc で内側から閉じて開いた行へ戻る", () => {
+    let m = activate(ctx, [], [1], 0);
+    m = activate(ctx, m.chain, [3], 1);
+    expect(m.chain).toEqual([{ focus: { kind: "step", index: 3 }, from: 3 }]);
+    m = activate(ctx, [], [1], 0);
+    m = activate(ctx, m.chain, [1, 0], 1); // mem_compl_iff
+    expect(m.chain).toHaveLength(2);
+    expect(m.chain[1]).toMatchObject({ focus: { kind: "name", name: "mem_compl_iff" }, from: 0 });
+    const c = closeInnermost(m.chain, [1, 0, 2]);
+    expect(c).toEqual({ chain: [m.chain[0]], cursor: [1, 0] });
+    expect(closeInnermost(c!.chain, c!.cursor)).toEqual({ chain: [], cursor: [1] });
+    expect(closeInnermost([], [1])).toBeNull();
+    // 開いている候補をもう一度 Enter すると閉じる
+    expect(activate(ctx, m.chain, [1, 0], 1).chain).toHaveLength(1);
+  });
+});
