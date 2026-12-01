@@ -5,7 +5,7 @@
  */
 import { compileExpr } from "./expr.ts";
 import { dot, esc, P } from "./figureDraw.ts";
-import type { FigureColor, FigureSpec } from "./types.ts";
+import type { DistFamily, FigureColor, FigureSpec } from "./types.ts";
 
 type Spec = Exclude<FigureSpec, { kind: "venn" } | { kind: "svg" }>;
 const col = (c: FigureColor | undefined, def: FigureColor) => P[c ?? def];
@@ -20,10 +20,22 @@ const marker = (id: string, color: string) =>
 function niceTicks(lo: number, hi: number): number[] {
   const raw = (hi - lo) / 4 || 1;
   const p = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((m) => m * p).find((v) => v >= raw)!;
-  const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(12)));
-  return out;
+  const steps = [0.5, 1, 2, 5, 10].map((m) => m * p);
+  const ticks = (step: number) => {
+    const out: number[] = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(12)));
+    return out;
+  };
+  // 刻みは raw 以上で最小のもの。ただし端の位置しだいで目盛りが 3 つ未満になるなら、一段細かくする
+  let i = steps.findIndex((v) => v >= raw);
+  while (i > 0 && ticks(steps[i]!).length < 3) i--;
+  return ticks(steps[i]!);
+}
+
+/** 図の右上の凡例（文字の下に地の色を敷いて、点や線と重なっても読めるように） */
+function legend(x: number, y: number, s: string, color: string, size = 12): string {
+  const w = [...s].reduce((a, ch) => a + (/[ -~]/.test(ch) ? 0.6 : 1) * size, 0) + 6;
+  return `<rect x="${(x - w + 3).toFixed(1)}" y="${(y - size + 1).toFixed(1)}" width="${w.toFixed(1)}" height="${size + 4}" rx="3" fill="${P.bg}" fill-opacity="0.8"/>` + t(x, y, s, color, size, "end");
 }
 
 /** 座標軸付きの描画の枠。xticks を渡せばその値に目盛り（ヒストグラムの境界など） */
@@ -61,11 +73,112 @@ function curvePath(f: (v: number) => number, x: [number, number], y: [number, nu
   return d;
 }
 
-function pdf(d: { family: string; params: number[] }): (v: number) => number {
+/** log Γ(x)（x > 0。Lanczos の近似） */
+export function logGamma(x: number): number {
+  if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - logGamma(1 - x);
+  const g = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  const z = x - 1;
+  let a = g[0]!;
+  for (let i = 1; i < 9; i++) a += g[i]! / (z + i);
+  const tt = z + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(tt) - tt + Math.log(a);
+}
+
+/** 確率密度。gamma は形 a・率 r、chisq は自由度 k（= 形 k/2・率 1/2 のガンマ） */
+export function pdf(d: { family: DistFamily; params: number[] }): (v: number) => number {
   const [a = 0, b = 1] = d.params;
-  if (d.family === "normal") return (v) => Math.exp(-((v - a) ** 2) / (2 * b * b)) / (b * Math.sqrt(2 * Math.PI));
-  if (d.family === "uniform") return (v) => (v >= a && v <= b ? 1 / (b - a) : 0);
-  return (v) => (v >= 0 ? a * Math.exp(-a * v) : 0); // exponential（率 a）
+  const gammaPdf = (shape: number, rate: number) => (v: number) => (v > 0 ? Math.exp(shape * Math.log(rate) - logGamma(shape) + (shape - 1) * Math.log(v) - rate * v) : 0);
+  switch (d.family) {
+    case "normal":
+      return (v) => Math.exp(-((v - a) ** 2) / (2 * b * b)) / (b * Math.sqrt(2 * Math.PI));
+    case "uniform":
+      return (v) => (v >= a && v <= b ? 1 / (b - a) : 0);
+    case "exponential":
+      return (v) => (v >= 0 ? a * Math.exp(-a * v) : 0); // 率 a
+    case "chisq":
+      return gammaPdf(a / 2, 0.5);
+    case "gamma":
+      return gammaPdf(a, b);
+  }
+}
+
+/** 種から決まる一様乱数（mulberry32）。同じ種なら同じ列 */
+function rng(seed: number): () => number {
+  let x = seed >>> 0 || 1;
+  return () => {
+    x = (x + 0x6d2b79f5) >>> 0;
+    let z = x;
+    z = Math.imul(z ^ (z >>> 15), z | 1);
+    z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
+    return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 分布から 1 つ引く関数 */
+export function sampler(d: { family: DistFamily; params: number[] }, seed: number): () => number {
+  const u = rng(seed);
+  const uo = () => Math.max(u(), 1e-12);
+  const normal = () => Math.sqrt(-2 * Math.log(uo())) * Math.cos(2 * Math.PI * u());
+  // ガンマ（形 k・率 1）：Marsaglia と Tsang の方法。形が 1 未満なら U^(1/k) を掛ける
+  const gamma1 = (k: number): number => {
+    if (k < 1) return gamma1(k + 1) * uo() ** (1 / k);
+    const dd = k - 1 / 3, c = 1 / Math.sqrt(9 * dd);
+    for (;;) {
+      const z = normal(), v = (1 + c * z) ** 3;
+      if (v > 0 && Math.log(uo()) < 0.5 * z * z + dd - dd * v + dd * Math.log(v)) return dd * v;
+    }
+  };
+  const [a = 0, b = 1] = d.params;
+  switch (d.family) {
+    case "normal":
+      return () => a + b * normal();
+    case "uniform":
+      return () => a + (b - a) * u();
+    case "exponential":
+      return () => -Math.log(uo()) / a;
+    case "chisq":
+      return () => 2 * gamma1(a / 2);
+    case "gamma":
+      return () => gamma1(a) / b;
+  }
+}
+
+/** 標本 xs の統計量 */
+function statOf(stat: "sum" | "mean" | "sumsq" | "max" | "min" | "var", xs: number[]): number {
+  const n = xs.length;
+  const sum = xs.reduce((p, v) => p + v, 0);
+  switch (stat) {
+    case "sum":
+      return sum;
+    case "mean":
+      return sum / n;
+    case "sumsq":
+      return xs.reduce((p, v) => p + v * v, 0);
+    case "max":
+      return Math.max(...xs);
+    case "min":
+      return Math.min(...xs);
+    case "var": {
+      const m = sum / n;
+      return xs.reduce((p, v) => p + (v - m) ** 2, 0) / Math.max(1, n - 1);
+    }
+  }
+}
+
+/** 共分散行列 cov の楕円（中心 c、k 倍の標準偏差）の点列 */
+function ellipsePoints(c: [number, number], cov: [[number, number], [number, number]], k: number, n = 72): [number, number][] {
+  const [[sxx, sxy], [, syy]] = cov;
+  const tr = sxx + syy, det = sxx * syy - sxy * sxy;
+  const disc = Math.sqrt(Math.max(0, (tr * tr) / 4 - det));
+  const l1 = Math.max(0, tr / 2 + disc), l2 = Math.max(0, tr / 2 - disc);
+  const th = Math.abs(sxy) < 1e-12 ? (sxx >= syy ? 0 : Math.PI / 2) : Math.atan2(l1 - sxx, sxy);
+  const out: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (2 * Math.PI * i) / n;
+    const ex = k * Math.sqrt(l1) * Math.cos(a), ey = k * Math.sqrt(l2) * Math.sin(a);
+    out.push([c[0] + ex * Math.cos(th) - ey * Math.sin(th), c[1] + ex * Math.sin(th) + ey * Math.cos(th)]);
+  }
+  return out;
 }
 
 function quantile(sorted: number[], q: number): number {
@@ -275,8 +388,14 @@ export function renderSpec(s: Spec, u: string): { w: number; h: number; body: st
     case "scatter": {
       const xs = s.points.map((q) => q.x), ys = s.points.map((q) => q.y);
       if (s.arrow) xs.push(s.arrow.from[0], s.arrow.to[0]), ys.push(s.arrow.from[1], s.arrow.to[1]);
+      const ells = (s.ellipses ?? []).map((e) => ({ e, pts: ellipsePoints(e.center, e.cov, e.scale ?? 2) }));
+      for (const { pts } of ells) for (const [ex, ey] of pts) xs.push(ex), ys.push(ey);
       const p = plot(range(xs), range(ys));
       let body = `<defs>${marker(`${u}a`, P.yellow)}<clipPath id="${u}area"><rect x="${p.L}" y="${p.T}" width="${p.W - p.L - p.R}" height="${p.H - p.T - p.B}"/></clipPath></defs>` + p.axes;
+      ells.forEach(({ e, pts }, i) => {
+        const c = col(e.color, i === 0 ? "yellow" : "green");
+        body += `<path d="${pts.map(([ex, ey], j) => `${j ? "L" : "M"}${p.sx(ex).toFixed(1)},${p.sy(ey).toFixed(1)}`).join(" ")} Z" fill="none" stroke="${c}" stroke-width="1.8"${e.dashed ? ' stroke-dasharray="5 4"' : ""}/>`;
+      });
       if (s.line) {
         const [x0, x1] = range(xs, 0);
         body += `<line x1="${p.sx(x0)}" y1="${p.sy(s.line.slope * x0 + s.line.intercept)}" x2="${p.sx(x1)}" y2="${p.sy(s.line.slope * x1 + s.line.intercept)}" stroke="${P.yellow}" stroke-width="1.6" clip-path="url(#${u}area)"/>`;
@@ -292,7 +411,39 @@ export function renderSpec(s: Spec, u: string): { w: number; h: number; body: st
           body += `<circle cx="${p.sx(mx)}" cy="${p.sy(my)}" r="6.5" fill="none" stroke="${c}" stroke-width="2"/>` + (s.labels?.[g] ? t(p.sx(mx) + 9, p.sy(my) - 8, s.labels[g]!, c, 12) : "");
         }
       }
+      ells.forEach(({ e }, i) => {
+        if (e.label) body += legend(p.W - p.R - 4, p.T + 12 + i * 17, e.label, col(e.color, i === 0 ? "yellow" : "green")); // 凡例は点の上に
+      });
       if (s.arrow) body += `<line x1="${p.sx(s.arrow.from[0])}" y1="${p.sy(s.arrow.from[1])}" x2="${p.sx(s.arrow.to[0])}" y2="${p.sy(s.arrow.to[1])}" stroke="${P.yellow}" stroke-width="1.8" marker-end="url(#${u}a)"/>` + (s.arrow.label ? t(p.sx(s.arrow.to[0]) + 4, p.sy(s.arrow.to[1]) + 12, s.arrow.label, P.yellow, 12) : "");
+      return { w: p.W, h: p.H, body };
+    }
+    case "simulation": {
+      const draws = Math.min(20000, s.draws ?? 4000);
+      const bins = s.bins ?? 30;
+      const draw = sampler(s.sample, s.seed ?? 1);
+      const vals: number[] = [];
+      for (let k = 0; k < draws; k++) vals.push(statOf(s.stat, Array.from({ length: Math.max(1, s.size) }, draw)));
+      const [lo, hi] = s.range;
+      const bw = (hi - lo) / bins;
+      const counts = new Array<number>(bins).fill(0);
+      for (const v of vals) {
+        const b = Math.floor((v - lo) / bw);
+        if (b >= 0 && b < bins) counts[b]!++;
+      }
+      const dens = counts.map((c) => c / (draws * bw));
+      const f = s.overlay ? pdf(s.overlay) : undefined;
+      const fmax = f ? Math.max(...Array.from({ length: 121 }, (_, i) => f(lo + ((hi - lo) * i) / 120)).filter(Number.isFinite)) : 0;
+      const y: [number, number] = [0, Math.max(...dens, fmax) * 1.15 || 1];
+      const p = plot([lo, hi], y);
+      let body = p.axes;
+      dens.forEach((d, i) => {
+        const x1 = p.sx(lo + i * bw), x2 = p.sx(lo + (i + 1) * bw);
+        body += `<rect x="${(x1 + 0.5).toFixed(1)}" y="${p.sy(d).toFixed(1)}" width="${Math.max(1, x2 - x1 - 1).toFixed(1)}" height="${(p.sy(0) - p.sy(d)).toFixed(1)}" fill="${P.yellow}" fill-opacity="0.35" stroke="${P.yellow}" stroke-width="0.6"/>`;
+      });
+      if (f) body += `<path d="${curvePath(f, [lo, hi], y, p.sx, p.sy)}" fill="none" stroke="${P.blue}" stroke-width="2"/>`;
+      if (s.overlay?.label) body += legend(p.W - p.R - 4, p.T + 12, s.overlay.label, P.blue);
+      body += legend(p.W - p.R - 4, p.T + (s.overlay?.label ? 29 : 12), `${draws} draws`, P.yellow, 11);
+      if (s.xlabel) body += t(p.W - p.R, p.H - p.B - 5, s.xlabel, P.dim, 10, "end");
       return { w: p.W, h: p.H, body };
     }
     case "boxplot": {

@@ -155,12 +155,17 @@ export type FigureSpec =
   /** 点列の収束。terms か expr（n の式）、極限 limit のまわりに ε の帯 */
   | { kind: "sequence"; terms?: number[]; expr?: string; n?: number; limit: number; eps?: number; label?: string }
   // ---- 統計
-  /** 確率密度。family：normal（平均・標準偏差）・uniform（下端・上端）・exponential（率）。shade は dists の番号の from〜to */
-  | { kind: "density"; x: [number, number]; dists: { family: "normal" | "uniform" | "exponential"; params: number[]; label?: string; color?: FigureColor }[]; shade?: { dist: number; from: number; to: number; color?: FigureColor } }
+  /** 確率密度。family と params は DistFamily を見る。shade は dists の番号の from〜to */
+  | { kind: "density"; x: [number, number]; dists: { family: DistFamily; params: number[]; label?: string; color?: FigureColor }[]; shade?: { dist: number; from: number; to: number; color?: FigureColor } }
+  /**
+   * 乱数で確かめる図：sample の分布から size 個を引いて統計量 stat を作ることを draws 回くり返し、ヒストグラムにする。
+   * overlay に理論の密度を重ねる。種 seed が同じなら毎回同じ図。stat：sum・mean・sumsq（二乗和）・max・min・var（不偏分散）
+   */
+  | { kind: "simulation"; sample: { family: DistFamily; params: number[] }; size: number; stat: "sum" | "mean" | "sumsq" | "max" | "min" | "var"; draws?: number; seed?: number; range: [number, number]; bins?: number; overlay?: { family: DistFamily; params: number[]; label?: string }; xlabel?: string }
   /** ヒストグラム（counts か samples）。highlight はビンの番号 */
   | { kind: "histogram"; edges: number[]; counts?: number[]; samples?: number[]; highlight?: number[]; xlabel?: string }
-  /** 散布図。group で色分け（0・1・2…）。line は y = slope x + intercept、arrow は向き */
-  | { kind: "scatter"; points: { x: number; y: number; group?: number }[]; line?: { slope: number; intercept: number; label?: string }; arrow?: { from: [number, number]; to: [number, number]; label?: string }; means?: boolean; labels?: string[] }
+  /** 散布図。group で色分け（0・1・2…）。line は y = slope x + intercept、arrow は向き。ellipses は共分散行列 cov の楕円（scale 倍の標準偏差、既定 2） */
+  | { kind: "scatter"; points: { x: number; y: number; group?: number }[]; line?: { slope: number; intercept: number; label?: string }; arrow?: { from: [number, number]; to: [number, number]; label?: string }; means?: boolean; labels?: string[]; ellipses?: { center: [number, number]; cov: [[number, number], [number, number]]; scale?: number; label?: string; color?: FigureColor; dashed?: boolean }[] }
   /** 箱ひげ図 */
   | { kind: "boxplot"; groups: { label: string; values: number[] }[] }
   // ---- 自由に描く
@@ -168,6 +173,12 @@ export type FigureSpec =
   | { kind: "svg"; w: number; h: number; svg: string };
 
 export type FigureContent = FigureSpec & { id: string; caption: string };
+
+/**
+ * 分布の族と params：normal（平均・標準偏差）・uniform（下端・上端）・exponential（率）・
+ * chisq（自由度）・gamma（形・率）
+ */
+export type DistFamily = "normal" | "uniform" | "exponential" | "chisq" | "gamma";
 
 export interface StepContent {
   stepId: string;
