@@ -6,13 +6,13 @@
 import { join } from "node:path";
 import { LeanServer } from "../src/node/leanServer.ts";
 import { generatedDir, loadCurricula, loadGeneratedLessons, makeLesson } from "../src/node/lessonMaker.ts";
-import { CONTENT_DIR } from "../src/node/paths.ts";
+import { CONTENT_DIR, PRIVATE_COURSES_DIR } from "../src/node/paths.ts";
 import { createClaudeProvider, createCodexProvider } from "../src/node/tutorProviders.ts";
 
 const [which = "claude", ...only] = process.argv.slice(2);
 const provider = which === "codex" ? createCodexProvider(() => undefined) : createClaudeProvider(() => undefined);
 const done = new Set(loadGeneratedLessons().lessons.flatMap((l) => (l.content.planId ? [l.content.planId] : [])));
-const plans = loadCurricula(join(CONTENT_DIR, "courses")).flatMap((c) =>
+const plans = [...loadCurricula(join(CONTENT_DIR, "courses")), ...loadCurricula(PRIVATE_COURSES_DIR)].flatMap((c) =>
   c.chapters.flatMap((ch) => ch.sections.flatMap((sec) => sec.planned.map((p) => ({ p, course: c.title, where: `第${ch.n}章 §${sec.n} ${sec.title}` })))),
 );
 const todo = plans.filter((x) => !done.has(x.p.id) && (only.length === 0 || only.includes(x.p.id)));

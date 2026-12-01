@@ -21,7 +21,7 @@ import { verifyGeneratedLean } from "../node/generatedRunner.ts";
 import { LeanServer } from "../node/leanServer.ts";
 import { createProgressStore } from "../node/progress.ts";
 import { loadCurricula, loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
-import { CONTENT_DIR } from "../node/paths.ts";
+import { CONTENT_DIR, PRIVATE_COURSES_DIR } from "../node/paths.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
@@ -117,7 +117,7 @@ const instance = render(
     lessons={lessons}
     initialLesson={initialLesson}
     startInLibrary={!arg}
-    curricula={loadCurricula(`${CONTENT_DIR}/courses`)}
+    curricula={[...loadCurricula(`${CONTENT_DIR}/courses`), ...loadCurricula(PRIVATE_COURSES_DIR)]}
     startupMessages={startup}
     services={{
       providers,

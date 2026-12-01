@@ -11,8 +11,8 @@ import { join } from "node:path";
 import { buildProofData } from "../src/core/proofData.ts";
 import { extract, mathlibRev, sha256 } from "../src/node/lean.ts";
 import { LeanServer, wholeMathlibKeepingLines } from "../src/node/leanServer.ts";
-import { readLessonContents } from "../src/node/lessons.ts";
-import { GENERATED_DIR, LEAN_DIR } from "../src/node/paths.ts";
+import { lessonSources } from "../src/node/lessons.ts";
+import { LEAN_DIR } from "../src/node/paths.ts";
 
 const args = process.argv.slice(2);
 const useServer = args.includes("--server");
@@ -20,7 +20,7 @@ const only = args.filter((a) => a !== "--server");
 let failed = false;
 const server = useServer ? new LeanServer() : null;
 if (server) await server.start();
-for (const lesson of readLessonContents()) {
+for (const { content: lesson, generatedDir } of lessonSources()) {
   if (only.length > 0 && !only.includes(lesson.id)) continue;
   const source = readFileSync(join(LEAN_DIR, lesson.leanFile), "utf8");
   const raw = server ? await server.check(wholeMathlibKeepingLines(source), lesson.leanFile) : await extract(lesson.leanFile);
@@ -30,7 +30,7 @@ for (const lesson of readLessonContents()) {
     sourceHash: sha256(source),
     mathlibRev: mathlibRev(),
   });
-  writeFileSync(join(GENERATED_DIR, `${lesson.id}.proof.json`), JSON.stringify(data, null, 2) + "\n");
+  writeFileSync(join(generatedDir, `${lesson.id}.proof.json`), JSON.stringify(data, null, 2) + "\n");
   const axioms = Object.entries(data.report.axiomsByDecl)
     .map(([d, a]) => `${d.split(".").pop()}: ${a.length ? a.join(", ") : "なし"}`)
     .join(" / ");
