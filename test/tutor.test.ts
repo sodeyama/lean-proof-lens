@@ -59,3 +59,45 @@ describe("AI が作った Lean の例の事前検査", () => {
     expect(r.ok && r.code.startsWith("import Mathlib\n")).toBe(true);
   });
 });
+
+describe("解説の道のり（ツアー）", () => {
+  it("範囲外の行番号は行を指さない段にし、学習者のコードを指すのは練習中だけ", async () => {
+    const { parseTour } = await import("../src/core/tour.ts");
+    const t = parseTour(
+      { target: "practice", steps: [
+        { title: "a", explain: "x", start_line: 999, end_line: 999, goals: "none", tex: null },
+        { title: "b", explain: "y", start_line: 3, end_line: 2, goals: "after", tex: "x" },
+        { title: "c", explain: "", start_line: 1, end_line: 1, goals: "none", tex: null },
+      ] },
+      { lessonLines: 50, practiceLines: null },
+    )!;
+    expect(t.target).toBe("lesson");
+    expect(t.steps.length).toBe(2);
+    expect(t.steps[0]!.focus).toEqual({ kind: "none" });
+    expect(t.steps[1]!.focus).toEqual({ kind: "lines", start: 3, end: 3 });
+  });
+
+  it("固定ヒントの説明は、教材の説明から段を作る（AI ではない）", async () => {
+    const { fixedTour } = await import("../src/core/tour.ts");
+    const l = lessons()[1]!;
+    const t = fixedTour(l.steps[0]!);
+    expect(t.steps.map((s) => s.title)).toContain("前の状態");
+    expect(t.steps[0]!.focus).toEqual({ kind: "lines", start: l.steps[0]!.proof.range.start.line, end: l.steps[0]!.proof.range.end.line });
+  });
+});
+
+describe("解説の段で行の一部分を指す", () => {
+  it("指した部分がその行に実在するときだけ使う", async () => {
+    const { parseTour } = await import("../src/core/tour.ts");
+    const src = "a\ntheorem t (A B : Set α) : A ⊆ A := by\n";
+    const t = parseTour(
+      { target: "lesson", steps: [
+        { title: "x", explain: "x", start_line: 2, end_line: 2, focus_text: "(A B : Set α)", goals: "none", tex: null },
+        { title: "y", explain: "y", start_line: 2, end_line: 2, focus_text: "存在しない", goals: "none", tex: null },
+      ] },
+      { lessonLines: 3, practiceLines: null, lessonSource: src },
+    )!;
+    expect(t.steps[0]!.focus).toEqual({ kind: "lines", start: 2, end: 2, text: "(A B : Set α)" });
+    expect(t.steps[1]!.focus).toEqual({ kind: "lines", start: 2, end: 2 });
+  });
+});

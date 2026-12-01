@@ -21,6 +21,13 @@ export function commandExists(cmd: string): boolean {
   return spawnSync("which", [cmd], { stdio: "ignore" }).status === 0;
 }
 
+/** 練習中なら、学習者のコード（行番号を外したもの）を返答の検査に渡す */
+function practiceCtx(req: TutorRequest): { practiceLines: number | null; practiceSource?: string } {
+  if (!req.attempt) return { practiceLines: null };
+  const src = req.attempt.code.split("\n").map((l) => l.replace(/^\s*\d+\| /, "")).join("\n");
+  return { practiceLines: src.split("\n").length, practiceSource: src };
+}
+
 const TIMEOUT_MS = Number(process.env.LPL_TUTOR_TIMEOUT_MS ?? 180_000);
 
 function scratchDir(): string {
@@ -63,7 +70,7 @@ export function createClaudeProvider(getLesson: (id: string) => Lesson | undefin
         }
         if (out.is_error) throw new Error(`Claude がエラーを返しました: ${out.result ?? out.subtype ?? "不明"}`);
         const structured = out.structured_output ?? (out.result ? JSON.parse(out.result) : null);
-        return parseTutorReply(structured, lesson);
+        return parseTutorReply(structured, lesson, practiceCtx(req));
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -108,7 +115,7 @@ export function createCodexProvider(getLesson: (id: string) => Lesson | undefine
         } catch {
           throw new Error(`Codex が返答を出しませんでした（code ${r.code}）: ${r.stderr.slice(-400)}`);
         }
-        return parseTutorReply(JSON.parse(text), lesson);
+        return parseTutorReply(JSON.parse(text), lesson, practiceCtx(req));
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

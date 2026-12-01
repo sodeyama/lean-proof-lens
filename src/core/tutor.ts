@@ -7,6 +7,7 @@
  */
 import { validateCommand, type Command } from "./commands.ts";
 import { findStep } from "./lesson.ts";
+import { fixedTour, parseTour, TOUR_SCHEMA, type Tour } from "./tour.ts";
 import { inlineToPlain } from "./tex.ts";
 import type { JoinedStep, Lesson } from "./types.ts";
 
@@ -76,6 +77,8 @@ export interface TutorReply {
   lean: GeneratedLean | null;
   /** 画面操作の提案（自動では実行しない。allowlist で検査済み） */
   suggest: Command | null;
+  /** 解説の道のり（段ごとに真ん中のペインを切り替えて見せる） */
+  tour?: Tour | null;
 }
 
 export interface TutorProviderInfo {
@@ -96,9 +99,10 @@ export interface TutorProvider extends TutorProviderInfo {
 export const REPLY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["answer", "reading", "reason", "hint", "refs", "tex", "lean", "suggest"],
+  required: ["answer", "reading", "reason", "hint", "refs", "tex", "lean", "suggest", "tour"],
   properties: {
-    answer: { type: "string", description: "学習者への短い返答（日本語、3〜6 文）" },
+    answer: { type: "string", description: "学習者への短い返答（日本語、1〜3 文。詳しい説明は tour の段に分ける）" },
+    tour: TOUR_SCHEMA,
     reading: { type: ["string", "null"], description: "Lean の文法としての読み方。不要なら null" },
     reason: { type: ["string", "null"], description: "数学としてなぜ正当か。不要なら null" },
     hint: { type: ["string", "null"], description: "次に考えるためのヒント。不要なら null" },
@@ -209,6 +213,11 @@ export const TUTOR_SYSTEM_PROMPT = `あなたは、紙の数学は読めるが L
   reason：Lean のメッセージ（与えたものが事実）を根拠に、誤りや足りないところを指摘する。Lean が受理していれば、そう言う。
   hint：直す方向を一つだけ。完成した証明のコードは出さない（学習者が明示的に求めても、まずヒント）。lean は null。
   教材の手と同じ状態なら、その stepId を refs に入れる。
+- 説明は tour に 2〜6 段に分ける。学習者の画面の真ん中は段ごとに切り替わり、start_line〜end_line の行が光り、その下に explain と tex が出る。
+  同じ行の別の部分を順に説明するときは、focus_text にその部分をコードからそのまま写す（そこだけ強く光る）。
+  行番号は「宣言全体」に付けた番号（教材の Lean ファイルの行）を使う。review で学習者のコードを指すときは target を practice にして学習者の行番号を使う。
+  前後の状態を見せたい段は goals を before / after に。各段の explain は 2〜4 文で、その段で見ている場所のことだけを書く。
+  answer は全体の要約（1〜3 文）にし、tour と同じ内容を長々と繰り返さない。reading・reason・hint も短く。
 - 返答は指定の JSON だけ。`;
 
 export function buildTutorPrompt(req: TutorRequest): string {
@@ -264,7 +273,7 @@ function str(v: unknown): string | null {
 }
 
 /** モデルの返答を検査する。知らない stepId と許可外の操作は捨てる */
-export function parseTutorReply(raw: unknown, lesson: Lesson): TutorReply {
+export function parseTutorReply(raw: unknown, lesson: Lesson, ctx: { practiceLines?: number | null; practiceSource?: string } = {}): TutorReply {
   const r = (raw ?? {}) as Record<string, unknown>;
   const answer = str(r.answer);
   if (!answer) throw new Error("チューターの返答に answer がありません");
@@ -292,7 +301,13 @@ export function parseTutorReply(raw: unknown, lesson: Lesson): TutorReply {
     );
     if (v.ok) suggest = v.command;
   }
-  return { answer, reading: str(r.reading), reason: str(r.reason), hint: str(r.hint), refs, tex, lean, suggest };
+  const tour = parseTour(r.tour, {
+    lessonLines: lesson.proof.source.split("\n").length,
+    practiceLines: ctx.practiceLines ?? null,
+    lessonSource: lesson.proof.source,
+    practiceSource: ctx.practiceSource,
+  });
+  return { answer, reading: str(r.reading), reason: str(r.reason), hint: str(r.hint), refs, tex, lean, suggest, tour };
 }
 
 // ---------------------------------------------------------------------------
@@ -313,6 +328,10 @@ export function fixedHintReply(lesson: Lesson, stepId: string, mode: TutorMode, 
   const hint = hints.length > 0 ? hints[nth % hints.length]! : null;
   if (mode === "hint") {
     return { answer: hint ?? "この一手には固定ヒントがありません。", reading: null, reason: null, hint: null, refs: [stepId], tex: [], lean: null, suggest: null };
+  }
+  if (mode === "explain") {
+    // 説明は段に分けて、真ん中のペインで見せる（本文は要約だけ）
+    return { answer: `「${step.content.title}」を ${fixedTour(step).steps.length} 段で説明します（→ で次へ）。`, reading: null, reason: null, hint, refs: [stepId], tex: [], lean: null, suggest: null, tour: fixedTour(step) };
   }
   return {
     answer: inlineToPlain(step.content.text),
