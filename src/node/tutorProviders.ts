@@ -37,7 +37,37 @@ function scratchDir(): string {
 export function createClaudeProvider(getLesson: (id: string) => Lesson | undefined): TutorProvider {
   const bin = process.env.LPL_CLAUDE_BIN ?? "claude";
   const model = process.env.LPL_CLAUDE_MODEL;
+  /** claude -p にスキーマ付きで聞き、構造化した答えを返す（ツールなし・空の一時フォルダ・会話を残さない） */
+  async function structured(system: string, prompt: string, schema: object, signal?: AbortSignal, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+    const dir = scratchDir();
+    try {
+      const args = [
+        "-p",
+        "--output-format", "json",
+        "--json-schema", JSON.stringify(schema),
+        "--system-prompt", system,
+        "--tools", "",
+        "--no-session-persistence",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        ...(model ? ["--model", model] : []),
+      ];
+      const r = await run(bin, args, { cwd: dir, input: prompt, timeoutMs, signal });
+      if (r.timedOut) throw new Error("Claude の応答が時間切れになりました");
+      let out: { is_error?: boolean; structured_output?: unknown; result?: string; subtype?: string };
+      try {
+        out = JSON.parse(r.stdout);
+      } catch {
+        throw new Error(`Claude の出力を読めませんでした（code ${r.code}）: ${(r.stderr || r.stdout).slice(-400)}`);
+      }
+      if (out.is_error) throw new Error(`Claude がエラーを返しました: ${out.result ?? out.subtype ?? "不明"}`);
+      return out.structured_output ?? (out.result ? JSON.parse(out.result) : null);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   return {
+    generate: (system, prompt, schema, signal) => structured(system, prompt, schema, signal, Math.max(TIMEOUT_MS, 300_000)),
     id: "claude",
     label: `Claude（claude -p${model ? ` --model ${model}` : ""}）`,
     external: true,
@@ -46,34 +76,8 @@ export function createClaudeProvider(getLesson: (id: string) => Lesson | undefin
     async ask(req: TutorRequest, signal?: AbortSignal) {
       const lesson = getLesson(req.lessonId);
       if (!lesson) throw new Error(`教材がありません: ${req.lessonId}`);
-      const dir = scratchDir();
-      try {
-        const args = [
-          "-p",
-          "--output-format", "json",
-          "--json-schema", JSON.stringify(REPLY_SCHEMA),
-          "--system-prompt", TUTOR_SYSTEM_PROMPT,
-          "--tools", "",
-          "--no-session-persistence",
-          "--strict-mcp-config",
-          "--disable-slash-commands",
-          ...(model ? ["--model", model] : []),
-        ];
-        // 作業フォルダを空の一時フォルダにして、このリポジトリの CLAUDE.md などを読ませない
-        const r = await run(bin, args, { cwd: dir, input: buildTutorPrompt(req), timeoutMs: TIMEOUT_MS, signal });
-        if (r.timedOut) throw new Error("Claude の応答が時間切れになりました");
-        let out: { is_error?: boolean; structured_output?: unknown; result?: string; subtype?: string };
-        try {
-          out = JSON.parse(r.stdout);
-        } catch {
-          throw new Error(`Claude の出力を読めませんでした（code ${r.code}）: ${(r.stderr || r.stdout).slice(-400)}`);
-        }
-        if (out.is_error) throw new Error(`Claude がエラーを返しました: ${out.result ?? out.subtype ?? "不明"}`);
-        const structured = out.structured_output ?? (out.result ? JSON.parse(out.result) : null);
-        return parseTutorReply(structured, lesson, practiceCtx(req));
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
+      const out = await structured(TUTOR_SYSTEM_PROMPT, buildTutorPrompt(req), REPLY_SCHEMA, signal);
+      return parseTutorReply(out, lesson, practiceCtx(req));
     },
   };
 }
@@ -81,7 +85,40 @@ export function createClaudeProvider(getLesson: (id: string) => Lesson | undefin
 export function createCodexProvider(getLesson: (id: string) => Lesson | undefined): TutorProvider {
   const bin = process.env.LPL_CODEX_BIN ?? "codex";
   const model = process.env.LPL_CODEX_MODEL;
+  /** codex exec にスキーマ付きで聞く（読み取り専用・空の一時フォルダ・会話を残さない） */
+  async function structured(system: string, prompt: string, schema: object, signal?: AbortSignal, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+    const dir = scratchDir();
+    try {
+      const schemaPath = join(dir, "schema.json");
+      const outPath = join(dir, "reply.json");
+      writeFileSync(schemaPath, JSON.stringify(schema));
+      const args = [
+        "exec",
+        "--skip-git-repo-check",
+        "--sandbox", "read-only",
+        "--ephemeral",
+        "--color", "never",
+        "--output-schema", schemaPath,
+        "-o", outPath,
+        ...(model ? ["-m", model] : []),
+        "-",
+      ];
+      const input = `${system}\n\nファイルの読み書きやコマンドの実行はせず、次の内容だけから答えてください。\n\n${prompt}`;
+      const r = await run(bin, args, { cwd: dir, input, timeoutMs, signal });
+      if (r.timedOut) throw new Error("Codex の応答が時間切れになりました");
+      let text: string;
+      try {
+        text = readFileSync(outPath, "utf8");
+      } catch {
+        throw new Error(`Codex が返答を出しませんでした（code ${r.code}）: ${r.stderr.slice(-400)}`);
+      }
+      return JSON.parse(text);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   return {
+    generate: (system, prompt, schema, signal) => structured(system, prompt, schema, signal, Math.max(TIMEOUT_MS, 300_000)),
     id: "codex",
     label: `Codex（codex exec${model ? ` -m ${model}` : ""}）`,
     external: true,
@@ -90,35 +127,8 @@ export function createCodexProvider(getLesson: (id: string) => Lesson | undefine
     async ask(req: TutorRequest, signal?: AbortSignal) {
       const lesson = getLesson(req.lessonId);
       if (!lesson) throw new Error(`教材がありません: ${req.lessonId}`);
-      const dir = scratchDir();
-      try {
-        const schemaPath = join(dir, "schema.json");
-        const outPath = join(dir, "reply.json");
-        writeFileSync(schemaPath, JSON.stringify(REPLY_SCHEMA));
-        const args = [
-          "exec",
-          "--skip-git-repo-check",
-          "--sandbox", "read-only",
-          "--ephemeral",
-          "--color", "never",
-          "--output-schema", schemaPath,
-          "-o", outPath,
-          ...(model ? ["-m", model] : []),
-          "-",
-        ];
-        const prompt = `${TUTOR_SYSTEM_PROMPT}\n\nファイルの読み書きやコマンドの実行はせず、次の内容だけから答えてください。\n\n${buildTutorPrompt(req)}`;
-        const r = await run(bin, args, { cwd: dir, input: prompt, timeoutMs: TIMEOUT_MS, signal });
-        if (r.timedOut) throw new Error("Codex の応答が時間切れになりました");
-        let text: string;
-        try {
-          text = readFileSync(outPath, "utf8");
-        } catch {
-          throw new Error(`Codex が返答を出しませんでした（code ${r.code}）: ${r.stderr.slice(-400)}`);
-        }
-        return parseTutorReply(JSON.parse(text), lesson, practiceCtx(req));
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
+      const out = await structured(TUTOR_SYSTEM_PROMPT, buildTutorPrompt(req), REPLY_SCHEMA, signal);
+      return parseTutorReply(out, lesson, practiceCtx(req));
     },
   };
 }

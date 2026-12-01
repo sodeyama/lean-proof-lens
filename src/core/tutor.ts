@@ -98,6 +98,8 @@ export interface TutorProviderInfo {
 
 export interface TutorProvider extends TutorProviderInfo {
   ask(req: TutorRequest, signal?: AbortSignal): Promise<TutorReply>;
+  /** 決まった形（JSON スキーマ）で答えてもらう（教材づくりなど）。AI でなければ無い */
+  generate?(system: string, prompt: string, schema: object, signal?: AbortSignal): Promise<unknown>;
 }
 
 export const REPLY_SCHEMA = {
