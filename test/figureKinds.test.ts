@@ -8,7 +8,7 @@ import type { FigureSpec } from "../src/core/types.ts";
 import { createFigureRenderer } from "../src/node/figureImages.ts";
 import { lesson } from "./helpers.ts";
 
-const KINDS: FigureSpec["kind"][] = ["venn3", "numberline", "map", "hasse", "balls", "graph", "function", "sequence", "density", "histogram", "scatter", "boxplot", "simulation"];
+const KINDS: FigureSpec["kind"][] = ["venn3", "numberline", "map", "hasse", "balls", "graph", "function", "sequence", "density", "histogram", "scatter", "boxplot", "simulation", "values", "linmap", "mcmc"];
 
 describe("図の部品（種類と数値で描く）", () => {
   it("見本は、部品の全種類をそろえている", () => {
@@ -63,6 +63,15 @@ describe("図の部品（種類と数値で描く）", () => {
     for (let i = 0; i < 20000; i++) m += c() / 20000;
     expect(m).toBeGreaterThan(4.8);
     expect(m).toBeLessThan(5.2);
+  });
+
+  it("数表は式を計算して埋め、MCMC は種が同じなら同じ図", () => {
+    const vals = FIGURE_GALLERY.find((f) => f.kind === "values")!;
+    const svg = contentFigure("gallery", vals).svg;
+    for (const v of ["3", "2.5", "2.1", "2.01", "2.001"]) expect(svg).toContain(`>${v}<`);
+    const mc = FIGURE_GALLERY.find((f) => f.kind === "mcmc")!;
+    expect(contentFigure("gallery", mc).svg).toBe(contentFigure("gallery", mc).svg);
+    expect(contentFigure("gallery", mc).svg).toMatch(/accept \d+%/);
   });
 
   it("乱数の図は、同じ数値なら毎回同じ SVG", () => {

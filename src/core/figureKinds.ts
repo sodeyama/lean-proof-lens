@@ -446,6 +446,103 @@ export function renderSpec(s: Spec, u: string): { w: number; h: number; body: st
       if (s.xlabel) body += t(p.W - p.R, p.H - p.B - 5, s.xlabel, P.dim, 10, "end");
       return { w: p.W, h: p.H, body };
     }
+    case "values": {
+      const fs = s.rows.map((r) => compileExpr(r.expr, s.var));
+      const d = s.digits ?? 4;
+      const show = (v: number) => (Number.isFinite(v) ? String(Number(v.toPrecision(d))) : "-");
+      const cw = (str: string) => [...str].reduce((a, ch) => a + (/[ -~]/.test(ch) ? 7.4 : 13), 0);
+      const head = [s.varLabel ?? s.var, ...s.at.map((v) => String(v))];
+      const cells = s.rows.map((r, i) => [r.label, ...s.at.map((v) => show(fs[i]!(v)))]);
+      const widths = head.map((_, j) => Math.max(cw(head[j]!), ...cells.map((c) => cw(c[j]!))) + 16);
+      const RH = 22, W = widths.reduce((a, b) => a + b, 0) + 2, H = RH * (cells.length + 1) + 2;
+      let body = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="none" stroke="${P.line}"/>`;
+      let x = 1;
+      widths.forEach((w, j) => {
+        if (j > 0) body += `<line x1="${x}" y1="1" x2="${x}" y2="${H - 1}" stroke="${P.line}"/>`;
+        body += t(x + w - 8, 16, head[j]!, j === 0 ? P.dim : P.yellow, 12, "end");
+        cells.forEach((c, i) => (body += t(x + w - 8, 16 + RH * (i + 1), c[j]!, j === 0 ? P.dim : P.fg, 12, "end")));
+        x += w;
+      });
+      for (let i = 1; i <= cells.length; i++) body += `<line x1="1" y1="${1 + RH * i}" x2="${W - 1}" y2="${1 + RH * i}" stroke="${P.line}"/>`;
+      return { w: W, h: H, body };
+    }
+    case "linmap": {
+      const [[a, b], [c, d]] = s.matrix;
+      const vs = s.vectors ?? [];
+      const pts = [...vs.map((v) => v.v), vs.length >= 2 ? [vs[0]!.v[0] + vs[1]!.v[0], vs[0]!.v[1] + vs[1]!.v[1]] as [number, number] : [0, 0] as [number, number]];
+      const img = (p: [number, number]): [number, number] => [a * p[0] + b * p[1], c * p[0] + d * p[1]];
+      const ext = Math.max(1.2, ...pts.flatMap((p) => [...p, ...img(p)].map(Math.abs))) * 1.15;
+      const PW = 170, H = 190, sc = (PW / 2 - 10) / ext;
+      const panel = (ox: number, map: (p: [number, number]) => [number, number], title: string, after: boolean) => {
+        const m = (p: [number, number]): [number, number] => {
+          const q = map(p);
+          return [ox + PW / 2 + q[0] * sc, 20 + (H - 20) / 2 - q[1] * sc];
+        };
+        let g = `<g clip-path="url(#${u}${after ? "b" : "a"})">`;
+        const n = Math.ceil(ext * 1.6);
+        for (let k = -n; k <= n; k++) {
+          const [x1, y1] = m([k, -n]), [x2, y2] = m([k, n]), [x3, y3] = m([-n, k]), [x4, y4] = m([n, k]);
+          const st = k === 0 ? P.dim : P.line;
+          g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${st}" stroke-opacity="0.7"/><line x1="${x3.toFixed(1)}" y1="${y3.toFixed(1)}" x2="${x4.toFixed(1)}" y2="${y4.toFixed(1)}" stroke="${st}" stroke-opacity="0.7"/>`;
+        }
+        const O = m([0, 0]);
+        if (vs.length >= 2) {
+          const ps = [[0, 0], vs[0]!.v, pts[pts.length - 1]!, vs[1]!.v].map((p) => m(p as [number, number]));
+          g += `<polygon points="${ps.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}" fill="${P.yellow}" fill-opacity="0.15" stroke="${P.yellow}" stroke-dasharray="3 2"/>`;
+          const sum = vs[0]!.label && vs[1]!.label ? `${vs[0]!.label}+${vs[1]!.label}` : "";
+          if (sum) g += dot(ps[2]![0], ps[2]![1], P.yellow, 3) + t(ps[2]![0] + 4, ps[2]![1] - 4, after ? `f(${sum})` : sum, P.yellow, 11);
+        }
+        vs.forEach((v, i) => {
+          const q = m(v.v), cc = col(v.color, GROUP[(i + 1) % GROUP.length]!);
+          g += `<line x1="${O[0].toFixed(1)}" y1="${O[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${cc}" stroke-width="2"/>` + dot(q[0], q[1], cc, 3) + (v.label ? t(q[0] + 4, q[1] - 4, after ? `f(${v.label})` : v.label, cc, 11) : "");
+        });
+        g += dot(O[0], O[1], P.fg, 3.5) + "</g>";
+        return g + t(ox + 6, 14, title, P.dim, 11);
+      };
+      const W = PW * 2 + 12;
+      const body = `<defs><clipPath id="${u}a"><rect x="0" y="18" width="${PW}" height="${H - 18}"/></clipPath><clipPath id="${u}b"><rect x="${PW + 12}" y="18" width="${PW}" height="${H - 18}"/></clipPath></defs>` +
+        panel(0, (p) => p, "before", false) + `<line x1="${PW + 6}" y1="18" x2="${PW + 6}" y2="${H}" stroke="${P.line}"/>` + panel(PW + 12, img, `after  A = [${a} ${b}; ${c} ${d}]`, true);
+      return { w: W, h: H, body };
+    }
+    case "mcmc": {
+      const f = compileExpr(s.target);
+      const u01 = rng(s.seed ?? 1);
+      const uo = () => Math.max(u01(), 1e-12);
+      const normal = () => Math.sqrt(-2 * Math.log(uo())) * Math.cos(2 * Math.PI * u01());
+      const steps = Math.min(100000, s.steps ?? 20000), burn = s.burn ?? Math.floor(steps / 10);
+      let x = s.start ?? 0, fx = f(x), acc = 0;
+      const [lo, hi] = s.range;
+      const bins = s.bins ?? 30, bw = (hi - lo) / bins;
+      const counts = new Array<number>(bins).fill(0);
+      let kept = 0;
+      for (let k = 0; k < steps; k++) {
+        const y = x + s.step * normal(), fy = f(y);
+        if (Number.isFinite(fy) && fy >= 0 && u01() * fx < fy) (x = y), (fx = fy), acc++;
+        if (k >= burn) {
+          kept++;
+          const bi = Math.floor((x - lo) / bw);
+          if (bi >= 0 && bi < bins) counts[bi]!++;
+        }
+      }
+      // 目標の密度を、範囲の中で数値積分して正規化する
+      const n = 400;
+      let z = 0;
+      for (let i = 0; i < n; i++) z += Math.max(0, f(lo + ((i + 0.5) * (hi - lo)) / n)) * ((hi - lo) / n);
+      const g = (v: number) => Math.max(0, f(v)) / (z || 1);
+      const dens = counts.map((c) => c / (Math.max(1, kept) * bw));
+      const gmax = Math.max(...Array.from({ length: 121 }, (_, i) => g(lo + ((hi - lo) * i) / 120)));
+      const y: [number, number] = [0, Math.max(...dens, gmax) * 1.15 || 1];
+      const p = plot([lo, hi], y);
+      let body = p.axes;
+      dens.forEach((dd, i) => {
+        const x1 = p.sx(lo + i * bw), x2 = p.sx(lo + (i + 1) * bw);
+        body += `<rect x="${(x1 + 0.5).toFixed(1)}" y="${p.sy(dd).toFixed(1)}" width="${Math.max(1, x2 - x1 - 1).toFixed(1)}" height="${(p.sy(0) - p.sy(dd)).toFixed(1)}" fill="${P.yellow}" fill-opacity="0.35" stroke="${P.yellow}" stroke-width="0.6"/>`;
+      });
+      body += `<path d="${curvePath(g, [lo, hi], y, p.sx, p.sy)}" fill="none" stroke="${P.green}" stroke-width="2"/>`;
+      body += legend(p.W - p.R - 4, p.T + 12, s.label ?? "target", P.green);
+      body += legend(p.W - p.R - 4, p.T + 29, `${steps} steps, accept ${Math.round((100 * acc) / steps)}%`, P.yellow, 11);
+      return { w: p.W, h: p.H, body };
+    }
     case "boxplot": {
       const all = s.groups.flatMap((g) => g.values);
       const W = 320, H = 170;

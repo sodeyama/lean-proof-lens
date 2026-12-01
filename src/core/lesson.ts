@@ -41,10 +41,10 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
   for (const f of content.figures ?? []) {
     if (f.kind === "svg" && /<script|<foreignObject|<image|href\s*=\s*["'](?!#)/i.test(f.svg)) errors.push(`図 ${f.id} は外部の参照や script を含む`);
     // 関数のグラフ・点列の式が読めること
-    const exprs = f.kind === "function" ? [...f.curves.map((c) => c.expr), ...(f.shade ? [f.shade.expr] : [])] : f.kind === "sequence" && f.expr ? [f.expr] : [];
+    const exprs = f.kind === "function" ? [...f.curves.map((c) => c.expr), ...(f.shade ? [f.shade.expr] : [])] : f.kind === "sequence" && f.expr ? [f.expr] : f.kind === "values" ? f.rows.map((r) => r.expr) : f.kind === "mcmc" ? [f.target] : [];
     for (const e of exprs) {
       try {
-        compileExpr(e, f.kind === "sequence" ? "n" : "x");
+        compileExpr(e, f.kind === "sequence" ? "n" : f.kind === "values" ? f.var : "x");
       } catch (err) {
         errors.push(`図 ${f.id}：${(err as Error).message}`);
       }
@@ -67,7 +67,7 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
       if (x.tex !== undefined && !f.statement.tex.includes(x.tex)) errors.push(`式 ${f.id}：部品 ${x.id} の tex が式の中に無い`);
       for (const d of x.decls ?? []) if (!f.decls.includes(d)) errors.push(`式 ${f.id}：部品 ${x.id} の宣言 ${d} が式の decls に無い`);
       if (x.evidence === "proved" && !(x.decls ?? []).length) errors.push(`式 ${f.id}：部品 ${x.id} は「Lean で証明」なのに decls が無い`);
-      if (x.evidence === "sampled" && !(x.figureIds ?? []).length) errors.push(`式 ${f.id}：部品 ${x.id} は「乱数で確認」なのに図が無い`);
+      if (x.evidence === "sampled" && !(x.figureIds ?? []).length) errors.push(`式 ${f.id}：部品 ${x.id} は「数値で確認」なのに図が無い`);
     }
   }
   for (const p of proof.steps) {
@@ -134,11 +134,16 @@ export interface PagePosition {
   last: number;
 }
 
+/** 式のページの全容の行：部品の表のあとに、道筋（式変形の一行ずつ）の行 */
+export function formulaRows(f: FormulaContent): FormulaFactor[] {
+  return [...f.factors, ...(f.route ?? [])];
+}
+
 /** 式の部品を、入れ子も含めて上から順に */
 export function allFactors(f: FormulaContent): FormulaFactor[] {
   const out: FormulaFactor[] = [];
   const rec = (xs: FormulaFactor[]) => xs.forEach((x) => (out.push(x), rec(x.children ?? [])));
-  rec(f.factors);
+  rec(formulaRows(f));
   return out;
 }
 

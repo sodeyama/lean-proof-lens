@@ -167,6 +167,12 @@ export type FigureSpec =
   /** 散布図。group で色分け（0・1・2…）。line は y = slope x + intercept、arrow は向き。ellipses は共分散行列 cov の楕円（scale 倍の標準偏差、既定 2） */
   | { kind: "scatter"; points: { x: number; y: number; group?: number }[]; line?: { slope: number; intercept: number; label?: string }; arrow?: { from: [number, number]; to: [number, number]; label?: string }; means?: boolean; labels?: string[]; ellipses?: { center: [number, number]; cov: [[number, number], [number, number]]; scale?: number; label?: string; color?: FigureColor; dashed?: boolean }[] }
   /** 箱ひげ図 */
+  /** 数表：変数 var に at の値を入れて、各行の式を計算した表（差分商が 2x に近づく、など。手で数を書かない） */
+  | { kind: "values"; var: string; varLabel?: string; at: number[]; rows: { label: string; expr: string }[]; digits?: number }
+  /** 2×2 行列の線形写像：格子の前後と、ベクトル（最初の 2 本で平行四辺形） */
+  | { kind: "linmap"; matrix: [[number, number], [number, number]]; vectors?: { v: [number, number]; label?: string; color?: FigureColor }[] }
+  /** メトロポリス法（正規の提案・幅 step）：target（x の式。正規化しなくてよい）から種で決まる連鎖を回し、ヒストグラムと目標の密度を重ねる */
+  | { kind: "mcmc"; target: string; step: number; steps?: number; burn?: number; start?: number; seed?: number; range: [number, number]; bins?: number; label?: string }
   | { kind: "boxplot"; groups: { label: string; values: number[] }[] }
   // ---- 自由に描く
   /** 本体（<svg> の中身）を書く。色は {fg} {dim} {line} {blue} {yellow} {green} {pink} {red} {bg}。外部の参照・script は使えない */
@@ -183,7 +189,7 @@ export type DistFamily = "normal" | "uniform" | "exponential" | "chisq" | "gamma
 // ---------------------------------------------------------------------------
 // 式の lens：証明が主役でない分野（統計・最適化など）は、式を部品に分けて開く
 
-/** 部品の確かさ。proved：Lean で証明／sampled：乱数で確認／definition：Mathlib の定義につながる／explained：説明のみ */
+/** 部品の確かさ。proved：Lean で証明／sampled：数値で確認（乱数の実験や数表。図が要る）／definition：Mathlib の定義につながる／explained：説明のみ */
 export type Evidence = "proved" | "sampled" | "definition" | "explained";
 
 export interface FormulaFactor {
@@ -217,6 +223,11 @@ export interface FormulaContent {
   /** このページにまとめる Lean の宣言（parts の decl）。少なくとも 1 つ */
   decls: string[];
   factors: FormulaFactor[];
+  /**
+   * 道筋：式変形を一行ずつ追う欄（部品の表の下に出す）。expr は「= 2x + h」のような一行。
+   * 行ごとに確かさの印を付け、Lean で証明した行は decls を持つ。変形して意味が見える式にだけ付ける
+   */
+  route?: FormulaFactor[];
   /** 式の下に出す図 */
   figureIds?: string[];
 }
