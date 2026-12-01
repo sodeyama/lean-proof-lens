@@ -9,3 +9,11 @@ import LeanProofLens.Lessons.InductionSum
 import LeanProofLens.Lessons.InjComp
 import LeanProofLens.Lessons.Topology
 import LeanProofLens.Lessons.SpeedZones
+import LeanProofLens.Lessons.SubsetTrans
+import LeanProofLens.Lessons.Distrib
+import LeanProofLens.Lessons.Preimage
+import LeanProofLens.Lessons.ImageMono
+import LeanProofLens.Lessons.OpenUnion
+import LeanProofLens.Lessons.ClosedSets
+import LeanProofLens.Lessons.ContComp
+import LeanProofLens.Lessons.BallOpen
