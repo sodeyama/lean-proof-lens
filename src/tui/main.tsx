@@ -26,6 +26,7 @@ import { createChatLog } from "../node/chatLog.ts";
 import { MOUSE_OFF, MOUSE_ON } from "../core/mouse.ts";
 import { loadCurricula, loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
 import { CONTENT_DIR, PRIVATE_COURSES_DIR } from "../node/paths.ts";
+import { setLang } from "../core/i18n.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
@@ -40,6 +41,8 @@ import { createFigureRenderer } from "../node/figureImages.ts";
 // --lang en は LPL_LANG=en と同じ（教材を読む前に決める）
 const langArg = process.argv.indexOf("--lang");
 if (langArg >= 0 && process.argv[langArg + 1]) process.env.LPL_LANG = process.argv[langArg + 1];
+// 画面の案内も、教材と同じ言語にする
+setLang(process.env.LPL_LANG);
 
 const loaded = loadLessons();
 const saved = loadGeneratedLessons();
