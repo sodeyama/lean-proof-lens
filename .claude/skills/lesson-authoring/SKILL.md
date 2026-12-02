@@ -74,7 +74,7 @@ description: lean-proof-lens の教材を作る・足す・直すときの決ま
    - 取り出したゴールを見て、各手の `changed` を実際の前後に合わせる。
 6. **テスト**：`npm test` がすべて通ってからコミットする。
    - 印と中身が合わない、TeX が式に無い、などは読み込みで止まる。
-7. **README**：`README.md` と `README.ja.md` の教材の表を直す。
+7. **ガイド**：`docs/guide.md` と `docs/guide.ja.md` の教材の表を直す（README は短い紹介だけ。教材の本数が変わったら README の「27 本」も直す）。
 
 ## 守ること
 
