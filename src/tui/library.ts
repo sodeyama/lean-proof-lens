@@ -60,7 +60,7 @@ function bar(ratio: number, width = 10): Seg[] {
 }
 
 /** 開閉できる見出し（分野・コース）。key は "field:…"・"course:…"。lessons はその中の教材（進み具合の数に使う） */
-export type GroupRow = { kind: "field" | "course"; key: string; text: string; lessons: number[] };
+export type GroupRow = { kind: "field" | "course"; key: string; text: string; lessons: number[]; depth?: number };
 
 export type LibraryRow =
   | GroupRow
@@ -126,7 +126,10 @@ export function libraryItems(lessons: Lesson[], curricula: Curriculum[], closed:
     if (x.row.kind === "lesson" && x.row.key.startsWith("c:")) for (const d of definitionsForLesson(lessons[x.row.lessonIndex]!)) out.push({ row: { kind: "def", key: `def:${d.key}@${x.row.key}`, defKey: d.key, title: d.title }, anc: x.anc });
   }
   const parents = new Map<string, string[]>();
-  for (const x of out) if ("key" in x.row) parents.set(x.row.key, x.anc);
+  for (const x of out) {
+    if ("key" in x.row) parents.set(x.row.key, x.anc);
+    if (x.row.kind === "field" || x.row.kind === "course") x.row.depth = x.anc.length; // 字下げは木の深さで決める
+  }
   const rows = out.filter((x) => !x.anc.some((a) => closed.has(a))).map((x) => x.row);
   const keys = rows.flatMap((r) => ("key" in r ? [r.key] : []));
   const groups = out.flatMap((x) => (x.row.kind === "field" || x.row.kind === "course" ? [x.row.key] : []));
@@ -172,7 +175,7 @@ export function libraryLines(
         // 分野（学問のカテゴリ）の見出し：色の札
         if (left.length && !closed.has(r.key)) left.push([]);
         left.push(clipLine([pick, { text: " " }, arrow, { text: ` ${r.text} `, bold: true, color: "black", bg: sel ? "#f5c451" : "#8fc1ff" }, ...count(r)], leftW));
-      } else left.push(clipLine([pick, { text: "   " }, arrow, { text: r.text, bold: true, color: C.accent, inverse: sel }, ...count(r)], leftW));
+      } else left.push(clipLine([pick, { text: r.depth ? "   " : " " }, arrow, { text: r.text, bold: true, color: C.accent, inverse: sel }, ...count(r)], leftW));
     } else if (r.kind === "chapter") left.push([{ text: ` ${r.text}`, bold: true }]);
     else if (r.kind === "section") left.push([{ text: `   ${r.text}`, dim: true }]);
     else {
