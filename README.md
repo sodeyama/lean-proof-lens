@@ -66,7 +66,7 @@ Optional extras, each explained in the [guide](docs/guide.md#setup):
 
 27 public lessons in Japanese and English: logic and sets, topology, numbers and induction, statistics, linear algebra, calculus and optimization. Theorems are read as Lean proofs. Formulas, such as the Wishart density or the Metropolis–Hastings acceptance probability, are read as derivations. See the [lesson list](docs/guide.md#lessons) and [how to add a lesson](docs/guide.md#adding-a-lesson).
 
-> The on-screen interface text (menus, hints) is still Japanese; lesson content and the tutor follow `--lang`.
+> Japanese is the default. With `--lang en`, the lessons, the interface and the tutor are all in English.
 
 ## Privacy
 

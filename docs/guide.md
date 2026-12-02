@@ -13,7 +13,7 @@ The basic loop:
 2. The tutor explains it in the lens on the left (the whole proof first, then the step you open: formulas, Lean, and how the proof state changes).
 3. A check question asks you to put it in your own words.
 
-> **Language.** Every public lesson comes in Japanese (`lesson.json`) and English (`lesson.en.json`). Start with `plens --lang en` to read the English lessons; the tutor then answers in the language you use. The on-screen interface text (menus, key hints, notices) is still Japanese.
+> **Language.** Every public lesson comes in Japanese (`lesson.json`) and English (`lesson.en.json`). Start with `plens --lang en` to read the English lessons; the tutor then answers in the language you use. With `--lang en` the on-screen interface (menus, key hints, notices) is in English too.
 
 ```
 De Morgan's law  Verified by Lean  Theorem 1/2  ●●●●●●●●●●●  Step 5/11   Theorem: (A ∪ B)ᶜ = Aᶜ ∩ Bᶜ
