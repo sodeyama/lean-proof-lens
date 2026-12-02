@@ -3,6 +3,8 @@
  * 紙の定義は標準的な書き方で一から書いたもの（特定の本の文章ではない）。数式は $…$。
  */
 
+import { MATH_TERMS } from "./mathTerms.ts";
+
 export interface Definition {
   key: string;
   title: string;
@@ -15,6 +17,8 @@ export interface Definition {
   examples?: string[];
   /** 定義を満たさない例（反例） */
   nonExamples?: string[];
+  /** 説明の文の中でこの語が出たら、レンズで開けるようにする（式のページの用語） */
+  words?: string[];
 }
 
 /** 定義のページで出す説明・例・反例（標準的な数学として一から書いたもの） */
@@ -69,7 +73,26 @@ export const DEFINITIONS: Definition[] = [
   { key: "hausdorff", title: "ハウスドルフ空間（T₂）", lean: ["T2Space"], paper: "異なる任意の 2 点 $x \\ne y$ に対して、$x \\in U$, $y \\in V$, $U \\cap V = \\emptyset$ となる開集合 $U, V$ があること。" },
   { key: "cauchy", title: "コーシー列", lean: ["CauchySeq"], paper: "点列 $(x_n)$ がコーシー列とは、任意の $\\varepsilon > 0$ に対して、ある $N$ があって $m, n \\ge N$ なら $d(x_m, x_n) < \\varepsilon$ となること。" },
   { key: "norm", title: "ノルム", lean: ["‖", "norm", "NormedAddCommGroup"], paper: "ベクトル空間上の関数 $\\|\\cdot\\|$ で、$\\|x\\| = 0 \\iff x = 0$、$\\|cx\\| = |c|\\,\\|x\\|$、三角不等式 $\\|x+y\\| \\le \\|x\\| + \\|y\\|$ を満たすもの。" },
-].map((d) => ({ ...d, ...(EXTRA[d.key] ?? {}) }));
+].map((d): Definition => ({ ...d, ...(EXTRA[d.key] ?? {}) })).concat(MATH_TERMS);
+
+/**
+ * 説明の文に出てくる用語（words が文中にあるもの。出てきた順、重複なし）。
+ * 短い語が長い語の中にあるとき（分散 ⊂ 共分散、尤度 ⊂ 対数尤度）は、長い語の一致だけを数える
+ */
+export function termsIn(text: string): Definition[] {
+  const low = text.toLowerCase();
+  const spans: { d: Definition; at: number; end: number }[] = [];
+  for (const d of DEFINITIONS) {
+    for (const w of d.words ?? []) {
+      const ww = w.toLowerCase();
+      for (let i = low.indexOf(ww); i >= 0; i = low.indexOf(ww, i + 1)) spans.push({ d, at: i, end: i + ww.length });
+    }
+  }
+  const kept = spans.filter((a) => !spans.some((b) => b !== a && b.end - b.at > a.end - a.at && b.at <= a.at && a.end <= b.end));
+  const first = new Map<string, number>();
+  for (const k of kept) first.set(k.d.key, Math.min(first.get(k.d.key) ?? Infinity, k.at));
+  return [...first.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => DEFINITIONS.find((d) => d.key === key)!);
+}
 
 /** コードやゴールの文字列に出てくる定義（出てきた順、重複なし） */
 export function definitionsIn(text: string): Definition[] {
