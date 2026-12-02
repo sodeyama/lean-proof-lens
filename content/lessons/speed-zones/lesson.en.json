@@ -346,7 +346,396 @@
         "LeanProofLens.SpeedZones.boundary_in_upper",
         "LeanProofLens.SpeedZones.zones_disjoint"
       ],
+      "route": [
+        {
+          "id": "sz.d1",
+          "title": "Requirement: every speed lands in exactly one zone",
+          "expr": "c(v) = 1 for every v (c(v) is the number of zones containing v)",
+          "evidence": "explained",
+          "why": "A frequency table is made by counting the speeds in each zone. First write down, as an equation, what makes the counting correct.",
+          "steps": [
+            {
+              "say": "Fix boundaries $b_0 < b_1 < \\cdots < b_n$ and call the stretch between $b_k$ and $b_{k+1}$ zone $Z_k$. Whether the ends are included is not decided yet."
+            },
+            {
+              "say": "The count $n_k$ of zone k is the number of speeds in $Z_k$. Write $c(v)$ for the number of zones that contain the speed v."
+            },
+            {
+              "say": "Adding all the counts gives the number of (speed, zone) pairs where the speed lies in the zone. Count those again from the side of the speeds."
+            },
+            {
+              "eq": "\\sum_{k} n_k = \\sum_{i=1}^{N} c(v_i)"
+            },
+            {
+              "say": "For this to equal the number of speeds N, it is enough that $c(v) = 1$ for every speed. A 2 means double counting; a 0 means a value is missed."
+            },
+            {
+              "eq": "c(v) = 1 \\quad (\\forall v)"
+            },
+            {
+              "say": "A value in the middle of a zone (7.4, say) lies in only one zone however the ends are chosen. The trouble is only with values exactly on a boundary, which the next steps examine."
+            }
+          ],
+          "summary": "Every speed must land in exactly one zone.",
+          "refs": [
+            "sz.count"
+          ]
+        },
+        {
+          "id": "sz.d2",
+          "title": "Try closed intervals: boundaries are counted twice",
+          "expr": "if Z_k = [b_k, b_{k+1}] then c(b_{k+1}) = 2",
+          "evidence": "explained",
+          "why": "Including both ends is the most naive choice, so first see whether it meets the requirement.",
+          "steps": [
+            {
+              "say": "Let zone k be $[b_k, b_{k+1}]$, including both ends."
+            },
+            {
+              "say": "The boundary value $v = b_{k+1}$ lies in zone k."
+            },
+            {
+              "eq": "b_k \\le b_{k+1} \\le b_{k+1}"
+            },
+            {
+              "say": "The same value also lies in zone k+1."
+            },
+            {
+              "eq": "b_{k+1} \\le b_{k+1} \\le b_{k+2}"
+            },
+            {
+              "say": "So the boundary value is counted twice, breaking the requirement."
+            },
+            {
+              "eq": "c(b_{k+1}) = 2"
+            },
+            {
+              "say": "Example: counting 25 synthetic values (boundaries 0, 5, 10, 15, 20, 25 km/h) gives counts 3, 7, 10, 7, 3, total 30. The 5 values exactly on a boundary, 5, 10, 10, 15, 20, were counted twice."
+            }
+          ],
+          "summary": "Including both ends puts a boundary value in both neighbours, so it is counted twice.",
+          "refs": [
+            "sz.d1"
+          ]
+        },
+        {
+          "id": "sz.d3",
+          "title": "Try open intervals: boundaries are missed",
+          "expr": "if Z_k = (b_k, b_{k+1}) then c(b_{k+1}) = 0",
+          "evidence": "explained",
+          "why": "Dropping both ends to avoid double counting may cause the opposite problem; check.",
+          "steps": [
+            {
+              "say": "Let zone k be $(b_k, b_{k+1})$, excluding both ends."
+            },
+            {
+              "say": "The boundary value $v = b_{k+1}$ is not in zone k, because the right condition $b_{k+1} < b_{k+1}$ is false."
+            },
+            {
+              "say": "It is not in zone k+1 either, because the left condition $b_{k+1} < b_{k+1}$ is false."
+            },
+            {
+              "say": "So the boundary value is counted nowhere."
+            },
+            {
+              "eq": "c(b_{k+1}) = 0"
+            },
+            {
+              "say": "Example: the same 25 values give counts 2, 4, 7, 5, 2, total 20. The same 5 values were missed. Speeds are often recorded rounded, so values exactly on a boundary are not rare."
+            }
+          ],
+          "summary": "Excluding both ends leaves a boundary value in no zone, so it is missed.",
+          "refs": [
+            "sz.d1"
+          ]
+        },
+        {
+          "id": "sz.d4",
+          "title": "Close one side only: half-open intervals",
+          "expr": "zone(v) = k ⇔ b_k ≤ v < b_{k+1}",
+          "tex": "b_k \\le v < b_{k+1}",
+          "evidence": "definition",
+          "names": [
+            "Set.Ico",
+            "Set.mem_Ico"
+          ],
+          "why": "A boundary value must go to exactly one of its two neighbours. Between too closed (twice) and too open (never), include only one end.",
+          "steps": [
+            {
+              "say": "The boundary value $b_{k+1}$ is both the right end of zone k and the left end of zone k+1."
+            },
+            {
+              "say": "To put it in exactly one of them, include only one of those two ends. Here the left end is included and the right end is not."
+            },
+            {
+              "eq": "Z_k = [b_k, b_{k+1}) = \\{ v : b_k \\le v \\land v < b_{k+1} \\}"
+            },
+            {
+              "say": "This fixes the zone number."
+            },
+            {
+              "eq": "\\mathrm{zone}(v) = k \\iff b_k \\le v < b_{k+1}"
+            },
+            {
+              "say": "Mathlib writes this interval Set.Ico a b, and Set.mem_Ico gives the restatement \"$x \\in$ Set.Ico a b ⇔ $a \\le x \\land x < b$\"."
+            },
+            {
+              "say": "Opening the left and closing the right, $(b_k, b_{k+1}]$, also meets the requirement, but it is a different convention that sends boundary values to the lower zone. The choice must be stated; here we use \"at least, below\"."
+            },
+            {
+              "say": "For zones of equal width w, the number is $k = \\lfloor (v - b_0)/w \\rfloor$, and the floor function follows this convention by itself. For example $\\lfloor 10/5 \\rfloor = 2$, so v = 10 goes to zone number 2 (counting from 0), which is [10, 15)."
+            }
+          ],
+          "summary": "Use half-open intervals [b_k, b_{k+1}) that include the left end and exclude the right.",
+          "refs": [
+            "sz.ico",
+            "sz.left",
+            "sz.right"
+          ]
+        },
+        {
+          "id": "sz.upper",
+          "title": "A boundary goes to the upper zone",
+          "expr": "b < c ⇒ b ∈ [b, c)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.boundary_in_upper"
+          ],
+          "why": "Check that with half-open intervals a boundary value really lands on one side (the upper one). If it did not, values would still be missed.",
+          "steps": [
+            {
+              "say": "b is in [b, c) when both of the following hold (Set.mem_Ico)."
+            },
+            {
+              "eq": "b \\in [b, c) \\iff b \\le b \\land b < c"
+            },
+            {
+              "say": "$b \\le b$ is always true because ≤ is reflexive (every number is at most itself; le_refl)."
+            },
+            {
+              "say": "$b < c$ is the hypothesis itself. It uses the boundaries strictly increasing ($b_k < b_{k+1}$). If $c \\le b$, then [b, c) is empty and holds nothing."
+            },
+            {
+              "say": "So b is in the upper zone. What does the work is the \"≤\" that includes the left end."
+            },
+            {
+              "eq": "b \\in [b, c)"
+            },
+            {
+              "say": "Example: b = 10, c = 15. $10 \\le 10$ and $10 < 15$ are both true, so 10 is in [10, 15)."
+            }
+          ],
+          "summary": "A boundary value b lands in the upper zone [b, c) as its left end.",
+          "refs": [
+            "sz.left"
+          ]
+        },
+        {
+          "id": "sz.lower",
+          "title": "A boundary does not go to the lower zone",
+          "expr": "b ∉ [a, b)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.boundary_not_in_lower"
+          ],
+          "why": "Landing in the upper zone would still mean double counting if it also landed in the lower one. Check that it does not.",
+          "steps": [
+            {
+              "say": "If b were in [a, b), both of the following would hold."
+            },
+            {
+              "eq": "b \\in [a, b) \\iff a \\le b \\land b < b"
+            },
+            {
+              "say": "But $b < b$ is false for every number (lt_irrefl: no number is smaller than itself)."
+            },
+            {
+              "say": "So b is not in the lower zone. Nothing is assumed about a. What does the work is the \"<\" that excludes the right end."
+            },
+            {
+              "eq": "b \\notin [a, b)"
+            },
+            {
+              "say": "Example: b = 10 and [5, 10). $5 \\le 10$ is true but $10 < 10$ is false, so 10 is not in it."
+            }
+          ],
+          "summary": "A boundary value b, as the right end, is left out of the lower zone [a, b).",
+          "refs": [
+            "sz.right"
+          ]
+        },
+        {
+          "id": "sz.disj",
+          "title": "Neighbouring zones do not overlap",
+          "expr": "[a, b) ∩ [b, c) = ∅",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.SpeedZones.zones_disjoint"
+          ],
+          "why": "Show in one go that no value at all, not only a boundary value, is in two neighbouring zones at once.",
+          "steps": [
+            {
+              "say": "Suppose x is in both. The first gives the right condition and the second the left condition."
+            },
+            {
+              "eq": "x \\in [a, b) \\Rightarrow x < b, \\qquad x \\in [b, c) \\Rightarrow b \\le x"
+            },
+            {
+              "say": "Together, $b \\le x < b$, so $b < b$: a contradiction."
+            },
+            {
+              "eq": "b \\le x < b \\;\\Rightarrow\\; b < b"
+            },
+            {
+              "say": "So no x is in both. In Lean, not_le turns $x < b$ into $\\neg(b \\le x)$ and absurd sets the two against each other."
+            },
+            {
+              "eq": "[a, b) \\cap [b, c) = \\emptyset"
+            },
+            {
+              "say": "Zones further apart (k and j ≥ k+2) are handled on paper: x in zone k has $x < b_{k+1}$, and x in zone j has $x \\ge b_j \\ge b_{k+1}$, which cannot both hold. Lean proves only the case of two neighbours."
+            }
+          ],
+          "summary": "No value is in two zones at once: c(v) ≤ 1.",
+          "figureIds": [
+            "f.zones"
+          ],
+          "refs": [
+            "sz.left",
+            "sz.right"
+          ]
+        },
+        {
+          "id": "sz.count",
+          "title": "Counts add up to the total",
+          "expr": "Σ_k n_k = N",
+          "evidence": "explained",
+          "why": "Collect that the requirement c(v) = 1 of the first step now holds, and check that the counts add up to the number of values.",
+          "steps": [
+            {
+              "say": "Since zones do not overlap, each value lies in at most one zone: $c(v) \\le 1$."
+            },
+            {
+              "say": "If a value lies in the whole range $[b_0, b_n)$, take the largest k with $b_k \\le v$. Since $v < b_n$, $k \\le n - 1$, and since k is the largest, $v < b_{k+1}$. So v is in zone k and $c(v) \\ge 1$."
+            },
+            {
+              "eq": "c(v) = 1"
+            },
+            {
+              "say": "Put this into the recount from the first step."
+            },
+            {
+              "eq": "\\sum_k n_k = \\sum_{i=1}^{N} c(v_i) = \\sum_{i=1}^{N} 1 = N"
+            },
+            {
+              "say": "Example: for the 25 values the half-open counts are 2, 5, 9, 6, 3."
+            },
+            {
+              "eq": "2 + 5 + 9 + 6 + 3 = 25"
+            },
+            {
+              "say": "A value outside the range (25 or more, or negative) would lie in no zone and drop out of the total. These data run from 3.2 to 23.1, so nothing drops out."
+            }
+          ],
+          "summary": "With no overlaps and no gaps, the counts add up to the number of values N.",
+          "explain": "This argument is a paper explanation and is not shown in Lean (Lean goes as far as neighbouring zones not meeting and where a boundary value goes). The counts are of synthetic data, computed in TypeScript.",
+          "refs": [
+            "sz.d1",
+            "sz.disj",
+            "sz.upper"
+          ]
+        }
+      ],
+      "why": [
+        {
+          "id": "q1",
+          "q": "Which zone does a value exactly on a boundary go to?",
+          "a": "The upper zone, as its left end",
+          "points": [
+            "A boundary value b is the left end of [b, c), and $b \\le b$ and $b < c$ are true, so it is in.",
+            "As the right end of [a, b) it is not in, because $b < b$ is false.",
+            "Example: exactly 10 km/h is in [10, 15), not in [5, 10)."
+          ],
+          "refs": [
+            "sz.upper",
+            "sz.lower",
+            "sz.left",
+            "sz.right"
+          ]
+        },
+        {
+          "id": "q2",
+          "q": "Why not closed or open intervals?",
+          "a": "Closed intervals count boundary values twice; open ones miss them",
+          "points": [
+            "With closed intervals a boundary value lies in both neighbours (c = 2). The 25-value example totals 30.",
+            "With open intervals a boundary value lies in no zone (c = 0). The same example totals 20.",
+            "Even in this example, 5 of the 25 values lie exactly on a boundary."
+          ],
+          "refs": [
+            "sz.d2",
+            "sz.d3"
+          ]
+        },
+        {
+          "id": "q3",
+          "q": "Why close the left end and open the right?",
+          "a": "Closing one side is enough; which side is a convention",
+          "points": [
+            "A boundary value only has to go to one of its neighbours, so only one end needs closing.",
+            "Opening the left and closing the right, $(b_k, b_{k+1}]$, also works and is a different convention that sends boundary values down (same example: counts 3, 6, 8, 6, 2, total 25).",
+            "To match the everyday \"at least 10 km/h and below 15 km/h\", we use $[b_k, b_{k+1})$."
+          ],
+          "refs": [
+            "sz.d4",
+            "sz.ico"
+          ]
+        },
+        {
+          "id": "q4",
+          "q": "Why do the counts add up to the number of values?",
+          "a": "No overlaps and no gaps, so each speed is counted exactly once",
+          "points": [
+            "The total of the counts equals the total, over speeds, of the number of zones containing each.",
+            "Neighbours do not overlap, so that number is at most 1; inside the range it is at least 1; so it is exactly 1.",
+            "For 25 values, 2 + 5 + 9 + 6 + 3 = 25."
+          ],
+          "refs": [
+            "sz.d1",
+            "sz.disj",
+            "sz.count"
+          ]
+        },
+        {
+          "id": "q5",
+          "q": "How far did Lean check?",
+          "a": "Where a boundary value goes, and that neighbouring zones do not meet",
+          "points": [
+            "It proves three things for arbitrary reals: a boundary is not in the lower zone, is in the upper zone, and neighbours do not meet.",
+            "The counts themselves and \"the total equals the number of values\" come from TypeScript counting and a paper argument; Lean does not check them.",
+            "That every value lies in the range $[b_0, b_n)$ is a separate assumption."
+          ],
+          "refs": [
+            "sz.upper",
+            "sz.lower",
+            "sz.disj",
+            "sz.count"
+          ]
+        }
+      ],
       "factors": [
+        {
+          "id": "sz.zone",
+          "expr": "zone(v) = k",
+          "tex": "\\mathrm{zone}(v) = k",
+          "means": "The number of the zone the speed v falls in",
+          "evidence": "explained",
+          "why": "Because every speed lands in exactly one zone, it can be written as a function giving v a single number.",
+          "refs": [
+            "sz.d1",
+            "sz.count"
+          ]
+        },
         {
           "id": "sz.ico",
           "expr": "b_k ≤ v < b_{k+1}",
@@ -364,86 +753,38 @@
             "v = 10, [5, 10): 5 ≤ 10 ∧ 10 < 10 → false",
             "v = 10, [10, 15): 10 ≤ 10 ∧ 10 < 15 → true",
             "⌊10 / 5⌋ = 2 → zone [10, 15)"
+          ],
+          "refs": [
+            "sz.d4"
           ]
         },
         {
-          "id": "sz.lower",
-          "expr": "b ∉ [a, b)",
-          "means": "The boundary value is not in the lower zone",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.SpeedZones.boundary_not_in_lower"
-          ],
-          "why": "If a boundary value were also in the lower zone it would be counted twice, so first check that it is not.",
-          "explain": "For b to be in [a, b), the definition requires $a \\le b$ and $b < b$. But $b < b$ is false for every number (< is irreflexive: no number is smaller than itself). So b is not in it.\nLean's moves: rw [Set.mem_Ico] turns membership into inequalities, intro h assumes membership, and lt_irrefl b applied to the right half h.2 : b < b gives the contradiction. Nothing is assumed about a (it holds even when a > b and the interval is empty).\nWhat does the work is the \"<\" that excludes the right end. For the closed interval [a, b] the condition would be $b \\le b$, which is true, and b would land in the lower zone too.\nExample: b = 10 and [5, 10). $5 \\le 10$ is true but $10 < 10$ is false, so 10 is not in it.",
-          "lines": [
-            "b ∈ [a, b) ⇔ a ≤ b ∧ b < b",
-            "b < b is false (lt_irrefl)",
-            "so b ∉ [a, b)",
-            "closed interval: b ≤ b is true → also in the lower zone"
-          ]
-        },
-        {
-          "id": "sz.upper",
-          "expr": "b ∈ [b, c)",
-          "means": "The boundary value is in the upper zone",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.SpeedZones.boundary_in_upper"
-          ],
-          "why": "Not being in the lower zone alone could leave a boundary value in no zone, so also check that it is always in the upper zone.",
-          "explain": "For b to be in [b, c), both $b \\le b$ and $b < c$ are needed. $b \\le b$ is always true because ≤ is reflexive (every number is at most itself). $b < c$ is the hypothesis itself.\nLean's moves: rw [Set.mem_Ico] turns it into inequalities, constructor splits the \"and\" into two goals, and le_refl b and the hypothesis hbc close them one by one.\nWhy the hypothesis b < c is needed: if $c \\le b$ then [b, c) is empty and holds nothing (for example [10, 10)). The setup assumes the boundaries strictly increase ($b_k < b_{k+1}$).\nWhat does the work is the \"≤\" that includes the left end. For the open interval (b, c) the condition would be $b < b$, which is false, so b would be in neither the upper zone nor (by the previous row) the lower zone, and would not be counted anywhere.\nExample: b = 10, c = 15. $10 \\le 10$ and $10 < 15$ are both true, so 10 is in [10, 15).",
-          "lines": [
-            "b ∈ [b, c) ⇔ b ≤ b ∧ b < c",
-            "b ≤ b (le_refl)",
-            "b < c (hypothesis hbc)",
-            "open interval: b < b is false → in no zone"
-          ]
-        },
-        {
-          "id": "sz.disj",
-          "expr": "[a, b) ∩ [b, c) = ∅",
-          "means": "Neighbouring zones do not overlap",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.SpeedZones.zones_disjoint"
-          ],
-          "figureIds": [
-            "f.zones"
-          ],
-          "why": "It shows at once that no value at all, not only a boundary value, is in two neighbouring zones at the same time.",
-          "explain": "Suppose x is in both [a, b) and [b, c). The first gives $x < b$ and the second gives $b \\le x$. Together, $b \\le x < b$, so $b < b$: a contradiction. So no x is in both.\nLean's moves: rw [Set.disjoint_left] restates \"do not meet\" as \"an element of one is not in the other\", intro x hx1 hx2 takes an x in both, and absurd sets hx2.1 : b ≤ x against ¬(b ≤ x), obtained from hx1.2 : x < b by not_le.\nLean proves this only for two neighbouring zones. That zones further apart (k and k+2 or more) do not meet follows on paper from the boundaries increasing: x in zone k has $x < b_{k+1}$, and x in zone j (j ≥ k+2) has $x \\ge b_j \\ge b_{k+1}$, which cannot both hold.\nExample: no number satisfies both $x < 10$ and $10 \\le x$. Both 10 itself and 9.99, just below it, are in exactly one of the two zones.",
-          "lines": [
-            "x ∈ [a, b) → x < b",
-            "x ∈ [b, c) → b ≤ x",
-            "b ≤ x < b → b < b → contradiction"
-          ]
-        },
-        {
-          "id": "sz.count",
-          "expr": "Counts add up to the total",
-          "means": "Every speed is in exactly one zone, so the counts add up to the total",
+          "id": "sz.left",
+          "expr": "b_k ≤ v",
+          "tex": "b_k \\le v",
+          "means": "Includes the left end b_k (at least)",
           "evidence": "explained",
-          "why": "Only \"no overlaps\" and \"no gaps\" together make the counts add up to the number of samples.",
-          "explain": "Let $n_k$ be the count of zone k (how many values fall in it). Then $\\sum_k n_k$ counts the pairs (value, zone) where the value is in the zone. Counting the same pairs from the values' side gives $\\sum_i$ (number of zones containing $v_i$).\nSince zones do not overlap, each value is in at most one zone. If a value lies within the outer range $[b_0, b_n)$, take the largest k with $b_k \\le v$; then $v < b_{k+1}$, so it is in at least one zone. Exactly one, so the sum equals the number of samples N.\nThis argument is explained on paper and not proved in Lean (Lean covers neighbouring zones not meeting and where boundary values go). The counts were computed in TypeScript.\nExample: 25 samples, 2 + 5 + 9 + 6 + 3 = 25. With closed intervals the 5 boundary values count twice each, 25 + 5 = 30; with open intervals they count zero times, 25 − 5 = 20. A value outside the range (25 or more, or negative) would be in no zone and missing from the total; the largest value here is 23.1, so nothing is missed.",
-          "lines": [
-            "Σ_k n_k = Σ_i (number of zones containing v_i)",
-            "half-open: every v_i gives 1 → Σ = 25",
-            "2 + 5 + 9 + 6 + 3 = 25",
-            "closed: 5 boundary values give 2 → 25 + 5 = 30",
-            "open: 5 boundary values give 0 → 25 − 5 = 20"
+          "why": "It catches a boundary value as the left end of the upper zone.",
+          "refs": [
+            "sz.d4",
+            "sz.upper"
+          ]
+        },
+        {
+          "id": "sz.right",
+          "expr": "v < b_{k+1}",
+          "tex": "v < b_{k+1}",
+          "means": "Excludes the right end b_{k+1} (below)",
+          "evidence": "explained",
+          "why": "It keeps the same boundary value out of the lower zone, preventing double counting.",
+          "refs": [
+            "sz.d4",
+            "sz.lower"
           ]
         }
       ],
       "figureIds": [
         "f.zones"
-      ],
-      "why": [
-        "The goal is to split driving speeds, which are continuous values, into a few intervals (zones) and count them, giving a frequency table or bar chart. Counting rests on one rule: every speed falls in exactly one zone. A value in two zones is counted twice, and a value in none is missed. Either way the counts no longer add up to the number of samples, and the proportions are wrong.",
-        "The trouble is values exactly on a boundary (exactly 10 km/h, say). Each boundary value must be assigned to one side, the lower zone or the upper zone. $b_k \\le v < b_{k+1}$ (the half-open interval $[b_k, b_{k+1})$) includes the left end and excludes the right, so the boundary value $b_{k+1}$ falls out of the lower zone and enters the upper zone $[b_{k+1}, b_{k+2})$ as its left end. Each zone owns one closed left end and they follow one another, so the zones tile the number line with no gaps and no overlaps. It matches the everyday phrasing \"at least 10 km/h and below 15 km/h\".",
-        "Naive alternatives fail. With closed intervals $[b_k, b_{k+1}]$, a boundary value is in both neighbouring zones and is counted twice. With open intervals $(b_k, b_{k+1})$, a boundary value is in no zone at all. Speeds are often recorded rounded, so values exactly on a boundary are not rare (5 of the 25 here). Intervals open on the left and closed on the right, $(b_k, b_{k+1}]$, also avoid overlaps and gaps, but they are a different convention in which a boundary value goes to the lower zone. The convention has to be stated; here we use $[b_k, b_{k+1})$.",
-        "A numerical check. Boundaries 0, 5, 10, 15, 20, 25 km/h and 25 artificial samples. Counting with half-open intervals gives 2, 5, 9, 6, 3, total 25, matching the number of samples. Counting with closed intervals gives 3, 7, 10, 7, 3, total 30 (the 5 values exactly on a boundary, 5, 10, 10, 15, 20, are counted twice). Counting with open intervals gives 2, 4, 7, 5, 2, total 20 (the same 5 values are missed).",
-        "What Lean proves is only the small property of how boundaries are treated: the boundary value b is not in the lower zone $[a, b)$; if b < c it is in the upper zone $[b, c)$; and neighbouring zones do not meet. Each holds for arbitrary real numbers. The counts themselves were computed in TypeScript and are not checked in Lean. That all values lie within the outer range $[b_0, b_n)$ is also a separate assumption."
       ]
     }
   ]

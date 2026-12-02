@@ -275,20 +275,520 @@
         "LeanProofLens.Metropolis.detailed_balance",
         "LeanProofLens.Metropolis.accept_prob_mem"
       ],
+      "route": [
+        {
+          "id": "mh.d1",
+          "title": "Goal: a chain with π as its stationary distribution",
+          "expr": "Σ_x π(x) P(x→y) = π(y) (π = w/Z, Z never computed)",
+          "evidence": "explained",
+          "why": "The π we want to sample is known only in a form whose normalising constant cannot be computed. First fix, as an equation, what we must build to get samples.",
+          "steps": [
+            {
+              "say": "The target has the form $\\pi(x) = w(x)/Z$. $w$ (likelihood times prior, say) can be computed at any point."
+            },
+            {
+              "eq": "\\pi(x) = \\frac{w(x)}{Z}, \\qquad Z = \\sum_x w(x)"
+            },
+            {
+              "say": "$Z$ is a sum over all points (an integral in the continuous case) and often cannot be computed in high dimensions. So we want a method that never uses $Z$."
+            },
+            {
+              "say": "We build a Markov chain that moves from the current point x to the next point y with probability $P(x \\to y)$."
+            },
+            {
+              "say": "The probability of being at y after one step is the sum over x of \"probability of being at x now times probability of moving from x to y\". Write the current distribution as $p$."
+            },
+            {
+              "eq": "p'(y) = \\sum_x p(x)\\,P(x \\to y)"
+            },
+            {
+              "say": "If the distribution after one step is still π whenever the current one is π, π is called a stationary distribution. What we want is a P satisfying this."
+            },
+            {
+              "eq": "\\sum_x \\pi(x)\\,P(x \\to y) = \\pi(y) \\quad (\\forall y)"
+            },
+            {
+              "say": "If π is stationary and the chain approaches it from any start, the points visited in a long run can stand in for samples from π (the last step)."
+            }
+          ],
+          "summary": "What we build is a way of moving, P, that leaves π unchanged after one step.",
+          "refs": [
+            "mh.stat",
+            "mh.conv"
+          ]
+        },
+        {
+          "id": "mh.d2",
+          "title": "Propose with q, accept with α",
+          "expr": "y ~ q(x→·); move to y with probability α(x, y), otherwise stay at x",
+          "evidence": "explained",
+          "why": "We cannot draw from π directly, so an easy q proposes candidate destinations, and the adjustment towards π is left to the acceptance probability α.",
+          "steps": [
+            {
+              "say": "We are at x. Draw a candidate y from the proposal $q(x \\to \\cdot)$ (for example, add a normal random number to x)."
+            },
+            {
+              "say": "Draw a uniform u. If $u < \\alpha(x, y)$, move to y. Otherwise stay at x, and count that step as x too."
+            },
+            {
+              "say": "Accepting everything ($\\alpha = 1$) makes the limiting distribution depend on q alone, with nothing to do with π."
+            },
+            {
+              "say": "α is the remaining freedom. Choosing it to suit π adjusts how easily the chain moves from x to y, $q(x \\to y)\\,\\alpha(x, y)$."
+            },
+            {
+              "say": "α is a probability, so for every x, y it must satisfy the following."
+            },
+            {
+              "eq": "0 \\le \\alpha(x, y) \\le 1"
+            }
+          ],
+          "summary": "q supplies the candidates; α takes on the job of matching π.",
+          "refs": [
+            "mh.alpha",
+            "mh.q"
+          ]
+        },
+        {
+          "id": "mh.d3",
+          "title": "Write down one step of the chain",
+          "expr": "P(x→y) = q(x→y) α(x, y) (y ≠ x), P(x→x) = 1 − Σ_{y≠x} P(x→y)",
+          "evidence": "explained",
+          "why": "The stationarity condition is written in terms of P, so the two stages, proposing and accepting, are combined into a single P.",
+          "steps": [
+            {
+              "say": "To move to a y other than x, y must be proposed and then accepted. The two happen one after the other, so the probability is a product."
+            },
+            {
+              "eq": "P(x \\to y) = q(x \\to y)\\,\\alpha(x, y) \\quad (y \\ne x)"
+            },
+            {
+              "say": "Staying at x is the total of proposing x itself and rejecting a proposal."
+            },
+            {
+              "say": "In one step the chain always either moves somewhere or stays, so each row sums to 1. The probability of staying is therefore what is left over."
+            },
+            {
+              "eq": "P(x \\to x) = 1 - \\sum_{y \\ne x} P(x \\to y)"
+            }
+          ],
+          "summary": "Moving has probability q × α; staying takes everything that is left.",
+          "refs": [
+            "mh.alpha"
+          ]
+        },
+        {
+          "id": "mh.bal",
+          "title": "Impose detailed balance",
+          "expr": "π(x) q(x→y) α(x, y) = π(y) q(y→x) α(y, x)",
+          "evidence": "explained",
+          "why": "The stationarity condition is a sum over all x, which makes α hard to pin down directly. Instead we impose a stronger condition that is self-contained for each pair x, y.",
+          "steps": [
+            {
+              "say": "$\\pi(x)\\,P(x \\to y)$ is the amount of probability \"at x under π and moving to y in one step\"; call it the flow from x to y."
+            },
+            {
+              "say": "Stationarity says the total flow into y equals $\\pi(y)$, and it involves every x."
+            },
+            {
+              "say": "As a stronger condition, require the flows there and back to be equal for every pair. This is called detailed balance."
+            },
+            {
+              "eq": "\\pi(x)\\,P(x \\to y) = \\pi(y)\\,P(y \\to x) \\quad (x \\ne y)"
+            },
+            {
+              "say": "Substitute $P(x \\to y) = q(x \\to y)\\,\\alpha(x, y)$ from the previous step into both sides."
+            },
+            {
+              "eq": "\\pi(x)\\,q(x \\to y)\\,\\alpha(x, y) = \\pi(y)\\,q(y \\to x)\\,\\alpha(y, x)"
+            },
+            {
+              "say": "Each pair gives its own independent condition, so α can be solved pair by pair. For x = y both sides are the same, so there is no condition."
+            },
+            {
+              "say": "That this is enough for stationarity is checked in a later step by summing over x."
+            }
+          ],
+          "summary": "For each pair, \"flow there = flow back\" becomes the condition on α.",
+          "refs": [
+            "mh.d1",
+            "mh.stat"
+          ]
+        },
+        {
+          "id": "mh.r1",
+          "title": "Name the weights a and b",
+          "expr": "a α(x, y) = b α(y, x), a = π(x) q(x→y), b = π(y) q(y→x)",
+          "evidence": "explained",
+          "why": "In the condition, π and q always appear as products. Naming them shortens the equation we solve for α and shows that Z disappears.",
+          "steps": [
+            {
+              "say": "Call the coefficient of α on the left a and the one on the right b."
+            },
+            {
+              "eq": "a = \\pi(x)\\,q(x \\to y), \\qquad b = \\pi(y)\\,q(y \\to x)"
+            },
+            {
+              "say": "Detailed balance takes the form below."
+            },
+            {
+              "eq": "a\\,\\alpha(x, y) = b\\,\\alpha(y, x)"
+            },
+            {
+              "say": "From here on take $a > 0$ and $b > 0$ (pairs that can be proposed in both directions). If $b = 0$, the condition forces $\\alpha(x, y) = 0$, and the formula $\\min(1, b/a)$ found later also gives 0."
+            },
+            {
+              "say": "Split the ratio b/a into a ratio of π and a ratio of q (multiply numerators together and denominators together)."
+            },
+            {
+              "eq": "\\frac{b}{a} = \\frac{\\pi(y)\\,q(y \\to x)}{\\pi(x)\\,q(x \\to y)} = \\frac{\\pi(y)}{\\pi(x)} \\cdot \\frac{q(y \\to x)}{q(x \\to y)}"
+            },
+            {
+              "say": "Writing π back as $w/Z$, Z cancels between numerator and denominator."
+            },
+            {
+              "eq": "\\frac{\\pi(y)}{\\pi(x)} = \\frac{w(y)/Z}{w(x)/Z} = \\frac{w(y)}{w(x)}"
+            },
+            {
+              "say": "Example: three states ($w = (1, 2, 3)$, proposing each of the two other states with 1/2), x = 1, y = 3. $a = (1/6)(1/2) = 1/12$, $b = (3/6)(1/2) = 1/4$, $b/a = 3$, the same as $w(3)/w(1) = 3$ without Z."
+            }
+          ],
+          "summary": "The condition becomes a α(x, y) = b α(y, x), and the ratio b/a contains no Z.",
+          "refs": [
+            "mh.pi",
+            "mh.q"
+          ]
+        },
+        {
+          "id": "mh.d6",
+          "title": "Pick the largest α that is at most 1",
+          "expr": "α(x, y) = min(1, b/a)",
+          "tex": "\\min\\left(1, \\frac{\\pi(y)}{\\pi(x)} \\cdot \\frac{q(y \\to x)}{q(x \\to y)}\\right)",
+          "evidence": "explained",
+          "why": "More than one α satisfies a α(x, y) = b α(y, x) (halving both still works). Every rejection makes the chain mark time, so pick the largest one that stays at most 1.",
+          "steps": [
+            {
+              "say": "First the case $a \\ge b$. Solve the condition for $\\alpha(y, x)$."
+            },
+            {
+              "eq": "\\alpha(y, x) = \\frac{a}{b}\\,\\alpha(x, y)"
+            },
+            {
+              "say": "$\\alpha(y, x) \\le 1$ is required, which puts an upper bound on $\\alpha(x, y)$."
+            },
+            {
+              "eq": "\\frac{a}{b}\\,\\alpha(x, y) \\le 1 \\iff \\alpha(x, y) \\le \\frac{b}{a}"
+            },
+            {
+              "say": "Since $a \\ge b$, $b/a \\le 1$, so $\\alpha(x, y) \\le 1$ holds as well. Take the bound itself."
+            },
+            {
+              "eq": "\\alpha(x, y) = \\frac{b}{a}, \\qquad \\alpha(y, x) = \\frac{a}{b} \\cdot \\frac{b}{a} = 1"
+            },
+            {
+              "say": "Next the case $a < b$. The same computation with x and y swapped gives the largest choice below."
+            },
+            {
+              "eq": "\\alpha(x, y) = 1, \\qquad \\alpha(y, x) = \\frac{a}{b}"
+            },
+            {
+              "say": "Combine the two cases into one formula. If $a \\ge b$ then $b/a \\le 1$, so $\\min(1, b/a) = b/a$; if $a < b$ then $b/a > 1$, so $\\min(1, b/a) = 1$. Both match the answers above."
+            },
+            {
+              "eq": "\\alpha(x, y) = \\min\\left(1, \\frac{b}{a}\\right)"
+            },
+            {
+              "say": "The reverse direction follows the same rule with a and b swapped, $\\alpha(y, x) = \\min(1, a/b)$. One rule fixes both directions."
+            },
+            {
+              "say": "Putting b/a back into its split from the previous step gives the formula on this page."
+            },
+            {
+              "eq": "\\alpha(x, y) = \\min\\left(1, \\frac{\\pi(y)}{\\pi(x)} \\cdot \\frac{q(y \\to x)}{q(x \\to y)}\\right)"
+            }
+          ],
+          "summary": "min(1, b/a) is the largest acceptance probability that keeps the balance.",
+          "explain": "Why the largest: a rejection makes the chain mark time on the spot, so the next sample repeats the same value and adds no information. For $a = 1, b = 3$, MH gives $\\alpha(x, y) = 1$, $\\alpha(y, x) = 1/3$ and a flow of 1. Barker's $\\alpha(x, y) = b/(a + b)$ satisfies the same balance with $3/4$ and $1/4$, and the flow drops to $3/4$.\nThat this choice is the largest is shown on paper, not in Lean.",
+          "refs": [
+            "mh.min",
+            "mh.pi",
+            "mh.q"
+          ]
+        },
+        {
+          "id": "mh.r2",
+          "title": "Both flows equal min(a, b)",
+          "expr": "a · min(1, b/a) = min(a, b) = min(b, a) = b · min(1, a/b)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.mul_min_one_div",
+            "LeanProofLens.Metropolis.detailed_balance"
+          ],
+          "why": "Check, in one chain of rewrites and without splitting into cases, that the α chosen in the previous step really satisfies detailed balance.",
+          "steps": [
+            {
+              "say": "The flow x→y is $a \\cdot \\alpha(x, y) = a \\cdot \\min(1, b/a)$. For $a \\ge 0$, a can be distributed into the min (multiplying by a non-negative number keeps the order; mul_min_of_nonneg)."
+            },
+            {
+              "eq": "a \\cdot \\min\\left(1, \\frac{b}{a}\\right) = \\min\\left(a \\cdot 1,\\; a \\cdot \\frac{b}{a}\\right)"
+            },
+            {
+              "say": "Since $a \\ne 0$, $a \\cdot (b/a) = b$ (mul_div_cancel₀). The acceptance probability is gone."
+            },
+            {
+              "eq": "\\min\\left(a,\\; a \\cdot \\frac{b}{a}\\right) = \\min(a, b)"
+            },
+            {
+              "say": "So far this is the lemma mul_min_one_div (assuming $a > 0$). For the flow y→x, use the same lemma with a and b swapped; this time $b > 0$ is needed."
+            },
+            {
+              "eq": "b \\cdot \\min\\left(1, \\frac{a}{b}\\right) = \\min(b, a)"
+            },
+            {
+              "say": "The smaller of two numbers does not depend on the order they are written in (min_comm)."
+            },
+            {
+              "eq": "\\min(a, b) = \\min(b, a)"
+            },
+            {
+              "say": "Chained together, the flow there equals the flow back. This is detailed_balance, which Lean proves as an equation between four positive reals $\\pi(x), \\pi(y), q(x \\to y), q(y \\to x)$."
+            },
+            {
+              "eq": "\\pi(x)\\,q(x \\to y)\\,\\alpha(x, y) = \\min(a, b) = \\pi(y)\\,q(y \\to x)\\,\\alpha(y, x)"
+            },
+            {
+              "say": "Example: for the pair 2, 3 of the three-state chain, $a = (2/6)(1/2) = 1/6$ and $b = (3/6)(1/2) = 1/4$. 2→3 gives $(1/6) \\cdot 1 = 1/6$, 3→2 gives $(1/4)(2/3) = 1/6$, both equal to $\\min(1/6, 1/4)$."
+            }
+          ],
+          "summary": "Each flow equals the smaller of the two weights, min(a, b).",
+          "refs": [
+            "mh.bal",
+            "mh.min"
+          ]
+        },
+        {
+          "id": "mh.d8",
+          "title": "α is a probability",
+          "expr": "0 < min(1, b/a) ≤ 1",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Metropolis.accept_prob_mem"
+          ],
+          "why": "α is used as a probability, so it must lie between 0 and 1. Being positive also means every proposed move can happen (no path is blocked).",
+          "steps": [
+            {
+              "say": "Take $a > 0$ and $b > 0$."
+            },
+            {
+              "say": "Positive: $1 > 0$, and the quotient of positives $b/a$ is positive (div_pos). The smaller of two positive numbers is positive (lt_min)."
+            },
+            {
+              "eq": "0 < 1, \\quad 0 < \\frac{b}{a} \\;\\Rightarrow\\; 0 < \\min\\left(1, \\frac{b}{a}\\right)"
+            },
+            {
+              "say": "At most 1: the smaller one does not exceed 1 (min_le_left)."
+            },
+            {
+              "eq": "\\min\\left(1, \\frac{b}{a}\\right) \\le 1"
+            },
+            {
+              "say": "Lean's accept_prob_mem proves the two together as an \"and\"."
+            },
+            {
+              "say": "In code, draw a uniform u and accept if $u < b/a$. When $b/a \\ge 1$ this always accepts, so even without writing min the acceptance probability is $\\min(1, b/a)$."
+            }
+          ],
+          "summary": "min(1, b/a) is above 0 and at most 1, so it can be used as a probability.",
+          "refs": [
+            "mh.min",
+            "mh.d2"
+          ]
+        },
+        {
+          "id": "mh.stat",
+          "title": "Summing over x makes π stationary",
+          "expr": "Σ_x π(x) P(x→y) = π(y)",
+          "evidence": "explained",
+          "why": "Detailed balance was a pairwise condition. Go back to what the first step really asked for: π unchanged after one step.",
+          "steps": [
+            {
+              "say": "Split the probability of being at y after one step into the term x = y and the terms x ≠ y."
+            },
+            {
+              "eq": "\\sum_x \\pi(x)\\,P(x \\to y) = \\pi(y)\\,P(y \\to y) + \\sum_{x \\ne y} \\pi(x)\\,P(x \\to y)"
+            },
+            {
+              "say": "Replace each term with x ≠ y using detailed balance, $\\pi(x)\\,P(x \\to y) = \\pi(y)\\,P(y \\to x)$."
+            },
+            {
+              "eq": "= \\pi(y)\\,P(y \\to y) + \\sum_{x \\ne y} \\pi(y)\\,P(y \\to x)"
+            },
+            {
+              "say": "Every term contains π(y), so factor it out."
+            },
+            {
+              "eq": "= \\pi(y) \\left( P(y \\to y) + \\sum_{x \\ne y} P(y \\to x) \\right)"
+            },
+            {
+              "say": "The bracket is the total probability of leaving or staying at y, which is 1 by the step that wrote down P."
+            },
+            {
+              "eq": "= \\pi(y)"
+            },
+            {
+              "say": "Example: in the three-state chain the rows of P are $(0, 1/2, 1/2)$ from state 1, $(1/4, 1/4, 1/2)$ from 2 and $(1/6, 1/3, 1/2)$ from 3 (the diagonal is the rejected share). For y = 2, $(1/6)(1/2) + (2/6)(1/4) + (3/6)(1/3) = 1/12 + 1/12 + 1/6 = 1/3 = \\pi(2)$."
+            }
+          ],
+          "summary": "Adding up the balance equations shows π does not change in one step.",
+          "explain": "This calculation is a paper explanation and is not shown in Lean (Lean goes as far as the pairwise balance equation).\nStaying at the current point after a rejection, and counting that step, is what $P(y \\to y)$ contains. Re-proposing until something is accepted changes this term: in the three-state example the limiting distribution becomes $(1/4, 3/8, 3/8)$, away from π.",
+          "refs": [
+            "mh.bal",
+            "mh.d3",
+            "mh.d1"
+          ]
+        },
+        {
+          "id": "mh.conv",
+          "title": "Check with a seeded chain",
+          "expr": "histogram of visited points ≈ π",
+          "evidence": "sampled",
+          "figureIds": [
+            "f.mcmc"
+          ],
+          "why": "Stationarity only says \"start at π and you stay at π\". The conditions for approaching π from another start are explained, and the approach is checked with random numbers.",
+          "steps": [
+            {
+              "say": "With finitely many states, if every state can reach every other in some number of steps (irreducible) and return times are not locked to a fixed period (aperiodic), then from any start the distribution approaches π, and so do the proportions of visited points."
+            },
+            {
+              "say": "In MH, rejection gives a chance of staying put, so aperiodicity usually holds by itself."
+            },
+            {
+              "say": "Starting the three-state chain at state 1, the gap from π(1) = 1/6 after steps 1, 2, 3, 4 is as follows, shrinking by a factor of $-1/4$ each step."
+            },
+            {
+              "eq": "-\\frac{1}{6},\\; \\frac{1}{24},\\; -\\frac{1}{96},\\; \\frac{1}{384},\\; \\ldots"
+            },
+            {
+              "say": "The experiment in the figure: the target is the unnormalised $0.6 e^{-(x+1.2)^2/0.5} + 0.4 e^{-(x-1.5)^2/0.98}$. The proposal adds a standard normal step to the current point, which is symmetric, so the q ratio is 1 and acceptance depends only on the ratio of w."
+            },
+            {
+              "say": "Run 20,000 steps from x = 0, discard the first 2,000, and fix the seed at 7. The histogram lies on the target curve (normalised by numerical integration only to draw it)."
+            }
+          ],
+          "summary": "Over a long run the visited points match π (a numerical check with one seed, not a proof).",
+          "refs": [
+            "mh.stat"
+          ]
+        }
+      ],
+      "why": [
+        {
+          "id": "q1",
+          "q": "Why is the normalising constant Z of π not needed?",
+          "a": "α uses π only through a ratio, and Z cancels in the ratio",
+          "points": [
+            "The target π has the form $w/Z$, and Z often cannot be computed.",
+            "The acceptance probability uses π only through the ratio $\\pi(y)/\\pi(x)$.",
+            "In the ratio Z cancels between numerator and denominator, leaving $w(y)/w(x)$.",
+            "The difference $\\pi(y) - \\pi(x)$ keeps Z, so it would be no use."
+          ],
+          "refs": [
+            "mh.d1",
+            "mh.r1",
+            "mh.pi"
+          ]
+        },
+        {
+          "id": "q2",
+          "q": "Why two stages, proposing and accepting?",
+          "a": "With q alone the chain ends up unrelated to π, so a freedom α is added to match π",
+          "points": [
+            "Accepting every q proposal makes the limiting distribution depend on q.",
+            "Adding an acceptance probability α lets the ease of moving, $q(x \\to y)\\,\\alpha(x, y)$, be tuned to π.",
+            "After a rejection the chain stays and that step counts too; the staying probability is what is left of the row."
+          ],
+          "refs": [
+            "mh.d2",
+            "mh.d3",
+            "mh.alpha"
+          ]
+        },
+        {
+          "id": "q3",
+          "q": "Why aim for detailed balance?",
+          "a": "It is a sufficient condition that can be solved pair by pair, and summing over x gives stationarity",
+          "points": [
+            "Stationarity is a sum over every x, which makes α hard to fix directly.",
+            "Detailed balance is a condition for each pair x, y, so α can be solved pair by pair.",
+            "Summing over x shows that π does not change in one step."
+          ],
+          "refs": [
+            "mh.bal",
+            "mh.stat"
+          ]
+        },
+        {
+          "id": "q4",
+          "q": "Why the form min(1, ·)?",
+          "a": "It is the largest α that keeps the balance under the constraint α ≤ 1",
+          "points": [
+            "More than one α satisfies $a\\,\\alpha(x, y) = b\\,\\alpha(y, x)$.",
+            "Taking the largest value at most 1 gives $b/a$ when $a \\ge b$ and 1 when $a < b$; together, $\\min(1, b/a)$.",
+            "Both flows are then $\\min(a, b)$. A one-way flow can exceed neither a nor b, so this is the largest flow possible.",
+            "Barker's $b/(a + b)$ also balances but accepts less (for $a = 1, b = 3$ the flow is $3/4$ against 1)."
+          ],
+          "refs": [
+            "mh.d6",
+            "mh.r2",
+            "mh.min"
+          ]
+        },
+        {
+          "id": "q5",
+          "q": "Why does the ratio of q appear?",
+          "a": "Flows are products of π and q, so a bias in the proposal must be cancelled too",
+          "points": [
+            "If y is easy to propose from x but x is hard to propose from y, a chain accepting on π alone piles up on the y side.",
+            "Example: $\\pi = (1/2, 1/2)$, $q(A \\to B) = 0.9$, $q(B \\to A) = 0.3$. Without the q ratio the chain settles at $(1/4, 3/4)$.",
+            "With the q ratio, $\\alpha(A \\to B) = 1/3$ and $\\alpha(B \\to A) = 1$; both flows become 0.15 and π is restored.",
+            "If q is symmetric the ratio is 1 and drops out (the Metropolis method; the experiment in the figure has this form)."
+          ],
+          "refs": [
+            "mh.r1",
+            "mh.q"
+          ]
+        }
+      ],
       "factors": [
+        {
+          "id": "mh.alpha",
+          "expr": "α(x, y)",
+          "tex": "\\alpha(x, y)",
+          "means": "The probability of accepting y when at x and y is proposed",
+          "evidence": "explained",
+          "why": "It is the single freedom that takes on all the adjustment towards π.",
+          "refs": [
+            "mh.d2",
+            "mh.d6"
+          ]
+        },
         {
           "id": "mh.pi",
           "expr": "π(y) / π(x)",
           "tex": "\\frac{\\pi(y)}{\\pi(x)}",
           "means": "At least 1 if y is likelier. As a ratio, π's normalising constant is not needed",
           "evidence": "explained",
-          "why": "It measures how much likelier the destination is than the current point, and as a ratio rather than a difference the unknown normalising constant Z drops out.",
+          "why": "Measuring how much likelier the destination is as a ratio makes the unknown normalising constant Z drop out.",
           "explain": "π is known only in the form $\\pi(x) = w(x)/Z$. w (likelihood times prior, say) can be computed point by point, but Z is an integral over everything and cannot. Taking the ratio, $\\pi(y)/\\pi(x) = (w(y)/Z)/(w(x)/Z) = w(y)/w(x)$: Z cancels between numerator and denominator. The difference $\\pi(y) - \\pi(x) = (w(y) - w(x))/Z$ keeps Z, so it is no use.\nHow to read it: at least 1 means the destination is likelier (uphill), below 1 means downhill. With a symmetric q, uphill moves are always accepted and downhill moves are accepted with this ratio as probability. Because downhill moves are sometimes accepted, the chain also visits low-probability places, in proportion to π.\nWhy the destination π(y) is on top and the current π(x) below: solving detailed balance $a\\,\\alpha(x, y) = b\\,\\alpha(y, x)$ puts the acceptance in the direction $b/a$. Turned upside down, the chain would leave likely places more easily, a bias opposite to π.\nExample: weights $w = (1, 2, 3)$, $Z = 6$. $\\pi(3)/\\pi(1) = (3/6)/(1/6) = 3$, the same as $w(3)/w(1) = 3/1$ without Z. The reverse ratio is 1/3.",
           "lines": [
             "π(x) = w(x) / Z",
             "π(y) / π(x) = (w(y) / Z) / (w(x) / Z)",
             "= w(y) / w(x)",
             "e.g. (3/6) / (1/6) = 3 = 3 / 1"
+          ],
+          "refs": [
+            "mh.r1"
           ]
         },
         {
@@ -297,7 +797,7 @@
           "tex": "\\frac{q(y \\to x)}{q(x \\to y)}",
           "means": "Corrects the bias of the proposal. 1 if q is symmetric (the Metropolis method)",
           "evidence": "explained",
-          "why": "If the proposal itself leans one way, the chain drifts that way, so the ratio with how easily the reverse move is proposed cancels the lean.",
+          "why": "It cancels a lopsided proposal with the ratio to the reverse proposal, so the chain is not swept one way.",
           "explain": "q(x→y) is the probability of proposing y when at x. If y is easy to propose from x but x is hard to propose from y, a chain that accepts by π alone piles up on the y side. The ratio $q(y \\to x)/q(x \\to y)$ lowers acceptance in the easy direction and raises it in the hard one, cancelling the lean. In detailed balance the flow is the product $\\pi(x) q(x \\to y)\\,\\alpha$, so both the π ratio and the q ratio enter.\nExample: states A, B with target $\\pi = (1/2, 1/2)$. From A, propose B with probability 0.9 (otherwise stay at A); from B, propose A with probability 0.3. Without the q ratio, the π ratio is 1 so everything is accepted, and the chain moves A→B with probability 0.9 and B→A with 0.3. It settles where $\\pi_A \\cdot 0.9 = \\pi_B \\cdot 0.3$, i.e. at $(1/4, 3/4)$: off target. With the q ratio, $\\alpha(A \\to B) = \\min(1, (1/2 \\cdot 0.3)/(1/2 \\cdot 0.9)) = 1/3$ and $\\alpha(B \\to A) = \\min(1, 0.9/0.3) = 1$. The flows are $1/2 \\cdot 0.9 \\cdot 1/3 = 0.15$ for A→B and $1/2 \\cdot 0.3 \\cdot 1 = 0.15$ for B→A: balanced, and the chain settles at $(1/2, 1/2)$.\nIf q is symmetric ($q(x \\to y) = q(y \\to x)$, such as a normal step from the current point) the ratio is 1 and drops out, leaving only the π ratio. That is the Metropolis method, and the 20,000-step experiment in the figure has this form.",
           "lines": [
             "q(A→B) = 0.9, q(B→A) = 0.3, π = (1/2, 1/2)",
@@ -306,6 +806,10 @@
             "α(B→A) = min(1, 0.9 / 0.3) = 1",
             "flow A→B: 1/2 · 0.9 · 1/3 = 0.15",
             "flow B→A: 1/2 · 0.3 · 1 = 0.15"
+          ],
+          "refs": [
+            "mh.r1",
+            "mh.d6"
           ]
         },
         {
@@ -320,150 +824,21 @@
           "figureIds": [
             "f.min"
           ],
-          "why": "The ratio can exceed 1, so it must be capped at 1 to be a probability, and capping at 1 is exactly the choice that keeps detailed balance while accepting as much as possible.",
-          "explain": "The α satisfying detailed balance $a\\,\\alpha(x, y) = b\\,\\alpha(y, x)$ (with $a = \\pi(x) q(x \\to y)$, $b = \\pi(y) q(y \\to x)$) is not unique: halving both keeps the balance. So we pick the largest one allowed by \"at most 1\". When $a \\ge b$, for $\\alpha(y, x) = (a/b)\\,\\alpha(x, y)$ to be at most 1 we need $\\alpha(x, y) \\le b/a$. Taking the bound, $\\alpha(x, y) = b/a$, gives $\\alpha(y, x) = 1$. When $a < b$ the same computation gives $\\alpha(x, y) = 1$ and $\\alpha(y, x) = a/b$. Either way, $\\alpha(x, y) = \\min(1, b/a)$ in one formula.\nWhy take the largest: a rejection makes the chain mark time, and repeated samples add no information. The more it accepts, the better it moves. For $a = 1, b = 3$, MH gives $\\alpha(x, y) = 1$ and $\\alpha(y, x) = 1/3$, while Barker's $b/(a+b)$ gives $3/4$ and $1/4$; both balance, but MH accepts more.\nWhat Lean proved (accept_prob_mem): if $a, b > 0$ then $0 < \\min(1, b/a) \\le 1$. Positive because $1 > 0$ and $b/a > 0$, so the smaller of the two is positive too; at most 1 because the smaller of two numbers does not exceed 1. Being positive means every proposed move can happen (no path is blocked). That this is the largest choice is explained on paper, not proved in Lean.\nIn code, draw a uniform u and accept if $u < b/a$. If $b/a \\ge 1$ this always accepts, otherwise it accepts with probability $b/a$, so the acceptance probability is $\\min(1, b/a)$ without writing the min (the figure's experiment works this way).",
+          "why": "The ratio can exceed 1, so it is capped at 1, and capping at 1 is the choice that maximises acceptance while keeping the balance.",
+          "explain": "The ratio b/a can exceed 1, so it is capped at 1 to make a probability. Capping at 1 is the choice that maximises acceptance while keeping detailed balance (the derivation step \"Pick the largest α that is at most 1\").\nLean proves $0 < \\min(1, b/a) \\le 1$ (accept_prob_mem); that the choice is the largest is a paper explanation.",
           "lines": [
-            "a · α(x,y) = b · α(y,x)",
-            "if a ≥ b: α(y,x) = (a/b) · α(x,y) ≤ 1",
-            "→ α(x,y) ≤ b/a",
-            "take the largest: α(x,y) = b/a, α(y,x) = 1",
-            "if a < b: α(x,y) = 1, α(y,x) = a/b",
-            "together: α(x,y) = min(1, b/a)"
-          ]
-        },
-        {
-          "id": "mh.bal",
-          "expr": "π(x)q(x→y)α(x,y) = π(y)q(y→x)α(y,x)",
-          "means": "Detailed balance: the flow either way is min(a, b)",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.Metropolis.mul_min_one_div",
-            "LeanProofLens.Metropolis.detailed_balance"
+            "b/a can exceed 1",
+            "min(1, b/a) ≤ 1",
+            "0 < min(1, b/a) (a, b > 0)"
           ],
-          "figureIds": [
-            "f.flow"
-          ],
-          "why": "Equal flows x→y and y→x for every pair is the easiest sufficient condition for π to be stationary, and α was built to satisfy exactly this.",
-          "explain": "The flow $\\pi(x) q(x \\to y)\\,\\alpha(x, y)$ is the probability of \"being at x under π, being proposed y, and accepting\", that is, the amount that actually moves from x to y in one step. Detailed balance says the amount going and the amount coming back are equal for every pair x, y.\nWhat Lean proved (detailed_balance): for real numbers $\\pi(x), \\pi(y), q(x \\to y), q(y \\to x)$ with $\\pi(x) q(x \\to y) > 0$ and $\\pi(y) q(y \\to x) > 0$, the equation holds. Both sides are rewritten with the lemma mul_min_one_div to $\\min(a, b)$ and $\\min(b, a)$, and min_comm closes the goal. Lean does not model the chain or probabilities here; it proves an equation about four positive reals.\nWhy positivity is needed: the acceptance probabilities divide by a or b, and we cannot divide by 0. For a pair where the reverse proposal is impossible ($q(y \\to x) = 0$), MH sets $\\alpha(x, y) = 0$ and never makes the move; otherwise there would be a flow with no way back and the balance would break.\nExample: in the three-state example ($\\pi = (1/6, 2/6, 3/6)$, proposals 1/2 each), take the pair 2, 3. $a = \\pi(2) q(2 \\to 3) = (2/6)(1/2) = 1/6$ and $b = \\pi(3) q(3 \\to 2) = (3/6)(1/2) = 1/4$. The flow 2→3 is $(1/6) \\cdot 1 = 1/6$ and the flow 3→2 is $(1/4) \\cdot (2/3) = 1/6$; both equal $\\min(1/6, 1/4) = 1/6$.",
-          "lines": [
-            "a = π(x) q(x→y), b = π(y) q(y→x)",
-            "left = a · min(1, b/a) = min(a, b)",
-            "right = b · min(1, a/b) = min(b, a)",
-            "min(a, b) = min(b, a)",
-            "e.g. (1/6) · 1 = 1/6 = (1/4) · (2/3)"
-          ]
-        },
-        {
-          "id": "mh.stat",
-          "expr": "π is stationary",
-          "means": "Summing the balance equation over x shows π is unchanged by one step",
-          "evidence": "explained",
-          "why": "Detailed balance is a condition on pairs, so summing it over each destination y turns it into what we actually want: π does not change in one step.",
-          "explain": "Write P for one step. For $x \\ne y$, $P(x \\to y) = q(x \\to y)\\,\\alpha(x, y)$. The probability of staying, $P(y \\to y)$, collects proposing y itself and rejecting back, and equals $1 - \\sum_{x \\ne y} P(y \\to x)$ (in one step the chain either goes somewhere or stays).\nπ is stationary if, when the current distribution is π, the distribution after one step is still π: for every y, $\\sum_x \\pi(x) P(x \\to y) = \\pi(y)$. To show it, split the sum into the term $x = y$ and the terms $x \\ne y$, and replace each $\\pi(x) P(x \\to y)$ with $x \\ne y$ by $\\pi(y) P(y \\to x)$ using detailed balance. Now π(y) is a common factor of every term, and what remains is the total probability of leaving y in some way, $P(y \\to y) + \\sum_{x \\ne y} P(y \\to x) = 1$.\nThis computation is explained on paper and not proved in Lean (Lean proves the pairwise balance equation only).\nStaying at the current point after a rejection, and counting it as a step, is what $P(y \\to y)$ contains. Re-proposing until acceptance changes this term and shifts the stationary distribution (in the three-state example it becomes $(1/4, 3/8, 3/8)$).\nExample: the three-state example with y = 2. $\\pi(1) P(1 \\to 2) + \\pi(2) P(2 \\to 2) + \\pi(3) P(3 \\to 2) = (1/6)(1/2) + (2/6)(1/4) + (3/6)(1/3) = 1/12 + 1/12 + 1/6 = 1/3 = \\pi(2)$.",
-          "lines": [
-            "Σ_x π(x) P(x→y)",
-            "= π(y) P(y→y) + Σ_{x≠y} π(x) P(x→y)",
-            "= π(y) P(y→y) + Σ_{x≠y} π(y) P(y→x)   (detailed balance)",
-            "= π(y) (P(y→y) + Σ_{x≠y} P(y→x))",
-            "= π(y) · 1",
-            "e.g. y=2: (1/6)(1/2) + (2/6)(1/4) + (3/6)(1/3) = 1/3"
-          ]
-        },
-        {
-          "id": "mh.conv",
-          "expr": "A long run approaches π",
-          "means": "The histogram of visited points matches π",
-          "evidence": "sampled",
-          "figureIds": [
-            "f.mcmc"
-          ],
-          "why": "Being stationary alone does not say the chain approaches π from any start, so we explain the conditions for approaching it and check it with a random experiment.",
-          "explain": "Stationary means \"start at π and you stay at π\"; it says nothing yet about approaching π from somewhere else. For finitely many states, if (1) every state can reach every other state in some number of steps (irreducible) and (2) returns are not locked to a fixed period (aperiodic), then from any start the distribution approaches π, and the fraction of visits (the histogram) approaches π too (the ergodic theorem). In MH a rejection leaves a chance of staying, so aperiodicity usually comes for free. Similar conditions give the same conclusion for continuous states, but we do not prove it here, and Lean does not prove it either.\nIn the three-state example, starting at state 1, the gap from π(1) = 1/6 is $-1/6, 1/24, -1/96, 1/384$. It is multiplied by $-1/4$ at each step, so after 10 steps it is practically 0 ($-1/4$ is the eigenvalue of the step matrix next in size after 1).\nThe figure's experiment: the target is a mix of two hills, $0.6 e^{-(x+1.2)^2/0.5} + 0.4 e^{-(x-1.5)^2/0.98}$, not normalised. The proposal adds a normal step with standard deviation 1 to the current point, which is symmetric, so the q ratio is 1 and acceptance depends only on the π ratio (no Z needed). The chain runs 20,000 steps from x = 0, and the first 2,000 (one tenth) are discarded because the start still shows. The seed is fixed at 7, so the figure is the same every time. The histogram lies on the target curve (normalised by numerical integration only for drawing). This is a numerical check with one seed, not a proof.",
-          "lines": [
-            "from state 1: gap from π(1)",
-            "−1/6, 1/24, −1/96, 1/384",
-            "× (−1/4) at each step",
-            "figure: 20,000 steps, first 2,000 discarded, seed 7"
-          ]
-        }
-      ],
-      "route": [
-        {
-          "id": "mh.r1",
-          "expr": "π(x) q(x→y) α(x, y) = a · min(1, b/a)",
-          "means": "Put a = π(x)q(x→y), b = π(y)q(y→x)",
-          "evidence": "definition",
-          "why": "Name the long products a and b so that the lemma a · min(1, b/a) = min(a, b) applies as it stands.",
-          "explain": "Only the definition is used. The ratio inside the acceptance probability is $\\frac{\\pi(y)}{\\pi(x)} \\cdot \\frac{q(y \\to x)}{q(x \\to y)}$, and multiplying fractions (numerators together, denominators together) gives $\\frac{\\pi(y) q(y \\to x)}{\\pi(x) q(x \\to y)}$. The numerator is b and the denominator is a, so the ratio is b/a and the flow x→y is $a \\cdot \\min(1, b/a)$.\nWhy name them now: the reverse flow $\\pi(y) q(y \\to x)\\,\\alpha(y, x)$ has the same shape with a and b swapped, $b \\cdot \\min(1, a/b)$. With the shapes aligned, one lemma handles both sides. Lean's detailed_balance is stated with the four numbers pix, piy, qxy, qyx, and when the lemma is used it matches with a = pix * qxy and b = piy * qyx automatically.\nExample: the three-state example with x = 1, y = 3. $a = (1/6)(1/2) = 1/12$, $b = (3/6)(1/2) = 1/4$, $b/a = 3$.",
-          "lines": [
-            "α(x,y) = min(1, π(y)/π(x) · q(y→x)/q(x→y))",
-            "π(y)/π(x) · q(y→x)/q(x→y) = π(y)q(y→x) / (π(x)q(x→y))",
-            "= b / a",
-            "π(x)q(x→y) · α(x,y) = a · min(1, b/a)",
-            "e.g. a = 1/12, b = 1/4, b/a = 3"
-          ]
-        },
-        {
-          "id": "mh.r2",
-          "expr": "= min(a, b)",
-          "means": "Distribute a > 0 into the min",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.Metropolis.mul_min_one_div"
-          ],
-          "why": "Distributing a into the min and cancelling removes the acceptance probability and leaves a symmetric form: the smaller of the two weights.",
-          "explain": "The rule is mul_min_of_nonneg: if $a \\ge 0$ then $a \\cdot \\min(c, d) = \\min(ac, ad)$. It holds because multiplying by a non-negative number keeps the order: if $c \\le d$ then $ac \\le ad$, so choosing the smaller before or after multiplying picks the same one. The condition $a \\ge 0$ comes from the hypothesis $a > 0$ (ha.le in Lean). It fails for negative numbers: with $a = -1$, $-1 \\cdot \\min(1, 2) = -1$ but $\\min(-1, -2) = -2$.\nAfter distributing, $a \\cdot 1 = a$, and since $a \\ne 0$, $a \\cdot (b/a) = b$ (mul_div_cancel₀; $a \\ne 0$ is ha.ne', from $a > 0$). With a = 0, b/a would not make sense, so a > 0 is genuinely needed here.\nWhy this step now: in the form $a \\cdot \\min(1, b/a)$ the roles of a and b are lopsided and it cannot be compared with the reverse flow. As $\\min(a, b)$ it is symmetric in a and b and can be compared.\nExample: with $a = 1/12, b = 1/4$, $(1/12) \\cdot \\min(1, 3) = 1/12 = \\min(1/12, 1/4)$. The other way, with $a = 1/4, b = 1/12$, $(1/4) \\cdot \\min(1, 1/3) = 1/12 = \\min(1/4, 1/12)$.",
-          "lines": [
-            "a · min(1, b/a)",
-            "= min(a · 1, a · (b/a))   (a ≥ 0)",
-            "= min(a, a · (b/a))",
-            "= min(a, b)   (a ≠ 0)",
-            "e.g. (1/12) · min(1, 3) = 1/12 = min(1/12, 1/4)"
-          ]
-        },
-        {
-          "id": "mh.r3",
-          "expr": "= min(b, a)",
-          "means": "min does not depend on the order",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.Metropolis.detailed_balance"
-          ],
-          "why": "The reverse flow comes out as min(b, a), so swap the order to make the two the same expression.",
-          "explain": "The rule is min_comm: $\\min(a, b) = \\min(b, a)$. The smaller of two numbers is the same number whichever is written first.\nWhy it is needed: in the next row, applying the same lemma to the reverse flow $b \\cdot \\min(1, a/b)$ gives $\\min(b, a)$, with b first. The x→y side is $\\min(a, b)$, so this swap joins the two.\nIn Lean's detailed_balance, both sides are first rewritten to $\\min(a, b)$ and $\\min(b, a)$, and exact min_comm _ _ closes the goal. The route reads the same proof as one line from left to right; the content is the same.\nExample: $\\min(1/12, 1/4) = 1/12 = \\min(1/4, 1/12)$.",
-          "lines": [
-            "min(a, b) = min(b, a)",
-            "e.g. min(1/12, 1/4) = 1/12 = min(1/4, 1/12)"
-          ]
-        },
-        {
-          "id": "mh.r4",
-          "expr": "= b · min(1, a/b) = π(y) q(y→x) α(y, x)",
-          "means": "Use the same lemma the other way round",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.Metropolis.detailed_balance"
-          ],
-          "why": "Reading the same lemma right to left with a and b swapped turns min(b, a) back into the y→x flow itself.",
-          "explain": "By definition the reverse acceptance probability is $\\alpha(y, x) = \\min\\left(1, \\frac{\\pi(x) q(x \\to y)}{\\pi(y) q(y \\to x)}\\right) = \\min(1, a/b)$. Using mul_min_one_div with b in the role of a and a in the role of b gives $b \\cdot \\min(1, a/b) = \\min(b, a)$. The lemma needs its first number to be positive, so this time $b > 0$ is required (h₂ : 0 < piy * qyx in Lean). That is why the detailed balance theorem assumes both positivity conditions.\nRead right to left, this says $\\min(b, a) = b \\cdot \\min(1, a/b) = \\pi(y) q(y \\to x)\\,\\alpha(y, x)$. Chaining the rows: flow x→y = min(a, b) = min(b, a) = flow y→x, which is detailed balance.\nExample: $b = 1/4$ and $a/b = 1/3$, so $(1/4) \\cdot \\min(1, 1/3) = 1/12$, equal to the forward flow 1/12.",
-          "lines": [
-            "α(y,x) = min(1, π(x)q(x→y) / (π(y)q(y→x)))",
-            "= min(1, a/b)",
-            "b · min(1, a/b) = min(b, a)   (same lemma, b > 0)",
-            "min(b, a) = b · min(1, a/b) = π(y) q(y→x) α(y,x)",
-            "e.g. (1/4) · min(1, 1/3) = 1/12"
+          "refs": [
+            "mh.d6",
+            "mh.d8"
           ]
         }
       ],
       "figureIds": [
         "f.mcmc"
-      ],
-      "why": [
-        "The goal is to draw samples from a distribution π. A Bayesian posterior has the form $\\pi(\\theta) = w(\\theta)/Z$ (with $w$ = likelihood times prior): $w$ can be computed at any point, but the normalising constant $Z = \\int w(\\theta)\\,d\\theta$ is a high-dimensional integral and often cannot be computed. Inverse-transform sampling needs the cumulative distribution and rejection sampling needs an envelope that bounds π from above, and both are hard to use in high dimensions. So we build a Markov chain that moves a little from where it is, designed so that the points it visits over a long run are distributed as π (MCMC). What we have to design is how the chain moves.",
-        "A move has two stages. First draw a candidate y from an easy proposal distribution q (for example, one normal step from the current point); then accept it with probability $\\alpha(x, y)$, and if we refuse, stay at x. Moving by q alone, the chain ends up in a distribution decided by q, unrelated to π. Adding the acceptance probability α gives us a dial to tune the chance of moving from x to y, $q(x \\to y)\\,\\alpha(x, y)$, to fit π. The design target is detailed balance $\\pi(x) q(x \\to y) \\alpha(x, y) = \\pi(y) q(y \\to x) \\alpha(y, x)$ (flow x→y = flow y→x). It is a sufficient condition for \"π does not change in one step\", and it can be solved pair by pair, which makes it easy to work with.",
-        "Why $\\min(1, \\cdot)$ and why this ratio? Put $a = \\pi(x) q(x \\to y)$ and $b = \\pi(y) q(y \\to x)$. The condition is $a\\,\\alpha(x, y) = b\\,\\alpha(y, x)$, and each α is a probability, so at most 1. If $a \\ge b$, then $\\alpha(y, x) = (a/b)\\,\\alpha(x, y) \\le 1$ gives $\\alpha(x, y) \\le b/a$; take the bound itself, $\\alpha(x, y) = b/a$, and $\\alpha(y, x) = 1$. If $a < b$ the roles swap: $\\alpha(x, y) = 1$ and $\\alpha(y, x) = a/b$. One formula covers both cases: $\\alpha(x, y) = \\min(1, b/a)$, and splitting b/a into numerator and denominator gives the product of the π ratio and the q ratio. The flow either way is then $\\min(a, b)$. Since α ≤ 1, a one-way flow can exceed neither a nor b, so $\\min(a, b)$ is the largest balanced flow possible; the more we accept, the less the chain marks time and the better it moves.",
-        "Naive alternatives fail. (1) Accept everything: the chain settles into a distribution decided by q, not π. (2) Accept only when π goes up: the chain stops at the top of a hill; that is optimisation, not sampling. (3) Use the ratio $\\pi(y)/\\pi(x)$ itself as the probability: it can exceed 1 and then is not a probability, so cap it at 1 (that is the min). (4) Barker's $\\alpha(x, y) = b/(a+b)$ also satisfies detailed balance, but accepts less: with $a = 1, b = 3$, MH gives $\\alpha(x, y) = 1, \\alpha(y, x) = 1/3$ (flow 1) while Barker gives $3/4$ and $1/4$ (flow $3/4$). (5) On rejection, propose again until something is accepted instead of staying: in the example below the chain then settles at $(1/4, 3/8, 3/8)$, off from π. The right rule is to count the current point once more after a rejection.",
-        "A small check. States {1, 2, 3} with weights $w = (1, 2, 3)$ (normalised, $\\pi = (1/6, 2/6, 3/6)$, but the computation never uses $Z = 6$). The proposal picks one of the two other states with probability 1/2 each (symmetric, so the q ratio is 1). Every uphill move is accepted with probability 1; downhill, $\\alpha(2 \\to 1) = 1/2$, $\\alpha(3 \\to 1) = 1/3$, $\\alpha(3 \\to 2) = 2/3$. The one-step rows are $(0, 1/2, 1/2)$ from state 1, $(1/4, 1/4, 1/2)$ from state 2 and $(1/6, 1/3, 1/2)$ from state 3 (the diagonal is the share that is rejected and stays). The flow 1→3 is $(1/6)(1/2)(1) = 1/12$ and the flow 3→1 is $(1/2)(1/2)(1/3) = 1/12$: balanced. Starting at state 1, the gap from π(1) = 1/6 is $-1/6, 1/24, -1/96, 1/384$, multiplied by $-1/4$ at each step, so the chain approaches π."
       ]
     }
   ]

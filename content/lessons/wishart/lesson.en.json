@@ -170,15 +170,531 @@
         "tex": "f(S) = \\frac{|S|^{(n-p-1)/2}\\,\\exp\\left(-\\frac{1}{2}\\operatorname{tr}(\\Sigma^{-1}S)\\right)}{2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)}, \\qquad S = \\sum_{i=1}^{n} x_i x_i^{\\top}"
       },
       "why": [
-        "What we want to measure is how much a covariance matrix (a scatter matrix) built from data fluctuates. In one dimension the answer was that the sum of squares $s = \\sum_i x_i^2$ of mean-zero normal values follows $\\sigma^2\\chi^2_n$ (the fluctuation of a variance estimate). In p dimensions, not only the variances but also the covariances form one random object, the p×p matrix $S = \\sum_i x_ix_i^\\top$. The Wishart distribution is the distribution of that whole matrix, the multivariate version of the chi-squared distribution.",
-        "The density is a product and quotient of three pieces. (1) $\\exp(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S))$: the $\\exp$ parts of the normal densities of the n points multiplied together. With the trace, it is written with S alone instead of the list of points (the piece checked in Lean). (2) $|S|^{(n-p-1)/2}$: a weight for how many point configurations produce the same S. It comes from how volume stretches when we change variables from the np point coordinates to the p(p+1)/2 entries of S. (3) The constant in the denominator: it makes the total integral 1, and it gathers the normal constants $(2\\pi)^{-p/2}|\\Sigma|^{-1/2}$ for n points together with the $\\pi$ and gamma functions coming from the volume in (2).",
-        "The naive approach, treating the entries of S one by one, does not work. Each diagonal entry $S_{jj}/\\sigma_{jj}$ does follow $\\chi^2_n$, but the entries are not independent. For example S is always positive definite, so $S_{12}^2 < S_{11}S_{22}$, and multiplying the densities of the entries does not give the density of the matrix. Also, if $n < p$, S has rank at most n and is not positive definite, so no density on the p(p+1)/2-dimensional space exists. That is why the formula assumes $n \\ge p$ and lives on the set of positive definite matrices.",
-        "A check with numbers. For p = 1, n = 5, $\\Sigma = v = 1$, $s = 3$: $f(3) = 3^{3/2}e^{-3/2}/(2^{5/2}\\Gamma(5/2)) = 5.196 \\times 0.2231/(5.657 \\times 1.329) \\approx 0.1542$. This equals the density of the gamma distribution with shape 5/2 and rate 1/2 ($\\chi^2_5$) at 3. A p = 2 example: with $x_1 = (1, 2)$, $x_2 = (-1, 1)$, $\\Sigma^{-1} = \\begin{pmatrix}1 & -1\\\\ -1 & 2\\end{pmatrix}$, we get $S = \\begin{pmatrix}2 & 1\\\\ 1 & 5\\end{pmatrix}$ and $\\operatorname{tr}(\\Sigma^{-1}S) = 1 + 9 = 10$. On the other hand $x_1^\\top\\Sigma^{-1}x_1 = 5$ and $x_2^\\top\\Sigma^{-1}x_2 = 5$, which also sum to 10.",
-        "Lean proves only two pieces on this page: the trace identity $\\operatorname{tr}(AS) = \\sum_i x_i^\\top A x_i$ (trace_scatter), and that for p = 1 the formula equals the gamma density (wishartOne_eq_gamma). The derivation of the density for general p (where the volume factor $|S|^{(n-p-1)/2}$ and $\\Gamma_p$ come from) and $E[S] = n\\Sigma$ are explanations and random checks (figures), not proofs. Mathlib has no Wishart distribution itself."
+        {
+          "id": "q1",
+          "q": "What does the formula measure?",
+          "a": "How the scatter matrix S built from data fluctuates. It is the matrix version of the chi-squared distribution.",
+          "points": [
+            "S = Σᵢ xᵢxᵢᵀ is the p×p matrix gathering all variances and covariances, and it is itself one random variable.",
+            "For p = 1, s = Σᵢ xᵢ² and s/σ² is chi-squared with n degrees of freedom.",
+            "The formula is a density in the p(p+1)/2 free entries of S, and it is nonzero only when S is positive definite."
+          ],
+          "refs": [
+            "w.d1",
+            "w.d10"
+          ]
+        },
+        {
+          "id": "q2",
+          "q": "Where does the power of |S| come from?",
+          "a": "From dividing by the Jacobian when changing variables from R to A.",
+          "points": [
+            "The density of R carries the diagonal powers r_jj^(n−j) (the chi-squared density moved to r_jj).",
+            "The Jacobian of A = RᵀR is 2^p ∏ r_jj^(p+1−j).",
+            "Dividing makes the exponent (n − j) − (p + 1 − j) = n − p − 1, the same for every j, and ∏ r_jj = |R| = |A|^(1/2) gives |A|^((n−p−1)/2).",
+            "Bringing Σ back, |A| = |S|/|Σ|, so it becomes a power of |S|."
+          ],
+          "refs": [
+            "w.d6",
+            "w.d7",
+            "w.d9"
+          ]
+        },
+        {
+          "id": "q3",
+          "q": "Why not use the distribution of each entry?",
+          "a": "It does not work. The entries of S are not independent, so multiplying their densities does not give the density of S.",
+          "points": [
+            "Each diagonal S_jj/σ_jj is chi-squared with n degrees of freedom, but positive definiteness imposes constraints such as S₁₂² < S₁₁S₂₂.",
+            "So instead of S itself we split into the R of Z = QR. The entries of R are all independent (the Bartlett decomposition).",
+            "We take the product of the independent entries' densities first, and then change variables to A = RᵀR."
+          ],
+          "refs": [
+            "w.d4",
+            "w.d5"
+          ]
+        },
+        {
+          "id": "q4",
+          "q": "What is the constant in the denominator?",
+          "a": "The constant that makes the total integral 1; it gathers into a power of 2, a power of |Σ|, and the multivariate gamma function Γ_p.",
+          "points": [
+            "Collecting the constants of the entry densities of R (the normal (2π)^(−1/2) and 2^(1−k/2)/Γ(k/2)) and the 2^p of the Jacobian leaves 2^(−np/2) and π^(−p(p−1)/4) ∏ 1/Γ((n−j+1)/2).",
+            "That product of π and gamma functions is 1/Γ_p(n/2).",
+            "|Σ|^(n/2) appears when Σ is brought back: |Σ|^(−(n−p−1)/2) from |A| and |Σ|^(−(p+1)/2) from the stretching of volume, adding to −n/2.",
+            "Γ_p(n/2) is finite only if n > p − 1."
+          ],
+          "refs": [
+            "w.d8",
+            "w.d9"
+          ]
+        },
+        {
+          "id": "q5",
+          "q": "How much is checked in Lean?",
+          "a": "Only two things: the trace identity, and the return to the gamma distribution at p = 1.",
+          "points": [
+            "trace_scatter: for every A, tr(AS) = Σᵢ xᵢᵀAxᵢ. It is used in the step that writes the product of point densities through S.",
+            "wishartOne_eq_gamma: at p = 1 the formula equals the gamma density with shape n/2 and rate 1/(2v).",
+            "The Bartlett decomposition and the Jacobian are checked with random numbers and numerical differentiation (figures); the density for general p is not proved. Mathlib has no Wishart distribution itself."
+          ],
+          "refs": [
+            "w.d2",
+            "w.d10",
+            "w.d5",
+            "w.d7"
+          ]
+        }
       ],
       "decls": [
         "LeanProofLens.Wishart.trace_scatter",
         "LeanProofLens.Wishart.wishartOne_eq_gamma"
+      ],
+      "route": [
+        {
+          "id": "w.d1",
+          "title": "Build S from the points",
+          "expr": "S = Σᵢ xᵢxᵢᵀ = XᵀX",
+          "tex": "S = \\sum_{i=1}^{n} x_i x_i^{\\top}",
+          "evidence": "definition",
+          "why": "Fix what the object whose density we want is made of. The construction makes S a symmetric positive definite matrix, which fixes where the density lives.",
+          "steps": [
+            {
+              "say": "Stack the n points $x_i \\in \\mathbb{R}^p$ as rows of an n×p matrix $X$ (row i is $x_i^\\top$). The sum of outer products equals $X^\\top X$."
+            },
+            {
+              "eq": "S = \\sum_{i=1}^{n} x_i x_i^\\top = X^\\top X"
+            },
+            {
+              "say": "Transposing gives it back, so S is symmetric."
+            },
+            {
+              "eq": "S^\\top = (X^\\top X)^\\top = X^\\top X = S"
+            },
+            {
+              "say": "For every direction $a \\in \\mathbb{R}^p$, $a^\\top S a$ is a squared length, so it is at least 0."
+            },
+            {
+              "eq": "a^\\top S a = a^\\top X^\\top X a = (Xa)^\\top(Xa) = \\|Xa\\|^2 \\ge 0"
+            },
+            {
+              "say": "If $n \\ge p$, the p columns of $X$ are linearly independent with probability 1, so $a \\ne 0$ gives $Xa \\ne 0$ and $a^\\top S a > 0$. S is positive definite with probability 1."
+            },
+            {
+              "say": "A symmetric matrix has only $p(p+1)/2$ free entries $s_{jk}\\ (j \\le k)$, so the density of S is a density in those entries."
+            },
+            {
+              "eq": "dS = \\prod_{1 \\le j \\le k \\le p} ds_{jk}"
+            }
+          ],
+          "summary": "S is the sum of outer products XᵀX, and for n ≥ p it is a symmetric positive definite matrix with probability 1.",
+          "explain": "Why the columns are independent with probability 1: the determinant of the first p rows of $X$ is a polynomial in the entries that is not identically 0 (it is 1 at the identity). The zero set of such a polynomial has volume 0, and the normal distribution has a density, so it lands there with probability 0.\nIf $n < p$, the points span at most n dimensions, and in a direction $a$ orthogonal to them $a^\\top S a = 0$. Then S is not positive definite and there is no $p(p+1)/2$-dimensional density.",
+          "refs": [
+            "w.S",
+            "w.mean"
+          ]
+        },
+        {
+          "id": "w.d2",
+          "title": "Write the product of point densities in terms of S",
+          "expr": "Σᵢ xᵢᵀΣ⁻¹xᵢ = tr(Σ⁻¹S)",
+          "tex": "\\operatorname{tr}(\\Sigma^{-1}S)",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Wishart.trace_scatter"
+          ],
+          "why": "We know the density of the points, but we want the density of S. If the point density can be written through S alone, its exp part becomes an expression in S.",
+          "steps": [
+            {
+              "say": "The density of $N_p(0, \\Sigma)$ is as follows."
+            },
+            {
+              "eq": "\\varphi(x) = (2\\pi)^{-p/2}\\,|\\Sigma|^{-1/2}\\exp\\left(-\\tfrac12 x^\\top\\Sigma^{-1}x\\right)"
+            },
+            {
+              "say": "The points are independent, so the joint density of n points is the product of n of these. A product of exps is the exp of the sum."
+            },
+            {
+              "eq": "\\prod_{i=1}^{n}\\varphi(x_i) = (2\\pi)^{-np/2}\\,|\\Sigma|^{-n/2}\\exp\\left(-\\tfrac12\\sum_{i=1}^{n} x_i^\\top\\Sigma^{-1}x_i\\right)"
+            },
+            {
+              "say": "A quadratic form $x^\\top A x$ is a single number, so we may read it as the trace of a 1×1 matrix. The trace lets us rotate a product ($\\operatorname{tr}(BC) = \\operatorname{tr}(CB)$)."
+            },
+            {
+              "eq": "x_i^\\top A x_i = \\operatorname{tr}(x_i^\\top A x_i) = \\operatorname{tr}(A\\,x_i x_i^\\top)"
+            },
+            {
+              "say": "The trace commutes with sums, so the outer products gather into S."
+            },
+            {
+              "eq": "\\sum_{i=1}^{n} x_i^\\top A x_i = \\operatorname{tr}\\left(A\\sum_{i=1}^{n} x_i x_i^\\top\\right) = \\operatorname{tr}(AS)"
+            },
+            {
+              "say": "We proved this identity in Lean for every matrix $A$ (trace_scatter). With $A = \\Sigma^{-1}$ the joint density is written through S alone."
+            },
+            {
+              "eq": "\\prod_{i=1}^{n}\\varphi(x_i) = (2\\pi)^{-np/2}\\,|\\Sigma|^{-n/2}\\exp\\left(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S)\\right)"
+            }
+          ],
+          "summary": "The joint density of the points depends on S alone, not on how the points are arranged, and its exp part is the exp(−½ tr(Σ⁻¹S)) of the formula.",
+          "explain": "The Lean proof distributes $A$ over the terms of the sum (Matrix.mul_sum), moves the trace inside the sum (Matrix.trace_sum), turns each term into $\\operatorname{tr}(A\\,xx^\\top) = (Ax)\\cdot x$ (Matrix.mul_vecMulVec, Matrix.trace_vecMulVec), and finally swaps the dot product (dotProduct_comm).\nThis does not yet give the density of S. Many arrangements of points give the same S, and we still have to count their amount (volume). That is the job of the remaining steps, and the power of $|S|$ comes from there.\nExample: with $\\Sigma^{-1} = \\begin{pmatrix}1 & -1\\\\ -1 & 2\\end{pmatrix}$, $x_1 = (1, 2)$, $x_2 = (-1, 1)$, we get $S = \\begin{pmatrix}2 & 1\\\\ 1 & 5\\end{pmatrix}$ and $\\Sigma^{-1}S = \\begin{pmatrix}1 & -4\\\\ 0 & 9\\end{pmatrix}$ with trace 10. Point by point, $5 + 5 = 10$.",
+          "refs": [
+            "w.exp",
+            "w.S"
+          ]
+        },
+        {
+          "id": "w.d3",
+          "title": "Reduce to Σ = I",
+          "expr": "S = Σ^(1/2) A Σ^(1/2),  A = ZᵀZ",
+          "evidence": "explained",
+          "why": "With a general Σ the entries are tangled and hard to handle. We first find the density of A built from standard normal points, and bring Σ back at the end with one change of variables.",
+          "steps": [
+            {
+              "say": "$\\Sigma$ is positive definite, so its eigendecomposition $\\Sigma = U\\Lambda U^\\top$ (eigenvalues $\\lambda_i > 0$) gives a square root."
+            },
+            {
+              "eq": "\\Sigma^{1/2} = U\\Lambda^{1/2}U^\\top, \\qquad \\Sigma^{1/2}\\Sigma^{1/2} = \\Sigma, \\qquad (\\Sigma^{1/2})^\\top = \\Sigma^{1/2}"
+            },
+            {
+              "say": "Take independent $z_i \\sim N_p(0, I)$ and set $x_i = \\Sigma^{1/2}z_i$. This is normal with mean 0 and covariance $\\Sigma$."
+            },
+            {
+              "eq": "\\operatorname{Cov}(x_i) = \\Sigma^{1/2}\\,I\\,(\\Sigma^{1/2})^\\top = \\Sigma"
+            },
+            {
+              "say": "Then S is the matrix built from standard normal points, sandwiched by $\\Sigma^{1/2}$ on both sides."
+            },
+            {
+              "eq": "S = \\sum_{i=1}^{n}\\Sigma^{1/2}z_i z_i^\\top\\Sigma^{1/2} = \\Sigma^{1/2}A\\,\\Sigma^{1/2}, \\qquad A = \\sum_{i=1}^{n} z_i z_i^\\top = Z^\\top Z"
+            },
+            {
+              "say": "$Z$ is the n×p matrix with row i equal to $z_i^\\top$, and its entries $z_{ij}$ are all independent $N(0, 1)$. Writing column j as $c_j \\in \\mathbb{R}^n$, the columns are independent too, with $c_j \\sim N_n(0, I_n)$."
+            }
+          ],
+          "summary": "Since S = Σ^(1/2) A Σ^(1/2), it is enough to first find the density of A = ZᵀZ, built from a matrix Z whose entries are all independent standard normals.",
+          "refs": [
+            "w.d9"
+          ]
+        },
+        {
+          "id": "w.d4",
+          "title": "Make it triangular with a QR decomposition",
+          "expr": "Z = QR,  A = RᵀR",
+          "evidence": "explained",
+          "why": "The entries of A are tangled and not independent. Splitting Z into orthonormal columns and an upper triangular matrix writes A through the upper triangular R alone, and the entries of R are independent (next step).",
+          "steps": [
+            {
+              "say": "Since $n \\ge p$, the columns of $Z$ are linearly independent with probability 1. Apply Gram-Schmidt to the columns in order. Split column j into its parts along the earlier directions $q_1, \\dots, q_{j-1}$ and the rest."
+            },
+            {
+              "eq": "r_{ij} = q_i^\\top c_j\\ (i < j), \\qquad v_j = c_j - \\sum_{i<j} r_{ij}q_i"
+            },
+            {
+              "say": "The rest $v_j$ is orthogonal to the earlier directions. The columns are independent, so $v_j \\ne 0$, and its length and direction become the new $r_{jj}$ and $q_j$."
+            },
+            {
+              "eq": "q_k^\\top v_j = r_{kj} - r_{kj} = 0\\ (k < j), \\qquad r_{jj} = \\|v_j\\| > 0, \\qquad q_j = v_j / r_{jj}"
+            },
+            {
+              "say": "Now $c_j = \\sum_{i \\le j} r_{ij}q_i$. Gathering the columns gives $Z = QR$ ($Q$ is n×p with orthonormal columns, $R$ is p×p upper triangular with positive diagonal)."
+            },
+            {
+              "eq": "Z = QR, \\qquad Q^\\top Q = I_p"
+            },
+            {
+              "say": "Using $Q^\\top Q = I_p$, A is written through R alone, without $Q$."
+            },
+            {
+              "eq": "A = Z^\\top Z = R^\\top Q^\\top Q R = R^\\top R"
+            },
+            {
+              "say": "This is the Cholesky decomposition of A, and with a positive diagonal R is determined by A. R and the free entries of A both have $p(p+1)/2$ entries, so the counts match."
+            }
+          ],
+          "summary": "Splitting Z = QR gives A = RᵀR, so the density of A follows from the density of the upper triangular R by a change of variables.",
+          "explain": "Why the diagonal is made positive: multiplying column j of $Q$ and row j of $R$ by −1 together leaves $QR$ unchanged. Without fixing the signs the decomposition is not unique, and the change of variables from R to A would not be one-to-one.",
+          "refs": [
+            "w.d5",
+            "w.d7"
+          ]
+        },
+        {
+          "id": "w.d5",
+          "title": "Read off R by the Bartlett decomposition",
+          "expr": "r_jj² ~ χ²_(n−j+1),  r_ij ~ N(0, 1),  all independent",
+          "evidence": "sampled",
+          "why": "Once we know the distributions of the entries of R and that they are independent, the density of R is the product of their densities. The entries of A are not independent, but those of R are.",
+          "steps": [
+            {
+              "say": "A standard normal vector keeps its distribution under rotation. For an orthogonal $U$ put $y = U^\\top c$; since $|\\det U| = 1$ and lengths are unchanged, the density keeps its form and splits into a product over coordinates."
+            },
+            {
+              "eq": "(2\\pi)^{-n/2}e^{-\\|c\\|^2/2} = (2\\pi)^{-n/2}e^{-\\|y\\|^2/2} = \\prod_{k=1}^{n}(2\\pi)^{-1/2}e^{-y_k^2/2}"
+            },
+            {
+              "say": "Look at column j. $q_1, \\dots, q_{j-1}$ are built from the earlier columns only and are independent of $c_j$, so we may hold the earlier columns fixed. Add the remaining directions $h_j, \\dots, h_n$ to $q_1, \\dots, q_{j-1}$ to get an orthonormal basis $U_j$ of $\\mathbb{R}^n$, and write $c_j$ in its coordinates."
+            },
+            {
+              "eq": "U_j^\\top c_j = (r_{1j}, \\dots, r_{j-1,j},\\ y_j, \\dots, y_n)"
+            },
+            {
+              "say": "After a rotation they are still independent $N(0, 1)$, so all n coordinates are independent $N(0, 1)$. In particular the off-diagonal entries are standard normal."
+            },
+            {
+              "eq": "r_{ij} \\sim N(0, 1) \\qquad (i < j)"
+            },
+            {
+              "say": "The diagonal entry is the length made by the remaining $n - j + 1$ coordinates, a sum of squares of independent standard normals, so it is chi-squared."
+            },
+            {
+              "eq": "r_{jj}^2 = \\|v_j\\|^2 = \\sum_{k=j}^{n} y_k^2 \\sim \\chi^2_{n-j+1}"
+            },
+            {
+              "say": "This distribution does not depend on the directions of the fixed earlier columns. So the entries of column j are independent of those of earlier columns, and going through j = 1, …, p, all entries of R are independent."
+            }
+          ],
+          "summary": "The off-diagonal entries of R are independent standard normals, the square of the j-th diagonal is chi-squared with n − j + 1 degrees of freedom, and all are independent.",
+          "explain": "Example: for n = 5 and j = 3, split $c_3$ along the two existing directions $q_1, q_2$ and the three remaining ones. The five coordinates are independent $N(0, 1)$, and $r_{33}^2 = y_3^2 + y_4^2 + y_5^2 \\sim \\chi^2_3$. The general formula also gives $5 - 3 + 1 = 3$.\nThe first figure builds 5×3 standard normal matrices with random numbers, takes their QR decomposition, and overlays the chi-squared density with 4 degrees of freedom on a histogram of $r_{22}^2$. The second figure is the case j = 1: $r_{11}^2 = \\|c_1\\|^2 = A_{11}$ is chi-squared with 5 degrees of freedom. Both are random checks, not proofs.",
+          "figureIds": [
+            "f.bartlett",
+            "f.sim"
+          ],
+          "refs": [
+            "w.d4",
+            "w.d6"
+          ]
+        },
+        {
+          "id": "w.d6",
+          "title": "Write the density of R",
+          "expr": "f_R(R) ∝ Πⱼ r_jj^(n−j) · exp(−½ tr A)",
+          "evidence": "explained",
+          "why": "The entries are independent, so the density of R is the product of their densities. On the diagonal we need the density of r_jj itself, not of r_jj², so we change variables in the chi-squared density.",
+          "steps": [
+            {
+              "say": "Put $k_j = n - j + 1$. The density of $Y = r_{jj}^2 \\sim \\chi^2_{k_j}$ is as follows."
+            },
+            {
+              "eq": "f_Y(y) = \\frac{1}{2^{k_j/2}\\,\\Gamma(k_j/2)}\\,y^{k_j/2-1}e^{-y/2} \\qquad (y > 0)"
+            },
+            {
+              "say": "Change variables to $r = \\sqrt y > 0$. Since $y = r^2$ and $dy/dr = 2r$, multiply the density by $2r$."
+            },
+            {
+              "eq": "f_{r_{jj}}(r) = \\frac{1}{2^{k_j/2}\\,\\Gamma(k_j/2)}(r^2)^{k_j/2-1}e^{-r^2/2}\\cdot 2r = \\frac{2^{1-k_j/2}}{\\Gamma(k_j/2)}\\,r^{k_j-1}e^{-r^2/2}"
+            },
+            {
+              "say": "There are $m = p(p-1)/2$ off-diagonal entries, each with density $(2\\pi)^{-1/2}e^{-r_{ij}^2/2}$. They are independent, so multiply everything and gather the exps into the exp of a sum."
+            },
+            {
+              "eq": "f_R(R) = (2\\pi)^{-m/2}\\prod_{j=1}^{p}\\left[\\frac{2^{1-k_j/2}}{\\Gamma(k_j/2)}\\,r_{jj}^{k_j-1}\\right]\\exp\\left(-\\tfrac12\\sum_{i \\le j} r_{ij}^2\\right)"
+            },
+            {
+              "say": "R is upper triangular ($r_{ij} = 0$ for $i > j$), so the j-th diagonal of $R^\\top R$ is the sum of squares of column j, and adding them gives the sum of squares of all entries."
+            },
+            {
+              "eq": "\\sum_{i \\le j} r_{ij}^2 = \\sum_{j=1}^{p}(R^\\top R)_{jj} = \\operatorname{tr}(R^\\top R) = \\operatorname{tr}A"
+            }
+          ],
+          "summary": "The density of R is the product of the diagonal powers r_jj^(kⱼ−1), exp(−½ tr A), and a constant.",
+          "refs": [
+            "w.d5",
+            "w.d7",
+            "w.d8"
+          ]
+        },
+        {
+          "id": "w.d7",
+          "title": "Change variables from R to A",
+          "expr": "dA = 2^p Πⱼ r_jj^(p+1−j) dR  ⇒  |A|^((n−p−1)/2)",
+          "tex": "|S|^{(n-p-1)/2}",
+          "evidence": "sampled",
+          "why": "We want the density of A, so we divide the density of R by the stretching of volume (the Jacobian). The power of |A| comes from this division.",
+          "steps": [
+            {
+              "say": "$R \\mapsto A = R^\\top R$ is a one-to-one map from the $p(p+1)/2$ upper triangular entries to the $p(p+1)/2$ entries of a symmetric matrix. Writing $J_p$ for the stretching of volume, the density of A is the density of R divided by $J_p$."
+            },
+            {
+              "eq": "dA = J_p\\,dR, \\qquad f_A(A) = \\frac{f_R(R)}{J_p}"
+            },
+            {
+              "say": "For p = 1, $a_{11} = r_{11}^2$, so $J_1 = 2r_{11}$. In p dimensions, split R into the top-left $R_{p-1}$, the right column $u$, and the corner $r_{pp}$; A splits the same way."
+            },
+            {
+              "eq": "R = \\begin{pmatrix}R_{p-1} & u\\\\ 0 & r_{pp}\\end{pmatrix}, \\qquad A = \\begin{pmatrix}R_{p-1}^\\top R_{p-1} & R_{p-1}^\\top u\\\\ u^\\top R_{p-1} & u^\\top u + r_{pp}^2\\end{pmatrix}"
+            },
+            {
+              "say": "Order the inputs as $(R_{p-1}, u, r_{pp})$ and the outputs as (top-left, right column, corner). The derivative matrix is block lower triangular with diagonal blocks the matrix of $J_{p-1}$, $R_{p-1}^\\top$, and $2r_{pp}$. Its determinant is the product of the diagonal blocks' determinants, and an upper triangular determinant is the product of its diagonal."
+            },
+            {
+              "eq": "J_p = J_{p-1}\\cdot|R_{p-1}|\\cdot 2r_{pp} = J_{p-1}\\left(\\prod_{j=1}^{p-1} r_{jj}\\right)2r_{pp}"
+            },
+            {
+              "say": "Assuming $J_{p-1} = 2^{p-1}\\prod_{j<p} r_{jj}^{p-j}$ and substituting, each exponent of $r_{jj}$ goes up by one. Induction starting from $J_1$ gives the formula for every p."
+            },
+            {
+              "eq": "J_p = 2^p\\prod_{j=1}^{p} r_{jj}^{\\,p+1-j}"
+            },
+            {
+              "say": "Dividing the density of R by $J_p$, the exponent of each $r_{jj}$ becomes $k_j - 1$ minus $p + 1 - j$, which no longer depends on j."
+            },
+            {
+              "eq": "(k_j - 1) - (p + 1 - j) = (n - j) - (p + 1 - j) = n - p - 1"
+            },
+            {
+              "say": "An upper triangular determinant is the product of its diagonal, $|A| = |R^\\top||R| = |R|^2$, and $|R| > 0$, so the product of powers is a power of $|A|$. The exp part stays $\\exp(-\\tfrac12\\operatorname{tr}A)$ from the previous step."
+            },
+            {
+              "eq": "\\prod_{j=1}^{p} r_{jj}^{\\,n-p-1} = |R|^{\\,n-p-1} = |A|^{(n-p-1)/2}"
+            }
+          ],
+          "summary": "Dividing by the Jacobian 2^p ∏ r_jj^(p+1−j) makes every power of r_jj equal to n − p − 1, which gives |A|^((n−p−1)/2).",
+          "explain": "Why the derivative matrix is block lower triangular: the top-left $R_{p-1}^\\top R_{p-1}$ depends on $R_{p-1}$ only, so its derivatives in $u$ and $r_{pp}$ are 0. The right column $R_{p-1}^\\top u$ is linear in $u$ with coefficient $R_{p-1}^\\top$ and does not involve $r_{pp}$. The corner $u^\\top u + r_{pp}^2$ has derivative $2r_{pp}$ in $r_{pp}$.\nExample: for p = 2 and $R = \\begin{pmatrix}1.3 & 0.4\\\\ 0 & 0.8\\end{pmatrix}$, $A = \\begin{pmatrix}1.69 & 0.52\\\\ 0.52 & 0.80\\end{pmatrix}$ and the formula gives $2^2 \\cdot 1.3^2 \\cdot 0.8 = 5.408$. The figure is a table that, for three matrices R, puts $|\\partial A/\\partial R|$ found by numerical differentiation next to the formula. It is a numerical check, not a proof.",
+          "figureIds": [
+            "f.jacobian"
+          ],
+          "refs": [
+            "w.d6",
+            "w.d8",
+            "w.det"
+          ]
+        },
+        {
+          "id": "w.d8",
+          "title": "Gather the constants into Γ_p",
+          "expr": "f_A(A) = |A|^((n−p−1)/2) exp(−½ tr A) / (2^(np/2) Γ_p(n/2))",
+          "evidence": "explained",
+          "why": "Gathering the numbers that do not depend on A shows what the constant in the denominator is (a power of 2 and the multivariate gamma function), and gives the density for Σ = I.",
+          "steps": [
+            {
+              "say": "Putting the two previous steps together, the density of A has the following form."
+            },
+            {
+              "eq": "f_A(A) = \\frac{(2\\pi)^{-m/2}}{2^p}\\prod_{j=1}^{p}\\frac{2^{1-k_j/2}}{\\Gamma(k_j/2)}\\cdot|A|^{(n-p-1)/2}\\exp\\left(-\\tfrac12\\operatorname{tr}A\\right)"
+            },
+            {
+              "say": "Sum $k_j = n - j + 1$ over j."
+            },
+            {
+              "eq": "\\sum_{j=1}^{p} k_j = np - \\frac{p(p-1)}{2} = np - m"
+            },
+            {
+              "say": "Collecting the powers of 2, the $m$ cancels."
+            },
+            {
+              "eq": "2^{-m/2}\\cdot 2^{\\,p - \\frac12\\sum_j k_j}\\cdot 2^{-p} = 2^{-m/2 - np/2 + m/2} = 2^{-np/2}"
+            },
+            {
+              "say": "Only $\\pi^{-m/2} = \\pi^{-p(p-1)/4}$ is left of π. Define the multivariate gamma function as below; then the remaining π and gamma functions are exactly $\\Gamma_p(n/2)$."
+            },
+            {
+              "eq": "\\Gamma_p(a) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\left(a - \\frac{j-1}{2}\\right), \\qquad \\Gamma_p(n/2) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\left(\\frac{k_j}{2}\\right)"
+            },
+            {
+              "say": "So the density for Σ = I is as follows."
+            },
+            {
+              "eq": "f_A(A) = \\frac{|A|^{(n-p-1)/2}\\exp\\left(-\\tfrac12\\operatorname{tr}A\\right)}{2^{np/2}\\,\\Gamma_p(n/2)} \\qquad (A \\succ 0)"
+            }
+          ],
+          "summary": "The constants gather into 2^(np/2) Γ_p(n/2), and the density for Σ = I appears.",
+          "explain": "Example: for p = 2 and n = 5, $m = 1$, $k_1 = 5$, $k_2 = 4$. The constant on the left, $(2\\pi)^{-1/2}\\cdot\\frac{2^{-3/2}}{\\Gamma(5/2)}\\cdot\\frac{2^{-1}}{\\Gamma(2)}\\cdot 2^{-2}$, and the one on the right, $1/(2^5\\,\\Gamma_2(5/2))$ with $\\Gamma_2(5/2) = \\sqrt\\pi\\,\\Gamma(5/2)\\Gamma(2)$, are both about 0.013263.\nThe last factor of $\\Gamma_p(n/2)$, $\\Gamma((n-p+1)/2)$, is finite only if $n > p - 1$. For integers that is $n \\ge p$, the same condition that makes S positive definite.",
+          "refs": [
+            "w.d6",
+            "w.d7",
+            "w.const"
+          ]
+        },
+        {
+          "id": "w.d9",
+          "title": "Bring Σ back",
+          "expr": "f(S) = f_A(Σ^(−1/2) S Σ^(−1/2)) / |Σ|^((p+1)/2)",
+          "tex": "2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)",
+          "evidence": "explained",
+          "why": "S = Σ^(1/2) A Σ^(1/2) is a linear transformation of A, so dividing the density of A by the stretching of volume |Σ|^((p+1)/2) gives the density of S. The powers of |Σ| and tr(Σ⁻¹S) appear here.",
+          "steps": [
+            {
+              "say": "Write the determinant and trace of $A = \\Sigma^{-1/2}S\\,\\Sigma^{-1/2}$ through S. The trace lets us rotate a product."
+            },
+            {
+              "eq": "|A| = |\\Sigma^{-1/2}|^2|S| = |\\Sigma|^{-1}|S|, \\qquad \\operatorname{tr}A = \\operatorname{tr}(\\Sigma^{-1/2}\\Sigma^{-1/2}S) = \\operatorname{tr}(\\Sigma^{-1}S)"
+            },
+            {
+              "say": "Find the stretching of volume for the map $H \\mapsto BHB^\\top$ on symmetric matrices. Split $B = UDU^\\top$ ($D = \\operatorname{diag}(d_1, \\dots, d_p)$, $d_i > 0$); the rotation by $U$ keeps lengths and hence volume. The diagonal $D$ stretches entry by entry."
+            },
+            {
+              "eq": "h_{ii} \\mapsto d_i^2 h_{ii}, \\qquad h_{ij} \\mapsto d_i d_j h_{ij}\\ (i < j)"
+            },
+            {
+              "say": "Multiplying everything, each $d_i$ appears twice on the diagonal and $p - 1$ times off the diagonal."
+            },
+            {
+              "eq": "\\prod_{i} d_i^2\\prod_{i<j} d_i d_j = \\prod_{i} d_i^{\\,p+1} = |B|^{p+1}"
+            },
+            {
+              "say": "$S = \\Sigma^{1/2}A\\,\\Sigma^{1/2}$ is the case $B = \\Sigma^{1/2}$, so $dS = |\\Sigma|^{(p+1)/2}dA$. Put the $|A|$ and $\\operatorname{tr}A$ above into the density of A and divide by $|\\Sigma|^{(p+1)/2}$."
+            },
+            {
+              "eq": "f(S) = \\frac{|\\Sigma|^{-(n-p-1)/2}\\,|S|^{(n-p-1)/2}\\exp\\left(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S)\\right)}{2^{np/2}\\,\\Gamma_p(n/2)}\\cdot|\\Sigma|^{-(p+1)/2}"
+            },
+            {
+              "say": "Adding the exponents of $|\\Sigma|$ gives $-(n-p-1)/2 - (p+1)/2 = -n/2$, and the formula appears."
+            },
+            {
+              "eq": "f(S) = \\frac{|S|^{(n-p-1)/2}\\exp\\left(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S)\\right)}{2^{np/2}\\,|\\Sigma|^{n/2}\\,\\Gamma_p(n/2)}"
+            }
+          ],
+          "summary": "Dividing by the stretching |Σ|^((p+1)/2) due to Σ gathers the powers of |Σ| into −n/2 and gives the density for a general Σ.",
+          "explain": "The exp content $\\operatorname{tr}(\\Sigma^{-1}S)$ is the same as in the step that wrote the product of point densities through S. Both routes (from the point density, and from the density for Σ = I) reach the same exp.\nExample: for p = 2 and $D = \\operatorname{diag}(2, 3)$, $h_{11}$ is stretched 4 times, $h_{12}$ 6 times, $h_{22}$ 9 times, and the product is $216 = 6^3 = |D|^{p+1}$.",
+          "refs": [
+            "w.d3",
+            "w.d2",
+            "w.const"
+          ]
+        },
+        {
+          "id": "w.d10",
+          "title": "Check at p = 1",
+          "expr": "p = 1: density of W₁(v, n) = density of Gamma(n/2, 1/(2v))",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Wishart.wishartOne_eq_gamma"
+          ],
+          "why": "Seeing that the general formula returns to a case we already know (σ²χ²ₙ) checks the choice of its parts. This step is proved in Lean.",
+          "steps": [
+            {
+              "say": "For p = 1, S = s, Σ = v, $|S| = s$, $\\operatorname{tr}(\\Sigma^{-1}S) = s/v$ and $\\Gamma_1 = \\Gamma$, so the formula becomes the following (wishartOne in Lean)."
+            },
+            {
+              "eq": "f(s) = \\frac{s^{(n-1-1)/2}\\,e^{-\\frac12 v^{-1}s}}{2^{n/2}\\,v^{n/2}\\,\\Gamma(n/2)}"
+            },
+            {
+              "say": "The gamma density with shape n/2 and rate 1/(2v) is, for $s \\ge 0$, as follows (gammaPDFReal in Mathlib)."
+            },
+            {
+              "eq": "g(s) = \\frac{(1/(2v))^{n/2}}{\\Gamma(n/2)}\\,s^{n/2-1}e^{-s/(2v)}"
+            },
+            {
+              "say": "Since $v > 0$ the power of the rate splits, and the exponent and the exp content also match."
+            },
+            {
+              "eq": "\\left(\\frac{1}{2v}\\right)^{n/2} = \\frac{1}{2^{n/2}v^{n/2}}, \\qquad \\frac{n-1-1}{2} = \\frac{n}{2} - 1, \\qquad -\\frac12(v^{-1}s) = -\\frac{1}{2v}s"
+            },
+            {
+              "say": "Now both sides agree up to reordering products and quotients (Lean: wishartOne_eq_gamma). For n = 5, v = 1, s = 3 both sides are about 0.1542."
+            }
+          ],
+          "summary": "At p = 1 the formula returns to the density of σ²χ²ₙ (a gamma distribution), and this is proved in Lean.",
+          "explain": "It also agrees with the Bartlett step. For p = 1, $A = r_{11}^2 \\sim \\chi^2_n$, and $s = v\\,A$ follows $\\sigma^2\\chi^2_n$.\nWhat Lean shows is only the agreement of the formula at p = 1; it does not prove that the formula for general p is a correct density.",
+          "figureIds": [
+            "f.chisq"
+          ],
+          "refs": [
+            "w.d5",
+            "w.one"
+          ]
+        }
       ],
       "factors": [
         {
@@ -216,8 +732,15 @@
               "names": [
                 "Matrix.vecMulVec",
                 "Matrix.trace_vecMulVec"
+              ],
+              "refs": [
+                "w.d2"
               ]
             }
+          ],
+          "refs": [
+            "w.d1",
+            "w.d2"
           ]
         },
         {
@@ -235,6 +758,9 @@
           ],
           "figureIds": [
             "f.cov"
+          ],
+          "refs": [
+            "w.d1"
           ]
         },
         {
@@ -259,6 +785,10 @@
             "= Σᵢ tr((A xᵢ) xᵢᵀ)",
             "= Σᵢ (A xᵢ) · xᵢ = Σᵢ xᵢᵀ A xᵢ",
             "A = Σ⁻¹: exp(−½ Σᵢ xᵢᵀΣ⁻¹xᵢ) = exp(−½ tr(Σ⁻¹S))"
+          ],
+          "refs": [
+            "w.d2",
+            "w.d9"
           ]
         },
         {
@@ -268,7 +798,7 @@
           "evidence": "sampled",
           "means": "How volume stretches when we change variables from the points to S",
           "why": "Changing variables from point coordinates to S, the amount of point configurations giving the same S enters as a power of |S|, so that weight is multiplied in.",
-          "explain": "We gather np numbers (the coordinates of the points) into p(p+1)/2 numbers (the entries of S). Many point configurations give the same S (stacking the points as an n×p matrix $X$ and mixing them with an n×n orthogonal matrix $Q$ on the left leaves $S = X^\\top X$ unchanged), and the size of that set is proportional to $|S|^{(n-p-1)/2}$. The exp part depends on S alone, so when we move the density from the points to S, this counting weight is multiplied in.\nFor p = 1 everything can be computed by hand. Points with $s = \\sum_i x_i^2 = r^2$ lie on the sphere of radius $r = \\sqrt s$ in $\\mathbb{R}^n$, whose area is proportional to $r^{n-1}$. Moving $s$ by $ds$ moves the radius by $dr = ds/(2\\sqrt s)$, so the shell has volume $r^{n-1}\\,dr \\propto s^{(n-1)/2}s^{-1/2}\\,ds = s^{n/2-1}\\,ds$. This matches $|S|^{(n-p-1)/2}$ at p = 1, $s^{(n-2)/2}$, which is exactly the $s^{k/2-1}$ in the chi-squared density.\nReading the exponent for general p (intuition): $(n-p-1)/2 = n/2 - (p+1)/2$. The $n/2$ part comes from more points giving more configurations with the same S; the $-(p+1)/2$ part comes from how volume is measured in the space of p×p symmetric matrices ($dS/|S|^{(p+1)/2}$ is the natural ruler). For p = 1 it is $s^{n/2}\\cdot s^{-1}$. The derivation for general p (the Bartlett decomposition, for instance) is not done here.\nIf n < p, S is not positive definite and this density does not exist. The figure shows a histogram of random $S_{11}/\\sigma_{11}$ (chi-squared with 5 degrees of freedom) against the formula's density. It is a random check, not a proof.",
+          "explain": "This power comes from the stretching of volume when we change variables from the point coordinates to S. In the derivation, with Σ = I we split A = RᵀR; dividing the powers $r_{jj}^{\\,n-j}$ in the density of R (step \"Write the density of R\") by the Jacobian $2^p\\prod_j r_{jj}^{\\,p+1-j}$ (step \"Change variables from R to A\") makes every exponent $n - p - 1$, which gives $|A|^{(n-p-1)/2}$. Bringing Σ back, $|A| = |S|/|\\Sigma|$, so it becomes a power of $|S|$.\nFor p = 1 everything can be computed by hand. Points with $s = \\sum_i x_i^2 = r^2$ lie on the sphere of radius $r = \\sqrt s$ in $\\mathbb{R}^n$, whose area is proportional to $r^{n-1}$. Moving $s$ by $ds$ moves the radius by $dr = ds/(2\\sqrt s)$, so the shell has volume $r^{n-1}\\,dr \\propto s^{(n-1)/2}s^{-1/2}\\,ds = s^{n/2-1}\\,ds$. This matches $|S|^{(n-p-1)/2}$ at p = 1, $s^{(n-2)/2}$, which is exactly the $s^{k/2-1}$ in the chi-squared density.\nIf n < p, S is not positive definite and this density does not exist. The figure is a table that puts the Jacobian of R → A, found by numerical differentiation, next to the formula. It is a numerical check, not a proof.",
           "lines": [
             "p = 1: |S|^((n−2)/2) = s^(n/2 − 1)",
             "sphere area ∝ r^(n−1), r = √s",
@@ -279,7 +809,12 @@
             "n < p: S is not positive definite (no density)"
           ],
           "figureIds": [
-            "f.sim"
+            "f.jacobian"
+          ],
+          "refs": [
+            "w.d6",
+            "w.d7",
+            "w.d9"
           ]
         },
         {
@@ -289,7 +824,7 @@
           "evidence": "definition",
           "means": "The constant that makes the total integral 1. Γ_p is the multivariate gamma function",
           "why": "A density must integrate to 1, so we divide by one constant that gathers everything not depending on S.",
-          "explain": "Integrating the numerator $|S|^{(n-p-1)/2}\\exp(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S))$ over all positive definite matrices gives exactly $2^{np/2}|\\Sigma|^{n/2}\\Gamma_p(n/2)$, so dividing by it makes the integral 1. Its ingredients are the normal constants $(2\\pi)^{-p/2}|\\Sigma|^{-1/2}$ for n points, $(2\\pi)^{-np/2}|\\Sigma|^{-n/2}$, and the powers of $\\pi$ and gamma functions from the volume computation of the previous row; the powers of $\\pi$ cancel and the rest stays inside $\\Gamma_p$.\n$\\Gamma_p$ is the multivariate gamma function: $\\Gamma_p(a) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\!\\left(a - \\tfrac{j-1}{2}\\right)$. With $a = n/2$ the last factor $\\Gamma((n-p+1)/2)$ is finite only if $n > p - 1$, that is $n \\ge p$ for integers. For p = 1 it is the ordinary gamma function. For p = 2, $\\Gamma_2(a) = \\sqrt\\pi\\,\\Gamma(a)\\Gamma(a - 1/2)$.\nFor p = 1 everything can be checked. In $\\int_0^\\infty s^{n/2-1}e^{-s/(2v)}\\,ds$ put $t = s/(2v)$ to get $(2v)^{n/2}\\int_0^\\infty t^{n/2-1}e^{-t}\\,dt = (2v)^{n/2}\\Gamma(n/2) = 2^{n/2}v^{n/2}\\Gamma(n/2)$. Also, the exact shell volume of the previous row is $\\pi^{n/2}/\\Gamma(n/2)\\cdot s^{n/2-1}\\,ds$; multiplying by $(2\\pi v)^{-n/2}e^{-s/(2v)}$, the $\\pi^{n/2}$ cancels and the same constant appears.\nExample: for n = 5, v = 1, $2^{5/2}\\Gamma(5/2) = 5.657 \\times 1.329 \\approx 7.520$. Numerical integration gave $\\int_0^\\infty s^{3/2}e^{-s/2}\\,ds \\approx 7.520$, in agreement.",
+          "explain": "Collecting the constants of the entry densities of R and the $2^p$ of the Jacobian gives $1/(2^{np/2}\\Gamma_p(n/2))$ (step \"Gather the constants into Γ_p\"), and bringing Σ back adds $|\\Sigma|^{-n/2}$ (step \"Bring Σ back\"). Integrating the numerator $|S|^{(n-p-1)/2}\\exp(-\\tfrac12\\operatorname{tr}(\\Sigma^{-1}S))$ over all positive definite matrices gives exactly this denominator.\n$\\Gamma_p$ is the multivariate gamma function: $\\Gamma_p(a) = \\pi^{p(p-1)/4}\\prod_{j=1}^{p}\\Gamma\\!\\left(a - \\tfrac{j-1}{2}\\right)$. With $a = n/2$ the last factor $\\Gamma((n-p+1)/2)$ is finite only if $n > p - 1$, that is $n \\ge p$ for integers. For p = 1 it is the ordinary gamma function. For p = 2, $\\Gamma_2(a) = \\sqrt\\pi\\,\\Gamma(a)\\Gamma(a - 1/2)$.\nFor p = 1 everything can be checked. In $\\int_0^\\infty s^{n/2-1}e^{-s/(2v)}\\,ds$ put $t = s/(2v)$ to get $(2v)^{n/2}\\int_0^\\infty t^{n/2-1}e^{-t}\\,dt = (2v)^{n/2}\\Gamma(n/2) = 2^{n/2}v^{n/2}\\Gamma(n/2)$.\nExample: for n = 5, v = 1, $2^{5/2}\\Gamma(5/2) = 5.657 \\times 1.329 \\approx 7.520$. Numerical integration gave $\\int_0^\\infty s^{3/2}e^{-s/2}\\,ds \\approx 7.520$, in agreement.",
           "lines": [
             "∫ |S|^((n−p−1)/2) exp(−½ tr(Σ⁻¹S)) dS = 2^(np/2) |Σ|^(n/2) Γ_p(n/2)",
             "Γ_p(a) = π^(p(p−1)/4) Πⱼ Γ(a − (j−1)/2)",
@@ -301,6 +836,10 @@
           "names": [
             "Real.Gamma",
             "Matrix.det"
+          ],
+          "refs": [
+            "w.d8",
+            "w.d9"
           ]
         },
         {
@@ -327,6 +866,9 @@
             "(n − 1 − 1)/2 = n/2 − 1",
             "−½ (v⁻¹ s) = −(1/(2v)) s",
             "example: n = 5, v = 1, s = 3 → 0.1542"
+          ],
+          "refs": [
+            "w.d10"
           ]
         }
       ]
@@ -921,6 +1463,41 @@
         }
       ],
       "caption": "Chi-squared densities with 2, 5 and 10 degrees of freedom (the Wishart with p = 1 and σ² = 1)"
+    },
+    {
+      "id": "f.bartlett",
+      "kind": "bartlett",
+      "n": 5,
+      "p": 3,
+      "j": 2,
+      "draws": 4000,
+      "seed": 5,
+      "caption": "A histogram of r₂₂² from the QR decomposition of 4000 random 5×3 standard normal matrices, and the chi-squared density with 4 (= n − j + 1) degrees of freedom"
+    },
+    {
+      "id": "f.jacobian",
+      "kind": "jacobian",
+      "samples": [
+        [
+          1.3,
+          0.4,
+          0.8
+        ],
+        [
+          0.7,
+          -1.1,
+          2.0
+        ],
+        [
+          1.2,
+          0.3,
+          -0.5,
+          0.9,
+          0.2,
+          1.4
+        ]
+      ],
+      "caption": "Jacobian of R → A = RᵀR: |∂A/∂R| by numerical differentiation next to the formula 2^p ∏ r_jj^(p+1−j)"
     }
   ]
 }

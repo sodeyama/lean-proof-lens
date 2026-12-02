@@ -350,11 +350,78 @@
         "tex": "(x^2)' = \\lim_{h \\to 0} \\frac{(x+h)^2 - x^2}{h} = \\lim_{h \\to 0} (2x + h) = 2x"
       },
       "why": [
-        "We want the instantaneous slope (the slope of the tangent) of the curve $y = x^2$ at the point x. A slope is measured as rise over run, but with a single point the run is 0 and we cannot divide. So we take a second point x + h a little way off and first measure the slope of the secant through the two points.",
-        "The rise is $(x+h)^2 - x^2$ and the run is h, so the secant slope is $\\frac{(x+h)^2 - x^2}{h}$. We divide by h because a slope is the ratio of how far we went up to how far we went across. If we looked only at the rise $2xh + h^2$ without dividing, it would go to 0 as h → 0 for every x and tell us nothing about the slope.",
-        "But plugging in h = 0 directly gives $\\frac{0}{0}$, which has no value. So the order is: simplify while h ≠ 0, then let h approach 0. Expanding cancels $x^2$ and lets us factor h out of the numerator ($2xh + h^2 = h(2x + h)$), so for h ≠ 0 we can cancel and get $2x + h$. That expression has no trouble near h = 0, so its destination 2x can be read off.",
-        "Check with numbers. At x = 1 the difference quotient is $\\frac{4 - 1}{1} = 3$ for h = 1, 2.5 for h = 0.5, 2.1 for h = 0.1 and 2.01 for h = 0.01. Each is 2 + h, and as h shrinks it approaches 2 (= 2·1). With h = −0.1 it is 1.9, approaching 2 from the other side.",
-        "The secant slope $2x + h$ is larger than the tangent slope 2x by exactly h. Because the gap has this simple form h, it is clear that the gap vanishes as h → 0."
+        {
+          "id": "q1",
+          "q": "Why divide by h?",
+          "a": "Because a slope is a ratio: rise over run.",
+          "points": [
+            "With a single point the run is 0 and we cannot divide, so we take a second point x + h and measure the secant slope.",
+            "Looking only at the rise $2xh + h^2$ without dividing, it goes to 0 for every x as h → 0 and tells us nothing about the slope.",
+            "Dividing by h leaves the part 2x that does not vanish as h → 0."
+          ],
+          "refs": [
+            "ds.r1",
+            "ds.dq"
+          ]
+        },
+        {
+          "id": "q2",
+          "q": "Why not just plug in h = 0?",
+          "a": "Plugging h = 0 into the difference quotient gives 0/0, which has no value.",
+          "points": [
+            "At h = 0 the numerator is $x^2 - x^2 = 0$ and the denominator is 0 too.",
+            "So we cancel while keeping h ≠ 0, and only then let h go to 0.",
+            "The cancelled form 2x + h has no division, so the destination is easy to read."
+          ],
+          "refs": [
+            "ds.r3",
+            "ds.r4",
+            "ds.lim"
+          ]
+        },
+        {
+          "id": "q3",
+          "q": "Where does 2x come from?",
+          "a": "It is the coefficient of the term 2xh in the expansion of (x+h)².",
+          "points": [
+            "Expanding cancels $x^2$ and leaves $2xh + h^2$.",
+            "Dividing by h turns $2xh$ into 2x and $h^2$ into h.",
+            "As h → 0 the h vanishes and only 2x remains."
+          ],
+          "refs": [
+            "ds.r2",
+            "ds.r3",
+            "ds.res"
+          ]
+        },
+        {
+          "id": "q4",
+          "q": "How far apart are the secant and tangent slopes?",
+          "a": "Exactly h apart.",
+          "points": [
+            "The secant slope is 2x + h and the tangent slope is 2x.",
+            "For h > 0 the secant is steeper, for h < 0 it is gentler.",
+            "Because the gap has the simple form h, it clearly vanishes as h → 0."
+          ],
+          "refs": [
+            "ds.r3",
+            "ds.r5"
+          ]
+        },
+        {
+          "id": "q5",
+          "q": "Is there a route that avoids computing the limit directly?",
+          "a": "The product rule gives the same 2x.",
+          "points": [
+            "Seeing $x^2 = x \\cdot x$ and putting u = v = x into $(uv)' = u'v + uv'$ gives $1 \\cdot x + x \\cdot 1 = 2x$.",
+            "But the product rule itself is a theorem proved from limits of difference quotients.",
+            "It just hands the difference-quotient work to the rule, so agreeing with the 2x from the definition is a cross-check."
+          ],
+          "refs": [
+            "ds.prod",
+            "ds.r4"
+          ]
+        }
       ],
       "decls": [
         "LeanProofLens.DerivSquare.diffQuot_sq",
@@ -370,12 +437,6 @@
           "why": "A slope is rise over run, so we divide the height difference between x and x + h by the run h.",
           "evidence": "definition",
           "explain": "The slope of a line is measured by taking two points: height difference over horizontal difference. On the curve $y = x^2$ the height at x is $x^2$ and the height at x + h is $(x+h)^2$, so the height difference is $(x+h)^2 - x^2$ and the horizontal difference is $(x + h) - x = h$.\nFor a general function f this is written $\\frac{f(x+h) - f(x)}{h}$ and called the difference quotient (the average rate of change). This lesson uses it with $f(y) = y^2$.\nThe denominator is h, so it makes no sense at h = 0. h may be positive or negative. If h < 0, then x + h lies to the left of x and both differences change sign, but the slope as a ratio is measured the same way.\nExample: with x = 1 and h = 0.5 the height difference is $1.5^2 - 1 = 2.25 - 1 = 1.25$, the run is 0.5, and the slope is $1.25 / 0.5 = 2.5$.",
-          "lines": [
-            "(f(x+h) − f(x)) / h",
-            "f(y) = y²",
-            "((x+h)² − x²) / h",
-            "x = 1, h = 0.5:  (2.25 − 1) / 0.5 = 2.5"
-          ],
           "names": [
             "slope"
           ],
@@ -390,13 +451,12 @@
               "means": "How much the height grows from x to x + h",
               "why": "The height difference of the two points. Expanding, x² cancels and only terms containing h remain.",
               "evidence": "explained",
-              "explain": "$(x+h)^2 = (x+h)(x+h) = x^2 + xh + hx + h^2 = x^2 + 2xh + h^2$. Subtracting $x^2$, the two $x^2$ cancel and $2xh + h^2$ is left.\nBoth remaining terms have h as a factor, so they factor as $h(2x + h)$. This is why we can divide by h later.\n$2xh$ is the part proportional to h (how far a line of slope 2x would rise), and $h^2$ is the extra from the curving. For small h, $h^2$ is much smaller than $2xh$. Example: with x = 1 and h = 0.1, $2xh = 0.2$ and $h^2 = 0.01$, together $1.1^2 - 1 = 0.21$.",
-              "lines": [
-                "(x+h)² = x² + 2xh + h²",
-                "(x+h)² − x² = 2xh + h²",
-                "2xh + h² = h(2x + h)"
-              ]
+              "explain": "$(x+h)^2 = (x+h)(x+h) = x^2 + xh + hx + h^2 = x^2 + 2xh + h^2$. Subtracting $x^2$, the two $x^2$ cancel and $2xh + h^2$ is left.\nBoth remaining terms have h as a factor, so they factor as $h(2x + h)$. This is why we can divide by h later.\n$2xh$ is the part proportional to h (how far a line of slope 2x would rise), and $h^2$ is the extra from the curving. For small h, $h^2$ is much smaller than $2xh$. Example: with x = 1 and h = 0.1, $2xh = 0.2$ and $h^2 = 0.01$, together $1.1^2 - 1 = 0.21$."
             }
+          ],
+          "refs": [
+            "ds.r1",
+            "ds.r2"
           ]
         },
         {
@@ -406,14 +466,13 @@
           "means": "Where it goes as h approaches 0. HasDerivAt in Mathlib",
           "why": "Plugging in h = 0 gives 0/0, so the instantaneous slope is defined as the destination as h approaches 0, not by substitution.",
           "evidence": "definition",
-          "lines": [
-            "h → 0,  h ≠ 0",
-            "t⁻¹ · (f(x+t) − f(x)) → f'"
-          ],
           "explain": "The instantaneous slope is defined as where the secant slope goes when the second point x + h moves toward x. h = 0 itself cannot go into the difference quotient (division by 0), so we use a limit in which h approaches 0 while staying ≠ 0.\nMathlib writes the derivative as HasDerivAt f f' x. hasDerivAt_iff_tendsto_slope_zero is the theorem that restates it as: $t^{-1} \\cdot (f(x+t) - f(x))$ tends to f' as t → 0 with t ≠ 0. Multiplying by $t^{-1}$ is the same as dividing by t.\nIn Lean, approaching with t ≠ 0 is written 𝓝[≠] 0: the region near 0 with 0 itself removed. Inside it we may always assume h ≠ 0, which is what makes cancelling h legitimate.",
           "names": [
             "HasDerivAt",
             "hasDerivAt_iff_tendsto_slope_zero"
+          ],
+          "refs": [
+            "ds.r4"
           ]
         },
         {
@@ -424,15 +483,14 @@
           "why": "The difference quotient equals 2x + h and the leftover h goes to 0, so the destination is 2x.",
           "evidence": "proved",
           "explain": "For h ≠ 0 the difference quotient equals $2x + h$. $2x$ is a constant that does not depend on h, and h goes to 0, so the sum $2x + h$ goes to $2x + 0 = 2x$.\nThis is the slope of the tangent at x: 2 at x = 1, 6 at x = 3, 0 at x = 0 (flat at the bottom of the valley), and −2 at x = −1 (going down on the left side).\nLean's deriv_sq proves HasDerivAt (fun y => y ^ 2) (2 * x) x, that is, the function $y \\mapsto y^2$ has derivative 2x at x, by going back to the definition as a limit of difference quotients.",
-          "lines": [
-            "2x + h → 2x + 0 = 2x   (h → 0)",
-            "x = 1: 2,  x = 3: 6,  x = −1: −2"
-          ],
           "decls": [
             "LeanProofLens.DerivSquare.deriv_sq"
           ],
           "figureIds": [
             "f.tangent"
+          ],
+          "refs": [
+            "ds.r4"
           ]
         },
         {
@@ -442,96 +500,213 @@
           "why": "Without computing the limit directly, feeding the identity function twice into the product rule gives the same 2x.",
           "evidence": "proved",
           "explain": "Seen as $x^2 = x \\cdot x$, it is the product of u = v = the identity function ($y \\mapsto y$). Putting $u' = v' = 1$ into the product rule $(uv)' = u'v + uv'$ gives $1 \\cdot x + x \\cdot 1 = 2x$.\nThe product rule is itself a theorem proved from limits of difference quotients (Mathlib's HasDerivAt.mul), so here the difference-quotient work is left to the rule. It gives the same 2x as the direct computation from the definition, so it also serves as a check.\nLean's deriv_mul_self shows that the function $y \\mapsto y \\cdot y$ has derivative $2x$ at x. Along the way it checks $2x = 1 \\cdot x + x \\cdot 1$ with ring to match the form the rule returns.\nThe derivative of a product is not the product of derivatives. Taking $(x \\cdot x)'$ to be $1 \\cdot 1 = 1$ is wrong and does not match the slope 2 at x = 1.",
-          "lines": [
-            "(uv)' = u'v + uv'",
-            "u = v = id,  u' = v' = 1",
-            "(x · x)' = 1 · x + x · 1 = 2x"
-          ],
           "decls": [
             "LeanProofLens.DerivSquare.deriv_mul_self"
+          ],
+          "refs": [
+            "ds.r4"
           ]
         }
       ],
       "route": [
         {
           "id": "ds.r1",
-          "expr": "((x+h)² − x²) / h",
-          "means": "The difference quotient. Only meaningful when h ≠ 0",
-          "why": "The instantaneous slope cannot be measured directly, so we start from what can be measured: the average slope between two points.",
-          "evidence": "explained",
-          "explain": "The starting point is the difference quotient $\\frac{(x+h)^2 - x^2}{h}$. This row only writes down the definition; nothing has been transformed yet (an explanation, not a Lean proof).\nPlugging h = 0 into this form makes both numerator and denominator 0, because the numerator $(x+h)^2 - x^2$ is $x^2 - x^2 = 0$ at h = 0. So we first tidy the numerator, looking for a form that can cancel against the h in the denominator. That is the aim of the next row.\nFrom here on we assume h ≠ 0. This assumption is the condition for cancelling h later.",
-          "lines": [
-            "((x+h)² − x²) / h",
-            "h = 0:  (x² − x²) / 0 = 0 / 0",
-            "assume h ≠ 0"
+          "title": "Write the secant slope as a difference quotient",
+          "expr": "((x+h)² − x²) / h   (h ≠ 0)",
+          "tex": "\\frac{(x+h)^2 - x^2}{h}",
+          "evidence": "definition",
+          "why": "The instantaneous slope cannot be measured from a single point (the run is 0 and we cannot divide). So we start from something we can measure: the average slope between two points.",
+          "steps": [
+            {
+              "say": "The height at the point x is $x^2$, and the height at the nearby point x + h is $(x+h)^2$. The rise is their difference."
+            },
+            {
+              "eq": "(x+h)^2 - x^2"
+            },
+            {
+              "say": "The run is $(x + h) - x = h$."
+            },
+            {
+              "eq": "(x + h) - x = h"
+            },
+            {
+              "say": "A slope is rise over run, so the slope of the secant (the difference quotient) is the following."
+            },
+            {
+              "eq": "\\frac{(x+h)^2 - x^2}{h}"
+            },
+            {
+              "say": "The denominator is h, so h = 0 makes no sense. From now on h ≠ 0. h may be positive or negative."
+            }
+          ],
+          "summary": "The secant slope is $\\frac{(x+h)^2 - x^2}{h}$, and it only makes sense when h ≠ 0.",
+          "figureIds": [
+            "f.secant"
+          ],
+          "refs": [
+            "ds.dq"
           ]
         },
         {
           "id": "ds.r2",
+          "title": "Expand the numerator",
           "expr": "= (2xh + h²) / h",
-          "means": "Expanding (x+h)², the x² cancels",
-          "why": "Expand the numerator so x² cancels and every remaining term has a factor h, ready to cancel with the h below.",
-          "evidence": "proved",
-          "explain": "The fact used is the expansion $(x+h)^2 = x^2 + 2xh + h^2$: distribute $(x+h)(x+h)$ into the four products $x^2, xh, hx, h^2$ and combine $xh + hx = 2xh$.\nAfter expanding, subtracting $x^2$ cancels it ($x^2 - x^2 = 0$) and the numerator becomes $2xh + h^2$. The h in the denominator stays as it is.\nThe aim is to make every term of the numerator carry a factor h, so that the next row can cancel h. Left as $(x+h)^2 - x^2$, it is not visible whether h divides it.\nLean's diffQuot_sq proves the combined equation of this row and the next, $\\frac{(x+h)^2 - x^2}{h} = 2x + h$ (for h ≠ 0). The proof uses div_eq_iff to multiply both sides by h, giving $(x+h)^2 - x^2 = (2x + h)h$, and ring expands both sides to check they agree. The intermediate form $(2xh + h^2)/h$ is not written as a separate Lean step.",
-          "lines": [
-            "(x+h)² = (x+h)(x+h)",
-            "= x² + xh + hx + h²",
-            "= x² + 2xh + h²",
-            "(x+h)² − x² = 2xh + h²",
-            "((x+h)² − x²) / h = (2xh + h²) / h"
+          "evidence": "explained",
+          "why": "If we let h go to 0 as it stands, both the numerator and the denominator go to 0 and we cannot read off the destination. Expand the numerator and see whether h can be factored out.",
+          "steps": [
+            {
+              "say": "Split $(x+h)^2$ into four products by the distributive law."
+            },
+            {
+              "eq": "(x+h)^2 = (x+h)(x+h) = x^2 + xh + hx + h^2"
+            },
+            {
+              "say": "Combine $xh + hx = 2xh$."
+            },
+            {
+              "eq": "(x+h)^2 = x^2 + 2xh + h^2"
+            },
+            {
+              "say": "Subtract $x^2$, and the two $x^2$ cancel."
+            },
+            {
+              "eq": "(x+h)^2 - x^2 = 2xh + h^2"
+            },
+            {
+              "say": "Keep the denominator h and go back to the difference quotient."
+            },
+            {
+              "eq": "\\frac{(x+h)^2 - x^2}{h} = \\frac{2xh + h^2}{h}"
+            }
           ],
-          "decls": [
-            "LeanProofLens.DerivSquare.diffQuot_sq"
+          "summary": "After expanding, $x^2$ disappears and every term of the numerator has a factor h.",
+          "explain": "$2xh$ is what a line of slope 2x would rise, and $h^2$ is the extra from the curve bending. For small h, $h^2$ is much smaller than $2xh$. Example: x = 1, h = 0.1 gives $2xh = 0.2$ and $h^2 = 0.01$, together $1.1^2 - 1 = 0.21$.",
+          "refs": [
+            "ds.dq"
           ]
         },
         {
           "id": "ds.r3",
+          "title": "Cancel h, using h ≠ 0",
           "expr": "= 2x + h",
-          "means": "Divide by h. The secant is steeper than the tangent by h",
-          "why": "Factor h out of the numerator and cancel it with the denominator, turning the quotient into an expression whose limit can be read off.",
+          "tex": "(2x + h)",
           "evidence": "proved",
-          "explain": "Using the distributive law backwards, the numerator $2xh + h^2$ factors as $h(2x + h)$. The difference quotient becomes $\\frac{h(2x + h)}{h}$.\nSince h ≠ 0, $\\frac{h}{h} = 1$ and cancelling leaves $2x + h$. At h = 0 this cancellation is not allowed (0/0 is not 1). This is where the assumption h ≠ 0 from r1 is used.\nThe aim is to remove h from the denominator. $2x + h$ has no division, so the next row can read off its limit as h → 0 at once.\nReading it: the secant slope $2x + h$ is larger than the tangent slope 2x by exactly h (steeper if h > 0, gentler if h < 0). Example: x = 1, h = 0.1 gives 2.1.\nLean's diffQuot_sq (which has h ≠ 0 as a hypothesis) proves difference quotient = $2x + h$.",
-          "lines": [
-            "2xh + h² = h(2x + h)",
-            "(2xh + h²) / h = h(2x + h) / h",
-            "= 2x + h   (h ≠ 0)"
+          "why": "Remove h from the denominator to get an expression that is harmless near h = 0. Then the next step can read off the destination.",
+          "steps": [
+            {
+              "say": "Both terms of the numerator have the factor h, so use the distributive law backwards to factor it out."
+            },
+            {
+              "eq": "2xh + h^2 = h(2x + h)"
+            },
+            {
+              "say": "Put it back into the difference quotient."
+            },
+            {
+              "eq": "\\frac{2xh + h^2}{h} = \\frac{h(2x + h)}{h}"
+            },
+            {
+              "say": "Since h ≠ 0, $\\frac{h}{h} = 1$ and we can cancel. At h = 0 this would be 0/0 and we could not cancel."
+            },
+            {
+              "eq": "\\frac{h(2x + h)}{h} = 2x + h"
+            },
+            {
+              "say": "In short, for h ≠ 0 the difference quotient equals 2x + h."
+            },
+            {
+              "eq": "\\frac{(x+h)^2 - x^2}{h} = 2x + h \\quad (h \\ne 0)"
+            }
           ],
+          "summary": "The secant slope is 2x + h, exactly h more than the tangent slope 2x.",
           "decls": [
             "LeanProofLens.DerivSquare.diffQuot_sq"
+          ],
+          "explain": "Lean's diffQuot_sq proves the result of this step, $\\frac{(x+h)^2 - x^2}{h} = 2x + h$ (h ≠ 0). The proof uses div_eq_iff to multiply both sides by h, giving $(x+h)^2 - x^2 = (2x + h)h$, and ring expands both sides to check they agree. The intermediate form $\\frac{2xh + h^2}{h}$ of the previous step is not a separate Lean move.",
+          "refs": [
+            "ds.dq"
           ]
         },
         {
           "id": "ds.r4",
+          "title": "Let h go to 0",
           "expr": "→ 2x   (h → 0)",
-          "means": "The leftover h vanishes, exactly as the definition says",
-          "why": "Replace the difference quotient by 2x + h, which equals it whenever h ≠ 0, and take its destination 2x as the derivative.",
+          "tex": "= 2x",
           "evidence": "proved",
-          "explain": "Two facts are used. (1) A limit depends only on the values at points near 0 other than 0, so if the difference quotient equals $2x + h$ for h ≠ 0, they have the same destination (Lean's Tendsto.congr'). (2) The destination of $2x + h$ is the sum of the destination 2x of the constant 2x and the destination 0 of h, namely $2x$ (tendsto_const_nhds.add tendsto_id).\nThe order matters. The difference quotient itself cannot take h = 0, but on h ≠ 0 it takes the same values as $2x + h$, so the destination may be computed from $2x + h$.\nLean's deriv_sq goes exactly this way: hasDerivAt_iff_tendsto_slope_zero restates the derivative as a limit of difference quotients, hlim ($2x + h \\to 2x$) is built, congr' swaps the difference quotient for it, filter_upwards takes one h with h ≠ 0, and diffQuot_sq shows the difference quotient equals $2x + h$.",
-          "lines": [
-            "h ≠ 0:  ((x+h)² − x²) / h = 2x + h",
-            "lim (2x + h) = 2x + lim h = 2x + 0",
-            "(x²)' = 2x"
+          "why": "The instantaneous slope is defined as where the difference quotient goes as h → 0. For h ≠ 0 the difference quotient equals 2x + h, so we may compute the destination with 2x + h instead.",
+          "steps": [
+            {
+              "say": "A limit depends only on the values at h near 0 with h ≠ 0. For h ≠ 0, the previous step gives difference quotient = 2x + h."
+            },
+            {
+              "eq": "\\lim_{h \\to 0} \\frac{(x+h)^2 - x^2}{h} = \\lim_{h \\to 0} (2x + h)"
+            },
+            {
+              "say": "2x is a constant that does not depend on h, so it stays 2x. The destination of h is 0."
+            },
+            {
+              "eq": "\\lim_{h \\to 0} (2x + h) = 2x + 0 = 2x"
+            },
+            {
+              "say": "This is the slope of the tangent at x, that is, the derivative."
+            },
+            {
+              "eq": "(x^2)' = 2x"
+            }
           ],
+          "summary": "The gap h between secant and tangent goes to 0, so the destination is 2x.",
           "decls": [
             "LeanProofLens.DerivSquare.deriv_sq"
+          ],
+          "names": [
+            "HasDerivAt",
+            "hasDerivAt_iff_tendsto_slope_zero"
+          ],
+          "explain": "Mathlib writes the derivative as HasDerivAt f f' x. hasDerivAt_iff_tendsto_slope_zero restates it as: $t^{-1} \\cdot (f(x+t) - f(x))$ tends to f' as t → 0 with t ≠ 0. \"t → 0 with t ≠ 0\" is written 𝓝[≠] 0, and inside it we can always use h ≠ 0.\nLean's deriv_sq goes in this order. It restates the derivative as a limit of difference quotients, builds $2x + h \\to 2x$ (tendsto_const_nhds.add tendsto_id), swaps the difference quotient for $2x + h$ with Tendsto.congr', takes one h with h ≠ 0 via filter_upwards, and applies diffQuot_sq.\nReading it: at x = 1 the slope is 2, at x = 3 it is 6, at x = 0 it is 0 (flat at the bottom), at x = −1 it is −2 (going down on the left).",
+          "figureIds": [
+            "f.tangent"
+          ],
+          "refs": [
+            "ds.lim",
+            "ds.res"
           ]
         },
         {
           "id": "ds.r5",
-          "expr": "x = 1:  3, 2.5, 2.1, 2.01, 2.001",
-          "means": "A table of computed difference quotients. They approach 2",
-          "why": "Check the algebra with numbers by computing the difference quotient for concrete values of h.",
+          "title": "Check with numbers at x = 1",
+          "expr": "x = 1:  3, 2.5, 2.1, 2.01, 2.001 → 2",
           "evidence": "sampled",
-          "explain": "With x = 1, this table computes the difference quotient for h = 1, 0.5, 0.1, 0.01, 0.001. It is a sample of computed values (sampled), not a proof.\nh = 1: $(2^2 - 1^2)/1 = 3$. h = 0.5: $(2.25 - 1)/0.5 = 2.5$. h = 0.1: $(1.21 - 1)/0.1 = 2.1$. h = 0.01: $(1.0201 - 1)/0.01 = 2.01$. h = 0.001: $(1.002001 - 1)/0.001 = 2.001$.\nEach one matches $2x + h = 2 + h$ and exceeds 2 by h, as r3 says. The numbers show it approaching 2 as h shrinks. But finitely many values cannot establish a limit; the certainty of the limit comes from the proof in r4.",
-          "lines": [
-            "h = 1:     (4 − 1) / 1 = 3",
-            "h = 0.5:   (2.25 − 1) / 0.5 = 2.5",
-            "h = 0.1:   (1.21 − 1) / 0.1 = 2.1",
-            "h = 0.01:  (1.0201 − 1) / 0.01 = 2.01",
-            "h = 0.001: (1.002001 − 1) / 0.001 = 2.001"
+          "why": "Check the algebra by computing the difference quotient for concrete h and comparing it with 2 + h.",
+          "steps": [
+            {
+              "say": "With x = 1, what we have so far says: difference quotient = 2 + h (h ≠ 0)."
+            },
+            {
+              "eq": "\\frac{(1+h)^2 - 1}{h} = 2 + h"
+            },
+            {
+              "say": "Compute at h = 0.1. The numerator is $1.1^2 - 1 = 1.21 - 1 = 0.21$."
+            },
+            {
+              "eq": "\\frac{0.21}{0.1} = 2.1 = 2 + 0.1"
+            },
+            {
+              "say": "Compute at h = −0.1 too. The numerator is $0.9^2 - 1 = 0.81 - 1 = -0.19$, and it approaches 2 from the other side."
+            },
+            {
+              "eq": "\\frac{-0.19}{-0.1} = 1.9 = 2 - 0.1"
+            },
+            {
+              "say": "Every value in the table (h = 1, 0.5, 0.1, 0.01, 0.001) agrees with 2 + h and approaches 2 as h shrinks."
+            }
           ],
+          "summary": "The numbers approach 2 exactly as 2 + h says. Finitely many values cannot prove a limit, so certainty comes from the proof in the previous step.",
           "figureIds": [
             "f.dq"
+          ],
+          "refs": [
+            "ds.r3",
+            "ds.r4"
           ]
         }
       ],

@@ -170,10 +170,60 @@
         "tex": "(a f + g)' = a f' + g', \\qquad (3x^2 + x)' = 3 \\cdot 2x + 1 = 6x + 1"
       },
       "why": [
-        "We want the slope of a function like $3x^2 + x$, built by scaling and adding functions whose slopes we already know. Recomputing from the difference quotient every time is tedious, so we want to combine the derivatives of the pieces ($(x^2)' = 2x$, $x' = 1$) to get the answer.",
-        "Linearity $(af + g)' = af' + g'$ is what allows this, and the reason lies in the difference quotient. The difference quotient of $af + g$ splits as $\\frac{a f(x+h) + g(x+h) - a f(x) - g(x)}{h} = a \\cdot \\frac{f(x+h) - f(x)}{h} + \\frac{g(x+h) - g(x)}{h}$, a times the difference quotient of f plus that of g. Limits preserve constant multiples and sums, so the destination is $a f' + g'$.",
-        "This shape holds only for constant multiples and sums, not for products: with $f = g = x$, $(fg)' = (x^2)' = 2x$, but $f'g' = 1 \\cdot 1 = 1$, which does not match. That is why products need a separate formula (the product rule).",
-        "Example: $(3x^2 + x)' = 3 \\cdot 2x + 1 = 6x + 1$, which is 7 at x = 1. Checking with the difference quotient, $\\frac{f(1+h) - f(1)}{h} = 7 + 3h$: 7.3 for h = 0.1, 7.03 for h = 0.01, 7.003 for h = 0.001, approaching 7."
+        {
+          "id": "q1",
+          "q": "Why can constant multiples and sums come outside the derivative?",
+          "a": "The difference quotient splits into an f part and a g part, and limits preserve multiples and sums.",
+          "points": [
+            "The quotient of $af + g$ splits into a times the quotient of f plus the quotient of g.",
+            "A constant multiple goes to the multiple of the destination, a sum to the sum of the destinations.",
+            "So the whole goes to $a f' + g'$."
+          ],
+          "refs": [
+            "dl.d2",
+            "dl.d3"
+          ]
+        },
+        {
+          "id": "q2",
+          "q": "Why does the same not work for products?",
+          "a": "The quotient of a product does not split into a difference of f and a difference of g.",
+          "points": [
+            "$f(x+h)g(x+h) - f(x)g(x)$ has only terms where f and g are multiplied, so it cannot be written as a(...) + (...).",
+            "Example: with f = g = x, $(fg)' = (x^2)' = 2x$, but $f'g' = 1 \\cdot 1 = 1$, which does not match.",
+            "So products need a different rule (the product rule)."
+          ],
+          "refs": [
+            "dl.d2",
+            "dl.d3"
+          ]
+        },
+        {
+          "id": "q3",
+          "q": "Where does x' = 1 come from?",
+          "a": "The difference quotient of x is always 1, whatever h is.",
+          "points": [
+            "$\\frac{(x+h) - x}{h} = \\frac{h}{h} = 1$ (h ≠ 0).",
+            "The graph y = x is a line of slope 1, so every secant and the tangent have slope 1."
+          ],
+          "refs": [
+            "dl.r3"
+          ]
+        },
+        {
+          "id": "q4",
+          "q": "Is 6x + 1 really the slope?",
+          "a": "It agrees with the difference quotient 7 + 3h at x = 1 approaching 7.",
+          "points": [
+            "The rule gives $6 \\cdot 1 + 1 = 7$.",
+            "Computing the difference quotient from the definition gives $7 + 3h$, and the gap 3h vanishes as h → 0.",
+            "The numerical check is a sample; the proof is Lean's deriv_poly."
+          ],
+          "refs": [
+            "dl.r4",
+            "dl.d7"
+          ]
+        }
       ],
       "decls": [
         "LeanProofLens.DerivLinear.deriv_poly"
@@ -187,12 +237,6 @@
           "why": "The difference quotient splits into a times that of f plus that of g, and limits preserve multiples and sums, which gives this shape.",
           "evidence": "definition",
           "explain": "Let $F = af + g$. Its difference quotient is $\\frac{F(x+h) - F(x)}{h} = \\frac{a(f(x+h) - f(x)) + (g(x+h) - g(x))}{h}$. The numerator can be rearranged this way simply by splitting the subtraction into the f part and the g part and pulling a out of the f part.\nSplitting the fraction term by term gives $a \\cdot \\frac{f(x+h) - f(x)}{h} + \\frac{g(x+h) - g(x)}{h}$. As h → 0 the first fraction tends to f' and the second to g'. Limits preserve constant multiples and sums, so the whole thing tends to $a f' + g'$.\nMathlib has these two properties as the theorems HasDerivAt.const_mul (constant multiple) and HasDerivAt.add (sum). This lesson only uses them; linearity itself is not proved in this Lean file.",
-          "lines": [
-            "F = a f + g",
-            "F(x+h) − F(x) = a (f(x+h) − f(x)) + (g(x+h) − g(x))",
-            "(F(x+h) − F(x)) / h = a · (f(x+h) − f(x)) / h + (g(x+h) − g(x)) / h",
-            "→ a f' + g'   (h → 0)"
-          ],
           "names": [
             "HasDerivAt.const_mul",
             "HasDerivAt.add"
@@ -206,9 +250,6 @@
               "why": "Stretching the graph vertically by a multiplies every height difference by a, so the slope is multiplied by a too.",
               "evidence": "definition",
               "explain": "The difference quotient of $a f$ is $\\frac{a f(x+h) - a f(x)}{h} = a \\cdot \\frac{f(x+h) - f(x)}{h}$, exactly a times that of f. Its destination is a times as well: $a f'$.\nExample: the slope of $x^2$ at x = 1 is 2. For $3x^2$ every height is tripled, so the slope is tripled too: 6.",
-              "lines": [
-                "(a f(x+h) − a f(x)) / h = a · (f(x+h) − f(x)) / h"
-              ],
               "names": [
                 "HasDerivAt.const_mul"
               ]
@@ -221,13 +262,15 @@
               "why": "Adding heights adds the height differences, so the slopes add too.",
               "evidence": "definition",
               "explain": "The difference quotient of $f + g$ is $\\frac{(f(x+h) - f(x)) + (g(x+h) - g(x))}{h}$, the sum of the difference quotients of f and g. Its destination is the sum too: $f' + g'$.\nExample: at x = 1 the slope of $3x^2$ is 6 and the slope of x is 1. The sum $3x^2 + x$ has slope 6 + 1 = 7.",
-              "lines": [
-                "((f+g)(x+h) − (f+g)(x)) / h = (f(x+h) − f(x)) / h + (g(x+h) − g(x)) / h"
-              ],
               "names": [
                 "HasDerivAt.add"
               ]
             }
+          ],
+          "refs": [
+            "dl.d1",
+            "dl.d2",
+            "dl.d3"
           ]
         },
         {
@@ -238,15 +281,16 @@
           "why": "Linearity splits 3x² + x into the pieces x² and x, and plugging in their known derivatives gives this result.",
           "evidence": "proved",
           "explain": "$3x^2 + x$ has the form $af + g$ with $a = 3$, $f = x^2$, $g = x$. By linearity $(3x^2 + x)' = 3(x^2)' + x'$, and putting in $(x^2)' = 2x$ and $x' = 1$ gives $6x + 1$.\nReading it: the slope is 1 at x = 0, 7 at x = 1 and 13 at x = 2. The $3x^2$ part makes the slope grow with x, while the x part always adds 1.\nLean's deriv_poly proves that the function $y \\mapsto 3y^2 + y$ has derivative $6x + 1$ at x.",
-          "lines": [
-            "(3x² + x)' = 3 · 2x + 1 = 6x + 1",
-            "x = 0: 1,  x = 1: 7,  x = 2: 13"
-          ],
           "decls": [
             "LeanProofLens.DerivLinear.deriv_poly"
           ],
           "figureIds": [
             "f.lin"
+          ],
+          "refs": [
+            "dl.r2",
+            "dl.r3",
+            "dl.r4"
           ]
         },
         {
@@ -256,74 +300,247 @@
           "why": "Check with numbers that the 7 from the rules agrees with values computed from the difference quotient.",
           "evidence": "sampled",
           "explain": "Compute the difference quotient of $f(x) = 3x^2 + x$ at x = 1. $f(1) = 4$ and $f(1+h) = 3(1+h)^2 + (1+h) = 4 + 7h + 3h^2$, so the difference quotient is $\\frac{7h + 3h^2}{h} = 7 + 3h$ (for h ≠ 0).\nh = 1 gives 10, h = 0.1 gives 7.3, h = 0.01 gives 7.03, h = 0.001 gives 7.003. As h shrinks it approaches 7, and the gap is exactly 3h.\nThis is a sample of computed values (sampled), not a proof. That the derivative is 7 is proved by deriv_poly.",
-          "lines": [
-            "f(1+h) = 3(1 + 2h + h²) + 1 + h = 4 + 7h + 3h²",
-            "(f(1+h) − f(1)) / h = (7h + 3h²) / h = 7 + 3h",
-            "h = 0.1: 7.3,  h = 0.01: 7.03,  h = 0.001: 7.003"
-          ],
           "figureIds": [
             "f.dq7"
+          ],
+          "refs": [
+            "dl.d7"
           ]
         }
       ],
       "route": [
         {
-          "id": "dl.r1",
-          "expr": "(3x² + x)'",
-          "means": "The function to differentiate",
-          "why": "Rather than computing from the difference quotient, look at the shape of the function first so we can split it into pieces with known derivatives.",
+          "id": "dl.d1",
+          "title": "Write the difference quotient of af + g",
+          "expr": "(F(x+h) − F(x)) / h,   F = af + g",
+          "evidence": "definition",
+          "why": "The derivative is defined as where the difference quotient goes. So for constant multiples and sums too, we go back to the difference quotient.",
+          "steps": [
+            {
+              "say": "Let a be a constant and f, g functions differentiable at x, and set $F = af + g$."
+            },
+            {
+              "eq": "F(y) = a f(y) + g(y)"
+            },
+            {
+              "say": "With h ≠ 0, write the difference quotient of F, rewriting the values of F through f and g."
+            },
+            {
+              "eq": "\\frac{F(x+h) - F(x)}{h} = \\frac{a f(x+h) + g(x+h) - a f(x) - g(x)}{h}"
+            }
+          ],
+          "summary": "The difference quotient of af + g is written using only values of f and g.",
+          "refs": [
+            "dl.lin"
+          ]
+        },
+        {
+          "id": "dl.d2",
+          "title": "Split the quotient into an f part and a g part",
+          "expr": "= a · (f(x+h) − f(x))/h + (g(x+h) − g(x))/h",
           "evidence": "explained",
-          "explain": "We want to differentiate $3x^2 + x$. This row only states the starting point; nothing is transformed yet (an explanation row).\nIts shape is 3 times $x^2$ plus x. The derivatives of the pieces $x^2$ and x are already known (2x and 1). So instead of redoing the whole difference quotient, it is quicker to split into pieces and combine them. Linearity, in the next row, is what allows this.",
-          "lines": [
-            "3x² + x = 3 · (x²) + (x)"
+          "why": "Once the difference quotients of f and g appear separately, we can use their destinations f' and g'.",
+          "steps": [
+            {
+              "say": "Reorder the four terms of the numerator into the f terms and the g terms."
+            },
+            {
+              "eq": "a f(x+h) + g(x+h) - a f(x) - g(x) = a f(x+h) - a f(x) + g(x+h) - g(x)"
+            },
+            {
+              "say": "Factor a out of the two f terms."
+            },
+            {
+              "eq": "= a\\,(f(x+h) - f(x)) + (g(x+h) - g(x))"
+            },
+            {
+              "say": "Divide by h. A fraction splits term by term."
+            },
+            {
+              "eq": "\\frac{F(x+h) - F(x)}{h} = a \\cdot \\frac{f(x+h) - f(x)}{h} + \\frac{g(x+h) - g(x)}{h}"
+            }
+          ],
+          "summary": "The difference quotient of af + g is a times that of f plus that of g.",
+          "refs": [
+            "dl.lin"
+          ]
+        },
+        {
+          "id": "dl.d3",
+          "title": "Let h go to 0",
+          "expr": "→ a f' + g'   (h → 0)",
+          "tex": "(a f + g)' = a f' + g'",
+          "evidence": "definition",
+          "why": "Limits preserve constant multiples and sums, so the destinations of the two separate quotients decide the destination of the whole.",
+          "steps": [
+            {
+              "say": "As h → 0, the quotient of f goes to f' and the quotient of g goes to g'. This is where we use that f and g are differentiable at x."
+            },
+            {
+              "eq": "\\frac{f(x+h) - f(x)}{h} \\to f', \\qquad \\frac{g(x+h) - g(x)}{h} \\to g'"
+            },
+            {
+              "say": "A constant multiple goes to the multiple of the destination, and a sum goes to the sum of the destinations."
+            },
+            {
+              "eq": "a \\cdot \\frac{f(x+h) - f(x)}{h} + \\frac{g(x+h) - g(x)}{h} \\to a f' + g'"
+            },
+            {
+              "say": "The left side is the difference quotient of F, so this gives the derivative of F."
+            },
+            {
+              "eq": "(a f + g)' = a f' + g'"
+            }
+          ],
+          "summary": "The derivative preserves constant multiples and sums (linearity).",
+          "names": [
+            "HasDerivAt.const_mul",
+            "HasDerivAt.add"
+          ],
+          "explain": "Mathlib has these two properties as the theorems HasDerivAt.const_mul (constant multiple) and HasDerivAt.add (sum). This lesson only uses them; it does not prove linearity itself in its Lean file.",
+          "refs": [
+            "dl.lin"
           ]
         },
         {
           "id": "dl.r2",
-          "expr": "= 3 (x²)' + (x)'",
-          "means": "Take the constant multiple and the sum outside",
-          "why": "Use linearity to move the factor 3 and the sum outside the derivative, leaving only derivatives of known pieces.",
-          "evidence": "proved",
-          "explain": "The fact used is linearity $(af + g)' = af' + g'$, here with $a = 3$, $f = x^2$, $g = x$. The condition is that f and g are differentiable at x; $x^2$ and x are differentiable everywhere, so it applies.\nThe aim of this step is to reduce the problem, with no new computation, to $(x^2)'$ and $(x)'$, which we already know.\nInside Lean's deriv_poly this appears as the step that triples the derivative of $x^2$ (const_mul 3 applied to hasDerivAt_pow 2 x) and the step that adds the derivative 1 of x (hasDerivAt_id') with add. What deriv_poly proves is the final $6x + 1$; this row is an intermediate form in that proof.",
-          "lines": [
-            "(3x² + x)' = (3x²)' + (x)'",
-            "(3x²)' = 3 · (x²)'",
-            "(3x² + x)' = 3 (x²)' + (x)'"
+          "title": "Split the example 3x² + x into pieces",
+          "expr": "(3x² + x)' = 3 (x²)' + (x)'",
+          "evidence": "explained",
+          "why": "Instead of recomputing 3x² + x from the difference quotient, reduce it to the pieces x² and x, whose derivatives we know.",
+          "steps": [
+            {
+              "say": "3x² + x has the form af + g with a = 3, f(y) = y², g(y) = y."
+            },
+            {
+              "eq": "3x^2 + x = 3 \\cdot (x^2) + (x)"
+            },
+            {
+              "say": "x² and x are differentiable everywhere, so the linearity of the previous step applies."
+            },
+            {
+              "eq": "(3x^2 + x)' = 3\\,(x^2)' + (x)'"
+            }
           ],
-          "decls": [
-            "LeanProofLens.DerivLinear.deriv_poly"
+          "summary": "Linearity splits the derivative into the derivatives of the pieces x² and x.",
+          "refs": [
+            "dl.ex"
           ]
         },
         {
           "id": "dl.r3",
+          "title": "Put in the derivatives of the pieces",
           "expr": "= 3 · 2x + 1",
-          "means": "(x²)' = 2x and x' = 1",
-          "why": "Plug in the derivatives of the pieces, (x²)' = 2x and x' = 1.",
-          "evidence": "proved",
-          "explain": "$(x^2)' = 2x$ was shown in the previous lesson as the destination of the difference quotient $2x + h$. The difference quotient of x is $\\frac{(x+h) - x}{h} = \\frac{h}{h} = 1$ (for h ≠ 0), always 1 whatever h is, so $x' = 1$.\nPlugging in gives $3 \\cdot 2x + 1$.\nIn Lean, hasDerivAt_pow 2 x returns the derivative of $x^2$ in the form $2 \\cdot x^{2-1}$ (the general rule $n x^{n-1}$ for $x^n$ with n = 2). Since $x^{2-1} = x^1 = x$, this is the same as 2x. So hypothesis h has the form $3 \\cdot (2 \\cdot x^{2-1}) + 1$, which differs from the goal $6x + 1$ only in how it is written.",
-          "lines": [
-            "((x+h) − x) / h = h / h = 1",
-            "(x²)' = 2 · x^(2−1) = 2x",
-            "3 (x²)' + (x)' = 3 · 2x + 1"
+          "tex": "3 \\cdot 2x + 1",
+          "evidence": "explained",
+          "why": "Apply (x²)' = 2x and x' = 1 to get an expression with no derivative signs left.",
+          "steps": [
+            {
+              "say": "$(x^2)' = 2x$ was shown in the previous lesson as the destination of the difference quotient 2x + h."
+            },
+            {
+              "eq": "(x^2)' = 2x"
+            },
+            {
+              "say": "The difference quotient of x is always 1 for h ≠ 0, whatever h is."
+            },
+            {
+              "eq": "\\frac{(x+h) - x}{h} = \\frac{h}{h} = 1"
+            },
+            {
+              "say": "Since it is always 1, its destination is 1."
+            },
+            {
+              "eq": "(x)' = 1"
+            },
+            {
+              "say": "Put these into the previous step."
+            },
+            {
+              "eq": "3\\,(x^2)' + (x)' = 3 \\cdot 2x + 1"
+            }
           ],
-          "decls": [
-            "LeanProofLens.DerivLinear.deriv_poly"
+          "summary": "The derivative signs are gone, leaving 3 · 2x + 1.",
+          "names": [
+            "hasDerivAt_pow",
+            "hasDerivAt_id'"
+          ],
+          "explain": "Inside Lean's deriv_poly, hasDerivAt_pow 2 x returns the derivative of $x^2$ in the form $2 \\cdot x^{2-1}$ (the rule $n x^{n-1}$ for $x^n$ with n = 2). Since $x^{2-1} = x$, it is the same as 2x. The derivative 1 of x comes from hasDerivAt_id'.",
+          "refs": [
+            "dl.ex"
           ]
         },
         {
           "id": "dl.r4",
+          "title": "Tidy up",
           "expr": "= 6x + 1",
-          "means": "Simplify",
-          "why": "Combine 3 · 2x into 6x to match the goal's form 6x + 1.",
+          "tex": "= 6x + 1",
           "evidence": "proved",
-          "explain": "$3 \\cdot 2x = (3 \\cdot 2)x = 6x$ (associativity of multiplication), so $3 \\cdot 2x + 1 = 6x + 1$.\nIn Lean, convert h using 1 picks out only the part where the goal (derivative $6x + 1$) and hypothesis h (derivative $3 \\cdot (2 \\cdot x^{2-1}) + 1$) differ, and makes the equation $6x + 1 = 3 \\cdot (2 \\cdot x^{2-1}) + 1$ the new goal. ring closes it by algebra.\nAt x = 1 this is $6 \\cdot 1 + 1 = 7$, matching the table of difference quotients approaching 7.",
-          "lines": [
-            "3 · 2x = (3 · 2) x = 6x",
-            "3 · 2x + 1 = 6x + 1",
-            "x = 1:  6 + 1 = 7"
+          "why": "Combine 3 · 2x into 6x to match the answer 6x + 1.",
+          "steps": [
+            {
+              "say": "By associativity of multiplication, multiply 3 and 2 first."
+            },
+            {
+              "eq": "3 \\cdot 2x = (3 \\cdot 2)\\,x = 6x"
+            },
+            {
+              "say": "Add 1."
+            },
+            {
+              "eq": "(3x^2 + x)' = 6x + 1"
+            },
+            {
+              "say": "At x = 0 it is 1, at x = 1 it is 7, at x = 2 it is 13. It is 0 at x = −1/6, where the function turns from going down to going up."
+            }
           ],
+          "summary": "(3x² + x)' = 6x + 1. The slope at x = 1 is 7.",
           "decls": [
             "LeanProofLens.DerivLinear.deriv_poly"
+          ],
+          "explain": "Lean's deriv_poly proves that the function $y \\mapsto 3y^2 + y$ has derivative $6x + 1$ at x. The proof adds the derivative of 3 times $x^2$ and the derivative of x with add to get a hypothesis h. The derivative in h has the form $3 \\cdot (2 \\cdot x^{2-1}) + 1$, so convert h using 1 isolates the difference, and ring closes $6x + 1 = 3 \\cdot (2 \\cdot x^{2-1}) + 1$. The intermediate expressions of the earlier steps are not proved as separate theorems.",
+          "figureIds": [
+            "f.lin"
+          ],
+          "refs": [
+            "dl.ex"
+          ]
+        },
+        {
+          "id": "dl.d7",
+          "title": "Check at x = 1 with the difference quotient",
+          "expr": "(f(1+h) − f(1)) / h = 7 + 3h → 7",
+          "evidence": "sampled",
+          "why": "Check that the slope 7 from the rules agrees with the value computed directly from the difference quotient.",
+          "steps": [
+            {
+              "say": "Let $f(x) = 3x^2 + x$. At x = 1, $f(1) = 3 + 1 = 4$."
+            },
+            {
+              "eq": "f(1) = 4"
+            },
+            {
+              "say": "Expand $f(1+h)$."
+            },
+            {
+              "eq": "f(1+h) = 3(1 + 2h + h^2) + 1 + h = 4 + 7h + 3h^2"
+            },
+            {
+              "say": "With h ≠ 0, compute the difference quotient."
+            },
+            {
+              "eq": "\\frac{f(1+h) - f(1)}{h} = \\frac{7h + 3h^2}{h} = 7 + 3h"
+            },
+            {
+              "say": "As h → 0 it goes to 7, matching the rule's answer $6 \\cdot 1 + 1 = 7$. The table also approaches 7 as h shrinks."
+            }
+          ],
+          "summary": "The difference quotient is 7 + 3h, and the gap 3h vanishes to leave 7.",
+          "figureIds": [
+            "f.dq7"
+          ],
+          "refs": [
+            "dl.num"
           ]
         }
       ],

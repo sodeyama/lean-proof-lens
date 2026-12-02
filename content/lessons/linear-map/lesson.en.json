@@ -159,15 +159,251 @@
         "tex": "f(a u + b v) = a\\,f(u) + b\\,f(v)"
       },
       "why": [
-        "There are two things one can do with vectors: stretch them (scalar multiplication) and add them. A linear map is defined as a map for which these two operations and mapping can be done in either order with the same result. With this property the whole map is known from very little information. In the plane, for example, once we know where $e_1, e_2$ go, the image of any point $x = x_1e_1 + x_2e_2$ is computed as $x_1 f(e_1) + x_2 f(e_2)$. Both computing with a matrix and grids mapping to grids come from this property.",
-        "The formula is one line, $f(au + bv) = a\\,f(u) + b\\,f(v)$, because it packs two conditions together. Setting $a = b = 1$ gives $f(u + v) = f(u) + f(v)$ (it preserves sums, map_add in Mathlib). Setting $b = 0$ (since $0v = 0$, the left side is $f(au)$, and $0\\,f(v)$ on the right is 0) gives $f(au) = a\\,f(u)$ (it preserves scalar multiples, map_smul). Conversely, the two give the one line: $f(au + bv) = f(au) + f(bv) = a\\,f(u) + b\\,f(v)$. Mathlib's LinearMap stores the two separately.",
-        "The naive idea \\\"its graph is straight, so it is linear\\\" is wrong. $f(x) = x + 1$ has a straight graph, but $f(2 \\cdot 1) = 3$ while $2 f(1) = 4$, so it does not preserve scalar multiples. The cause is that the origin moves, $f(0) = 1$; such a map is called affine, not linear. $f(x) = x^2$ fails to preserve sums: $f(1 + 1) = 4 \\neq f(1) + f(1) = 2$. Also, preserving sums alone does not give preserving real multiples (it gives rational multiples, but there are strange discontinuous counterexamples), so both conditions are needed.",
-        "A check with numbers. Let $A = \\begin{pmatrix}2 & 1\\\\ 1 & 3\\end{pmatrix}$, $f(x) = Ax$, $u = (1, 2)$, $v = (-1, 1)$, $a = 2$, $b = 3$. Stretching and adding first gives $2u + 3v = (-1, 7)$, and mapping gives $A(-1, 7) = (5, 20)$. Mapping first gives $f(u) = (4, 7)$, $f(v) = (-1, 2)$, and $2(4, 7) + 3(-1, 2) = (5, 20)$. The same point.",
-        "What Lean checks on this page are two consequences of the formula: $f(0) = 0$ (the origin does not move, map_zero'), and if $f(x) = 0$ and $f(y) = 0$ then $f(x + y) = 0$ (the directions crushed to 0 stay inside when added, ker_add). Both follow by rewriting with the definition of linearity (map_add, map_smul) alone."
+        {
+          "id": "q1",
+          "q": "Why combine into one formula?",
+          "a": "Because it states the sum rule and the scalar rule at once.",
+          "points": [
+            "From the one formula, a = b = 1 gives the sum rule and b = 0 the scalar rule.",
+            "Conversely, using the two rules in a row gives the one formula.",
+            "Mathlib's LinearMap keeps them as two separate rules (map_add, map_smul)."
+          ],
+          "refs": [
+            "lm.d1",
+            "lm.d2"
+          ]
+        },
+        {
+          "id": "q2",
+          "q": "Is a map with a straight graph linear?",
+          "a": "Not necessarily. If the origin moves, it is not linear.",
+          "points": [
+            "f(x) = x + 1 has f(0) = 1, and f(2·1) = 3 ≠ 2f(1) = 4.",
+            "A linear map always has f(0) = 0.",
+            "But f(0) = 0 does not make a map linear (f(x) = x² gives f(1 + 1) = 4 ≠ f(1) + f(1) = 2)."
+          ],
+          "refs": [
+            "lm.d3",
+            "lm.d1"
+          ]
+        },
+        {
+          "id": "q3",
+          "q": "Why can we compute with a matrix?",
+          "a": "Every point is a combination of basis vectors, so the images f(e₁) and f(e₂) determine everything.",
+          "points": [
+            "Applying the one formula to x = x₁e₁ + x₂e₂ gives f(x) = x₁f(e₁) + x₂f(e₂).",
+            "With A the matrix whose columns are f(e₁) and f(e₂), Ax is exactly that.",
+            "Grids mapping to grids and parallelograms to parallelograms have the same reason."
+          ],
+          "refs": [
+            "lm.d5",
+            "lm.d2"
+          ]
+        },
+        {
+          "id": "q4",
+          "q": "How much is checked in Lean?",
+          "a": "Two consequences of the one formula: f(0) = 0, and the kernel being closed under sums.",
+          "points": [
+            "map_zero': f(0) = 0, shown with the scalar rule and the property of multiplying by 0 only.",
+            "ker_add: if f(x) = 0 and f(y) = 0 then f(x + y) = 0, shown with the sum rule only.",
+            "The combination into one formula and the matrix form are explanations outside the Lean proof."
+          ],
+          "refs": [
+            "lm.d3",
+            "lm.d4"
+          ]
+        }
       ],
       "decls": [
         "LeanProofLens.Linear.map_zero'",
         "LeanProofLens.Linear.ker_add"
+      ],
+      "route": [
+        {
+          "id": "lm.d1",
+          "title": "Start from the two rules",
+          "expr": "f(u + v) = f(u) + f(v),  f(c u) = c f(u)",
+          "evidence": "definition",
+          "why": "A linear map is defined by two rules: adding and stretching may be swapped with mapping. Mathlib's LinearMap carries exactly these two (map_add, map_smul).",
+          "steps": [
+            {
+              "say": "It keeps sums: adding then mapping is the same as mapping then adding (map_add)."
+            },
+            {
+              "eq": "f(u + v) = f(u) + f(v)"
+            },
+            {
+              "say": "It keeps scalar multiples: stretching then mapping is the same as mapping then stretching (map_smul)."
+            },
+            {
+              "eq": "f(c\\,u) = c\\,f(u)"
+            },
+            {
+              "say": "A straight graph does not make a map linear. $f(x) = x + 1$ gives $f(2 \\cdot 1) = 3$ but $2f(1) = 4$, so it does not keep scalar multiples. $f(x) = x^2$ gives $f(1 + 1) = 4$ but $f(1) + f(1) = 2$, so it does not keep sums."
+            }
+          ],
+          "summary": "A linear map is determined by two rules: it keeps sums (map_add) and scalar multiples (map_smul).",
+          "refs": [
+            "lm.def"
+          ]
+        },
+        {
+          "id": "lm.d2",
+          "title": "Combine into one formula",
+          "expr": "f(au + bv) = a f(u) + b f(v)",
+          "tex": "f(a u + b v) = a\\,f(u) + b\\,f(v)",
+          "evidence": "explained",
+          "why": "Using the two rules in a row, one formula says that mapping can be swapped with the most general stretched-and-added combination au + bv.",
+          "steps": [
+            {
+              "say": "First split into $au$ and $bv$ with the sum rule."
+            },
+            {
+              "eq": "f(au + bv) = f(au) + f(bv)"
+            },
+            {
+              "say": "Then use the scalar rule twice."
+            },
+            {
+              "eq": "f(au) + f(bv) = a\\,f(u) + b\\,f(v)"
+            },
+            {
+              "say": "Conversely, the two rules come back from the one formula. Setting $a = b = 1$ gives the sum rule. Setting $b = 0$, with $0v = 0$ and $0\\,f(v) = 0$, gives the scalar rule."
+            },
+            {
+              "eq": "a = b = 1:\\ f(u + v) = f(u) + f(v), \\qquad b = 0:\\ f(au) = a\\,f(u)"
+            },
+            {
+              "say": "Example: with $A = \\begin{pmatrix}2 & 1\\\\ 1 & 3\\end{pmatrix}$, $f(x) = Ax$, $u = (1, 2)$, $v = (-1, 1)$, $a = 2$, $b = 3$: $f(2u + 3v) = A(-1, 7) = (5, 20)$ and $2f(u) + 3f(v) = 2(4, 7) + 3(-1, 2) = (5, 20)$."
+            }
+          ],
+          "summary": "Using the sum rule and the scalar rule in a row gives the single formula f(au + bv) = a f(u) + b f(v).",
+          "refs": [
+            "lm.def",
+            "lm.comb"
+          ]
+        },
+        {
+          "id": "lm.d3",
+          "title": "Derive f(0) = 0",
+          "expr": "f(0) = 0",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.map_zero'"
+          ],
+          "why": "The simplest consequence of linearity: the origin always maps to the origin. It is a quick test for linearity.",
+          "steps": [
+            {
+              "say": "Any vector times 0 is the zero vector (zero_smul). Reading this backwards, rewrite the zero vector of $V$ as $0 \\cdot 0$ (Lean move lz.smul)."
+            },
+            {
+              "eq": "f(0_V) = f(0 \\cdot 0_V)"
+            },
+            {
+              "say": "Now it is a scalar multiple, so the scalar rule map_smul pulls the scalar 0 outside (lz.map)."
+            },
+            {
+              "eq": "f(0 \\cdot 0_V) = 0 \\cdot f(0_V)"
+            },
+            {
+              "say": "Any vector of $W$ times 0 is 0, so we reach the conclusion without knowing the value of $f(0)$ (lz.zero)."
+            },
+            {
+              "eq": "0 \\cdot f(0_V) = 0_W"
+            },
+            {
+              "say": "Chaining these gives $f(0) = 0$. The sum rule also works ($f(0) = f(0 + 0) = f(0) + f(0)$, then subtract $f(0)$ from both sides), but the Lean proof takes the scalar route."
+            }
+          ],
+          "summary": "Rewriting 0 = 0·0 and using the scalar rule gives f(0) = 0 (Lean: map_zero').",
+          "explain": "Three kinds of 0 appear here: the real number 0 (a scalar), the zero vector of the source space $V$, and the zero vector of the target $W$. In Lean they have different types, so they do not mix.\nIf $f(0) \\ne 0$ the map is not linear ($f(x) = x + 1$ fails because $f(0) = 1$). But $f(0) = 0$ does not make a map linear ($f(x) = x^2$). It is necessary, not sufficient.",
+          "figureIds": [
+            "f.map"
+          ],
+          "refs": [
+            "lm.zero"
+          ]
+        },
+        {
+          "id": "lm.d4",
+          "title": "The kernel is closed under sums",
+          "expr": "f(x) = 0, f(y) = 0 ⇒ f(x + y) = 0",
+          "evidence": "proved",
+          "decls": [
+            "LeanProofLens.Linear.ker_add"
+          ],
+          "why": "That the directions crushed to 0 (the kernel) stay inside under addition is half of the kernel being a subspace. The sum rule alone shows it.",
+          "steps": [
+            {
+              "say": "Split $f(x + y)$ in two with the sum rule (Lean move ka.add)."
+            },
+            {
+              "eq": "f(x + y) = f(x) + f(y)"
+            },
+            {
+              "say": "Insert the hypotheses $f(x) = 0$ and $f(y) = 0$ (ka.hyp)."
+            },
+            {
+              "eq": "f(x) + f(y) = 0 + 0"
+            },
+            {
+              "say": "$0 + 0 = 0$ (ka.zero)."
+            },
+            {
+              "eq": "f(x + y) = 0"
+            },
+            {
+              "say": "Example: $A = \\begin{pmatrix}1 & 2\\\\ 2 & 4\\end{pmatrix}$ crushes the direction $(2, -1)$. With $x = (2, -1)$ and $y = (-4, 2)$, $x + y = (-2, 1)$ and $A(-2, 1) = (0, 0)$."
+            }
+          ],
+          "summary": "The sum of two kernel elements is in the kernel too (Lean: ker_add). Closure under scalar multiples is not proved here.",
+          "figureIds": [
+            "f.ker"
+          ],
+          "refs": [
+            "lm.ker"
+          ]
+        },
+        {
+          "id": "lm.d5",
+          "title": "Get the matrix form from a basis",
+          "expr": "f(x) = x₁ f(e₁) + x₂ f(e₂) = A x",
+          "evidence": "explained",
+          "why": "Every point is a stretched-and-added combination of the basis vectors, so applying the one formula determines the whole map by where the basis vectors go. Lining those up gives the matrix.",
+          "steps": [
+            {
+              "say": "Every point of the plane can be written by stretching and adding the basis vectors $e_1 = (1, 0)$ and $e_2 = (0, 1)$."
+            },
+            {
+              "eq": "x = x_1e_1 + x_2e_2"
+            },
+            {
+              "say": "Use the one formula with $a = x_1$, $u = e_1$, $b = x_2$, $v = e_2$."
+            },
+            {
+              "eq": "f(x) = x_1\\,f(e_1) + x_2\\,f(e_2)"
+            },
+            {
+              "say": "Let $A$ be the matrix with columns $f(e_1)$ and $f(e_2)$. A matrix times a vector means \\\"stretch the columns by $x_1$ and $x_2$ and add\\\", so it is exactly $f(x)$."
+            },
+            {
+              "eq": "A = \\begin{pmatrix} f(e_1) & f(e_2)\\end{pmatrix}, \\qquad Ax = x_1\\,f(e_1) + x_2\\,f(e_2) = f(x)"
+            },
+            {
+              "say": "Example: with $f(e_1) = (2, 1)$ and $f(e_2) = (1, 3)$, $A = \\begin{pmatrix}2 & 1\\\\ 1 & 3\\end{pmatrix}$ and $f(-1, 7) = -1 \\cdot (2, 1) + 7 \\cdot (1, 3) = (5, 20)$."
+            }
+          ],
+          "summary": "A linear map is computed as f(x) = Ax with the matrix A whose columns are the images of the basis vectors.",
+          "explain": "Conversely, for any matrix $A$ the map $x \\mapsto Ax$ is linear (matrix products distribute and let scalars move in and out; in Mathlib this is Matrix.mulVecLin). So linear maps of the plane correspond one-to-one to 2×2 matrices.\nIn the figure grids map to grids and parallelograms to parallelograms, because the corners $0, u, v, u + v$ go to $0, f(u), f(v), f(u) + f(v)$.",
+          "figureIds": [
+            "f.grid"
+          ],
+          "refs": [
+            "lm.mat"
+          ]
+        }
       ],
       "factors": [
         {
@@ -184,6 +420,9 @@
           "lines": [
             "a u + b v = a(u₁, u₂) + b(v₁, v₂) = (a u₁ + b v₁, a u₂ + b v₂)",
             "2(1, 2) + 3(−1, 1) = (2, 4) + (−3, 3) = (−1, 7)"
+          ],
+          "refs": [
+            "lm.d2"
           ]
         },
         {
@@ -233,6 +472,10 @@
             "f(c u) = c f(u) (map_smul)",
             "f(a u + b v) = f(a u) + f(b v) (map_add)",
             "= a f(u) + b f(v) (map_smul twice)"
+          ],
+          "refs": [
+            "lm.d1",
+            "lm.d2"
           ]
         },
         {
@@ -253,6 +496,9 @@
             "f(x) = x₁ f(e₁) + x₂ f(e₂)",
             "A = [ f(e₁) | f(e₂) ] (as columns)",
             "A(−1, 7) = −1·(2, 1) + 7·(1, 3) = (5, 20)"
+          ],
+          "refs": [
+            "lm.d5"
           ]
         },
         {
@@ -267,11 +513,14 @@
           "figureIds": [
             "f.map"
           ],
-          "explain": "Setting $a = b = 0$ in the one-line formula, the left side is $f(0u + 0v) = f(0)$ and the right side is $0 f(u) + 0 f(v) = 0$, so $f(0) = 0$. In words, the origin does not move.\nThis is a quick test for linearity. If $f(0) \\neq 0$, the map is not linear ($f(x) = x + 1$ fails because $f(0) = 1$). But $f(0) = 0$ does not make a map linear ($f(x) = x^2$). It is necessary, not sufficient.\nIn Lean (map_zero') we do not substitute $a = b = 0$; we use only the scalar rule map_smul. The three route rows are those moves. Mathlib already has map_zero, but here we derive it ourselves from the definition.",
+          "explain": "Setting $a = b = 0$ in the one-line formula, the left side is $f(0u + 0v) = f(0)$ and the right side is $0 f(u) + 0 f(v) = 0$, so $f(0) = 0$. In words, the origin does not move.\nThis is a quick test for linearity. If $f(0) \\neq 0$, the map is not linear ($f(x) = x + 1$ fails because $f(0) = 1$). But $f(0) = 0$ does not make a map linear ($f(x) = x^2$). It is necessary, not sufficient.\nIn Lean (map_zero') we do not substitute $a = b = 0$; we use only the scalar rule map_smul. The three rewrites of the derivation step \"Derive f(0) = 0\" are those moves. Mathlib already has map_zero, but here we derive it ourselves from the definition.",
           "lines": [
             "a = b = 0: f(0·u + 0·v) = 0·f(u) + 0·f(v)",
             "left = f(0), right = 0",
             "f(0) = 0"
+          ],
+          "refs": [
+            "lm.d3"
           ]
         },
         {
@@ -292,56 +541,9 @@
             "= 0 + 0 (assumptions f(x) = 0, f(y) = 0)",
             "= 0",
             "example: A(−2, 1) = (1·(−2) + 2·1, 2·(−2) + 4·1) = (0, 0)"
-          ]
-        }
-      ],
-      "route": [
-        {
-          "id": "lm.r1",
-          "expr": "f(0) = f(0 · 0)",
-          "means": "Write the zero vector as 0 times something",
-          "why": "The rule available is map_smul, which pulls scalars out, so rewrite the 0 inside f as a scalar multiple to make the rule apply.",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.Linear.map_zero'"
           ],
-          "explain": "The fact used is that any vector times 0 is the zero vector (zero_smul: $0 \\cdot v = 0$). Read from right to left, it rewrites the zero vector $0$ as $0 \\cdot 0$ (the scalar 0 times the zero vector).\nNote that three different zeros appear: the real number 0 (a scalar), the zero vector of the source space $V$, and the zero vector of the target $W$. Only the zero vector of $V$ inside $f$ is rewritten; the 0 of $W$ on the right stays as it is (in Lean their types differ, so they cannot be mixed up).\nWhy start with this rewriting: we know nothing about $f(0)$ directly, but map_smul tells us about $f(c\\,v)$. So we put the inside of $f$ in the form \"a scalar multiple of something\" to bring in a rule we know. Any vector could be multiplied by 0, but choosing $0$ itself introduces nothing extra.",
-          "lines": [
-            "0 · v = 0 (for any v)",
-            "0_V = 0 · 0_V (v = 0_V, read right to left)",
-            "f(0_V) = f(0 · 0_V)"
-          ]
-        },
-        {
-          "id": "lm.r2",
-          "expr": "= 0 · f(0)",
-          "means": "Linearity (constant multiples come outside)",
-          "why": "Now that the inside is a scalar multiple, linearity pulls the scalar 0 outside f, so the contents of f no longer matter.",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.Linear.map_zero'"
-          ],
-          "explain": "The fact used is the scalar rule of a linear map, $f(c\\,v) = c\\,f(v)$ (map_smul). After the previous row the inside is $0 \\cdot 0$, that is $c = 0$ and $v = 0$, so the rule applies directly. No condition is needed (it holds for every $c$ and $v$).\nThis move changes the goal from $f(0) = 0$ to $0 \\cdot f(0) = 0$. We still do not know which vector $f(0)$ is, but it is being multiplied by 0, so the next row settles it without knowing.",
-          "lines": [
-            "f(c · v) = c · f(v) (map_smul)",
-            "put c = 0, v = 0_V",
-            "f(0 · 0_V) = 0 · f(0_V)"
-          ]
-        },
-        {
-          "id": "lm.r3",
-          "expr": "= 0",
-          "means": "Zero times anything is zero",
-          "why": "Any vector of W times 0 is 0, so the conclusion follows whatever f(0) is.",
-          "evidence": "proved",
-          "decls": [
-            "LeanProofLens.Linear.map_zero'"
-          ],
-          "explain": "The fact used is zero_smul again ($0 \\cdot w = 0$), this time in the target space $W$, with $w = f(0)$, read from left to right.\nThis chains $f(0) = f(0 \\cdot 0) = 0 \\cdot f(0) = 0$, proving $f(0) = 0$. The point of this route is that the value of $f(0)$ is never computed.\nThere is another route: by the sum rule $f(0) = f(0 + 0) = f(0) + f(0)$, and subtracting $f(0)$ from both sides gives $0 = f(0)$. That uses subtraction ($W$ being an additive group). The Lean proof takes the scalar route.",
-          "lines": [
-            "0 · w = 0 (w = f(0_V))",
-            "0 · f(0_V) = 0_W",
-            "f(0_V) = f(0 · 0_V) = 0 · f(0_V) = 0_W"
+          "refs": [
+            "lm.d4"
           ]
         }
       ],
