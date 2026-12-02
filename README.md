@@ -526,7 +526,7 @@ The main axis of a formula page is the **derivation**: the steps that rewrite th
 3. why this formula (`why`): a table of questions with one-line answers
 4. the parts table (`factors`)
 
-Opening a step shows a card at a readable width. It reads, in order: why the step is needed, the rewrite (one step per line, formulas on their own lines), the step in one sentence, numerical checks, certainty, and related parts and steps. On a step proved in Lean, the Lean steps open below it one by one. Opening a question shows the answer, its points one sentence each, and the steps it comes from.
+Opening a step shows a card at a readable width. Under the card, "この段が使うもの" lists what the step uses, opened in place with the same keys as a theorem step: related steps and parts (`refs`), terms in the text, and Lean steps and names. Terms are listed automatically when a word from the glossary `src/core/mathTerms.ts` appears; opening one shows its definition, explanation, examples and non-examples. It reads, in order: why the step is needed, the rewrite (one step per line, formulas on their own lines), the step in one sentence, numerical checks, certainty, and related parts and steps. On a step proved in Lean, the Lean steps open below it one by one. Opening a question shows the answer, its points one sentence each, and the steps it comes from.
 
 | Mark (`evidence`) | Meaning | What opens |
 | --- | --- | --- |
