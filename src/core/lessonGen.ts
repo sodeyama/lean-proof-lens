@@ -25,6 +25,14 @@ export interface GenStep {
 /** 式のページの部品・道筋の行（AI の案） */
 export interface GenFactor {
   id: string;
+  /** 導出の段の名前（route のとき） */
+  title: string;
+  /** 導出の段の式の変形（一行に一歩。文か別行の式 TeX） */
+  steps: { say: string; eq: string }[];
+  /** 導出の段：ひとことで */
+  summary: string;
+  /** 関係する段・部品の id */
+  refs: string[];
   expr: string;
   /** 式全体の TeX の中の、この部品の部分（無ければ空） */
   tex: string;
@@ -45,8 +53,8 @@ export interface GenFactor {
 export interface GenFormula {
   title: string;
   statement: { ja: string; tex: string };
-  /** なぜこの式か（段落） */
-  why: string[];
+  /** なぜこの式か（問いの目次） */
+  why: { id: string; q: string; a: string; points: string[]; refs: string[] }[];
   factors: GenFactor[];
   route: GenFactor[];
 }
@@ -71,9 +79,17 @@ export interface LessonGen {
 const FACTOR_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["id", "expr", "tex", "means", "why", "lines", "evidence", "theorem", "names", "explain", "values"],
+  required: ["id", "title", "steps", "summary", "refs", "expr", "tex", "means", "why", "lines", "evidence", "theorem", "names", "explain", "values"],
   properties: {
-    id: { type: "string", description: "部品の id（英小文字・数字・ドット）" },
+    id: { type: "string", description: "部品・段の id（英小文字・数字・ドット）" },
+    title: { type: "string", description: "導出の段なら段の名前（例「QR 分解で三角行列にする」）。部品なら空文字" },
+    steps: {
+      type: "array",
+      description: "導出の段なら式の変形を一行に一歩ずつ。say は一文（数式は $…$）、eq は別の行に出す式（TeX、$ なし）。どちらか一方は空文字でよい。部品なら空",
+      items: { type: "object", additionalProperties: false, required: ["say", "eq"], properties: { say: { type: "string" }, eq: { type: "string" } } },
+    },
+    summary: { type: "string", description: "導出の段なら「ひとことで」の一文。部品なら空文字" },
+    refs: { type: "array", items: { type: "string" }, description: "関係する段・部品の id" },
     expr: { type: "string", description: "一覧に出す短い式。道筋なら「= 2x + h」のような一行" },
     tex: { type: "string", description: "式全体の TeX の、この部品の部分（文字どおり一致）。無ければ空文字" },
     means: { type: "string", description: "何を表すか（一行）" },
@@ -111,9 +127,18 @@ export const LESSON_GEN_SCHEMA = {
       properties: {
         title: { type: "string" },
         statement: { type: "object", additionalProperties: false, required: ["ja", "tex"], properties: { ja: { type: "string" }, tex: { type: "string" } } },
-        why: { type: "array", items: { type: "string" }, description: "なぜこの式か（段落を 3〜5 個）：何を測りたいか、なぜこの形か、素朴な別の形だと何がまずいか、小さな数値の例" },
+        why: {
+          type: "array",
+          description: "なぜこの式か：問いを 3〜5 個（例「|S| の冪はどこから来るか」）。a は一言の答え、points は要点を一文ずつ、refs は答えにつながる導出の段の id",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "q", "a", "points", "refs"],
+            properties: { id: { type: "string" }, q: { type: "string" }, a: { type: "string" }, points: { type: "array", items: { type: "string" } }, refs: { type: "array", items: { type: "string" } } },
+          },
+        },
         factors: { type: "array", items: FACTOR_SCHEMA },
-        route: { type: "array", items: FACTOR_SCHEMA, description: "道筋（式変形を一行ずつ）。変形で意味が見えない式なら空" },
+        route: { type: "array", items: FACTOR_SCHEMA, description: "導出（ページの主軸）：作り方・定義からこの式まで、式変形で導く段。title・why（なぜこの段が要るか）・steps・summary を必ず書く。expr はその段で得る式" },
       },
     },
     title: { type: "string", description: "教材の題名（25 字以内）" },
@@ -152,7 +177,7 @@ export const LESSON_GEN_SCHEMA = {
 export const LESSON_GEN_SYSTEM = `あなたは、紙の数学は読めるが Lean 4 には不慣れな学習者のために、短い教材を作ります。
 教材には 2 つの形があります。頼みを読んで kind を選びます（下の「教材の決まり」の「形を選ぶ」）。
 - kind = "theorem"：一つの定理を、Lean の一手ずつ、紙の証明と対応させて読む。formula は null。
-- kind = "formula"：式の意味を理解する。式を部品と道筋に分け、確かさの印を付ける。Lean の定理は、確かめた部品・道筋の行の中に入れる。
+- kind = "formula"：式の意味を理解する。主軸は導出（route：作り方・定義からその式まで、式変形で導く段）。「なぜこの式か」は問いの目次（why）にして、答えを導出の段へつなぐ。式を部品に分け、確かさの印を付ける。Lean の定理は、確かめた段・部品の中に入れる。
 
 守ること:
 - 日本語で書く。定理は学習者の頼みに沿った、小さく本質的なもの（Lean で 4〜12 手）にする。
@@ -249,6 +274,10 @@ function parseGenFactor(x: Record<string, unknown>, i: number, prefix: string): 
     expr: str(x.expr, 120) || id,
     tex: str(x.tex, 400),
     means: str(x.means, 300),
+    title: str(x.title, 80),
+    steps: Array.isArray(x.steps) ? (x.steps as Record<string, unknown>[]).map((l) => ({ say: str(l?.say, 400), eq: str(l?.eq, 400) })).filter((l) => l.say || l.eq).slice(0, 16) : [],
+    summary: str(x.summary, 300),
+    refs: Array.isArray(x.refs) ? x.refs.map((r) => str(r, 40)).filter(Boolean).slice(0, 6) : [],
     why: str(x.why, 300),
     lines: Array.isArray(x.lines) ? x.lines.map((l) => str(l, 160)).filter(Boolean).slice(0, 12) : [],
     evidence: EVIDENCE.includes(x.evidence as Evidence) ? (x.evidence as Evidence) : "explained",
@@ -262,12 +291,27 @@ function parseGenFactor(x: Record<string, unknown>, i: number, prefix: string): 
 function parseGenFormula(f: Record<string, unknown>): GenFormula {
   const st = (f.statement ?? {}) as Record<string, unknown>;
   const list = (v: unknown, prefix: string) => (Array.isArray(v) ? (v as Record<string, unknown>[]).filter((x) => x && typeof x === "object").slice(0, 12).map((x, i) => parseGenFactor(x, i, prefix)) : []);
-  const why = Array.isArray(f.why) ? f.why.map((p) => str(p, 1200)).filter(Boolean).slice(0, 6) : [];
+  const why = Array.isArray(f.why)
+    ? (f.why as Record<string, unknown>[])
+        .filter((q) => q && typeof q === "object")
+        .map((q, i) => ({
+          id: `q.${str(q.id, 30).replace(/[^A-Za-z0-9._-]/g, "") || i + 1}`,
+          q: str(q.q, 200),
+          a: str(q.a, 300),
+          points: Array.isArray(q.points) ? q.points.map((p) => str(p, 400)).filter(Boolean).slice(0, 10) : [],
+          refs: Array.isArray(q.refs) ? q.refs.map((r) => str(r, 40)).filter(Boolean) : [],
+        }))
+        .filter((q) => q.q && q.a)
+        .slice(0, 6)
+    : [];
   return { title: str(f.title, 60), statement: { ja: str(st.ja, 300), tex: str(st.tex, 600) }, why, factors: list(f.factors, "f."), route: list(f.route, "r.") };
 }
 
 /** 式のページの部品を教材の形に。theorem の名前は Lean の宣言に、数表は図にする */
 function formulaFromGen(g: GenFormula, decls: string[], figures: FigureContent[]): FormulaContent {
+  // AI の案の id は部品に "f."・段に "r." を付けて取り込んだので、refs もそれに合わせる（見つからない参照は捨てる）
+  const ids = new Set([...g.factors, ...g.route].map((x) => x.id));
+  const refId = (r: string) => [r, `f.${r}`, `r.${r}`].find((c) => ids.has(c));
   const declOf = (name: string) => (name ? decls.find((d) => d === name || d.endsWith(`.${name}`)) : undefined);
   const conv = (x: GenFactor): FormulaFactor => {
     const decl = declOf(x.theorem);
@@ -278,6 +322,10 @@ function formulaFromGen(g: GenFormula, decls: string[], figures: FigureContent[]
       expr: x.expr,
       ...(x.tex && g.statement.tex.includes(x.tex) ? { tex: x.tex } : {}),
       means: x.means,
+      ...(x.title ? { title: x.title } : {}),
+      ...(x.steps.length ? { steps: x.steps.map((l) => ({ ...(l.say ? { say: l.say } : {}), ...(l.eq ? { eq: l.eq } : {}) })) } : {}),
+      ...(x.summary ? { summary: x.summary } : {}),
+      ...(x.refs.length ? { refs: x.refs.map(refId).filter((r): r is string => !!r) } : {}),
       ...(x.why ? { why: x.why } : {}),
       evidence: x.evidence,
       ...(x.explain ? { explain: x.explain } : {}),
@@ -291,7 +339,7 @@ function formulaFromGen(g: GenFormula, decls: string[], figures: FigureContent[]
     id: "gen",
     title: g.title,
     statement: g.statement,
-    ...(g.why.length ? { why: g.why } : {}),
+    ...(g.why.length ? { why: g.why.map((q) => ({ id: q.id, q: q.q, a: q.a, points: q.points, ...(q.refs.length ? { refs: q.refs.map(refId).filter((r): r is string => !!r) } : {}) })) } : {}),
     decls,
     factors: g.factors.map(conv),
     ...(g.route.length ? { route: g.route.map(conv) } : {}),
