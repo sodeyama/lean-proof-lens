@@ -4,9 +4,11 @@
  *
  * ここは表示にも実行環境にも依存しない。Lean への問い合わせ（#check・#print）の結果は NameInfo として外から渡す。
  */
-import { DEFINITIONS, definitionsIn, type Definition } from "./definitions.ts";
+import { DEFINITIONS, definitionsIn, termsIn, type Definition } from "./definitions.ts";
 import { glossForCode, LEMMA_GLOSS, TACTIC_GLOSS } from "./leanGloss.ts";
 import { findFactor, formulaRows, pageFormula, pageOf } from "./lesson.ts";
+
+const CIRCLED_NUM = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
 import type { Evidence, FormulaFactor, Lesson } from "./types.ts";
 
 export type Focus =
@@ -25,7 +27,7 @@ export type LensItem =
   | { kind: "focus"; focus: Focus; label: string; tag: LensTag; note?: string; evidence?: Evidence }
   | { kind: "lesson"; index: number; label: string };
 
-export type LensTag = "手" | "補題" | "定義" | "仮定" | "タクティク" | "状態" | "名前" | "部品";
+export type LensTag = "手" | "補題" | "定義" | "仮定" | "タクティク" | "状態" | "名前" | "部品" | "段" | "問い" | "用語";
 
 /** 確かさの印の言葉 */
 export const EVIDENCE_LABEL: Record<Evidence, string> = { proved: "Lean で証明", sampled: "数値で確認", definition: "定義", explained: "説明のみ" };
@@ -205,6 +207,19 @@ export function lensItems(focus: Focus, ctx: LensContext, stepIndex: number): Le
       const x = f ? findFactor(f, focus.id) : undefined;
       if (!x) return [];
       const items: LensItem[] = (x.children ?? []).map((c) => factorItem(c));
+      // 関係する段・部品・問い（その場で入れ子に開く）
+      const rows = f ? formulaRows(f) : [];
+      for (const r of x.refs ?? []) {
+        const k = rows.findIndex((y) => y.id === r);
+        const y = rows[k];
+        if (!y || y.id === x.id) continue;
+        const tag = y.role === "step" ? "段" : y.role === "question" ? "問い" : "部品";
+        items.push({ kind: "focus", focus: { kind: "factor", id: y.id }, label: y.role === "step" ? `${CIRCLED_NUM[k] ?? ""} ${y.title ?? y.expr}` : y.expr, tag, note: y.role === "step" ? y.expr : y.means, evidence: y.evidence });
+      }
+      // 説明の文に出てくる用語（定義を開く）
+      const prose = [x.means, x.why, x.summary, x.explain, ...(x.steps ?? []).map((l) => l.say ?? "")].filter(Boolean).join("\n");
+      // 右の欄には定義の書き出し（一文目）を出す。開くと定義のカード（説明・例・反例・使っている教材）
+      for (const d of termsIn(prose)) items.push({ kind: "focus", focus: { kind: "def", key: d.key }, label: d.title, tag: "用語", note: d.paper.split(/(?<=。)/)[0] });
       // 証明した宣言の手：開くと、その手の前後の状態と、なぜ正当か
       for (const d of x.decls ?? []) {
         lesson.steps
@@ -263,7 +278,9 @@ export function lessonsUsingDefinition(d: Definition, lessons: Lesson[]): number
     const code = l.proof.source.replace(/\/-[\s\S]*?-\//g, "").replace(/--.*$/gm, "");
     const text = `${code}\n${l.steps.flatMap((s) => s.proof.goalsBefore.map((g) => g.pp)).join("\n")}`;
     const hit = names.some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n.replace(/\./g, "\\.")}(?![A-Za-z0-9_])`).test(text)) || symbols.some((n) => text.includes(n));
-    return hit ? [i] : [];
+    // 式のページの用語は、説明の文に出てくるかでも探す
+    const prose = d.words?.length ? JSON.stringify(l.content.formulas ?? []).toLowerCase() : "";
+    return hit || (d.words ?? []).some((w) => prose.includes(w.toLowerCase())) ? [i] : [];
   });
 }
 

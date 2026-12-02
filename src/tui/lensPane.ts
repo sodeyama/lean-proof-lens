@@ -36,7 +36,7 @@ const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
 
 const PILL: Record<string, string> = {
   定理: "#8fc1ff", 補題: "#f3cf7a", 定義: "#7fd6e8", 仮定: "#a6e3a1", タクティク: "#d7a6f0", 状態: "#5b616d", 手: "#a6e3a1", 名前: "#cfd3da", 教材: "#82d99a",
-  式: "#f0a6dd", 部品: "#f0a6dd",
+  式: "#f0a6dd", 部品: "#f0a6dd", 段: "#f5c451", 問い: "#f5c451", 用語: "#7fd6e8",
   // 確かさの印
   "Lean で証明": "#82d99a", 数値で確認: "#f3cf7a", 説明のみ: "#3b404b",
 };
@@ -212,13 +212,6 @@ function cardLines(f: FormulaContent, x: FormulaFactor, lesson: Lesson, state: V
   const sec = (t: string) => out.push([], [{ text: `  ${t}`, color: "#7b818d", bold: true }]);
   const text = (t: string, lead: Seg = { text: "    " }, base: Omit<Seg, "text"> = {}) => out.push(...wrapW([lead, ...paperSegs(t, w - 6, base)], w, "    "));
   const eq = (tex: string) => out.push(...displayMath(tex, state, w).map((l) => [{ text: "    " }, ...l]));
-  const nameOf = (id: string) => {
-    const rows = formulaRows(f);
-    const k = rows.findIndex((r) => r.id === id);
-    const r = rows[k];
-    if (!r) return id;
-    return r.role === "step" ? `${CIRCLED[k] ?? ""} ${r.title ?? r.expr}` : r.role === "question" ? `${r.expr}` : `部品 ${r.expr}`;
-  };
   if (x.role === "question") {
     out.push(...wrapW([{ text: "  答え  ", color: C.hl, bold: true }, ...paperSegs(x.means, w - 8, { bold: true })], w, "        "));
     sec("要点");
@@ -253,10 +246,7 @@ function cardLines(f: FormulaContent, x: FormulaFactor, lesson: Lesson, state: V
     sec("確かさ");
     out.push([{ text: "    " }, pill(EVIDENCE_LABEL[x.evidence]), { text: "  " }, { text: x.evidence === "proved" ? "Lean で証明した段。手は下の「さらに開く」で一つずつ開ける" : x.evidence === "sampled" ? "Lean では証明していない。図や数表で、計算した値が合うことを見せる" : x.evidence === "definition" ? "定義（Mathlib の名前につながる）" : "Lean では証明していない（説明のみ）", color: "#9aa0ab" }]);
   }
-  if (x.refs?.length) {
-    sec(x.role === "question" ? "答えの出どころ（導出の段・部品）" : "関係する部品・段");
-    for (const r of x.refs) out.push([{ text: "    → ", color: "#7fd6e8" }, { text: nameOf(r), color: "#7fd6e8" }]);
-  }
+  // 関係する段・部品・用語・Lean の手は、カードの下に「この段が使うもの」として並び、その場で開ける
   out.push([]);
   return out;
 }
@@ -326,11 +316,12 @@ function litFactor(ctx: LensContext, f: FormulaContent, chain: OpenLevel[], curs
 function itemCols(it: LensItem): { tag: string; left: string; right: string } {
   if (it.kind === "lesson") return { tag: "教材", left: "教材を開く", right: it.label };
   const f = it.focus;
+  if (f.kind === "def" && it.tag === "用語") return { tag: "用語", left: it.label, right: it.note ?? "" };
   if (f.kind === "def") return { tag: "定義", left: it.note ?? leanNameOfDefinition(DEFINITIONS.find((d) => d.key === f.key)!) ?? "", right: it.label };
   if (f.kind === "name") return { tag: it.tag, left: f.name, right: it.note ?? "" };
   if (f.kind === "tactic") return { tag: "タクティク", left: f.name, right: it.note ?? "" };
   if (f.kind === "goals") return { tag: "状態", left: "仮定とゴールの全部", right: "前後の差分・読み・なぜ正当か" };
-  if (f.kind === "factor") return { tag: it.tag === "部品" && it.evidence ? EVIDENCE_LABEL[it.evidence] : "部品", left: it.label, right: it.note ?? "" };
+  if (f.kind === "factor") return { tag: it.tag === "部品" && it.evidence ? EVIDENCE_LABEL[it.evidence] : it.tag, left: it.label, right: it.note ?? "" };
   if (f.kind === "step") return { tag: "手", left: it.label, right: it.note ?? "" };
   return { tag: "仮定", left: it.label, right: it.note ?? "" }; // 仮定（定理の仮定か、前の手で作ったもの）
 }
@@ -502,7 +493,9 @@ export function lensLines(
     }
     const items = lensItems(level.focus, ctx, state.stepIndex);
     if (items.length > 0) {
-      const head = level.focus.kind === "step" ? "この一手が使うもの" : level.focus.kind === "factor" ? "さらに開く（部品・手・名前）" : "さらに開く";
+      // 見出しは「この〇〇が使うもの」でそろえる（定理の手・導出の段・部品）
+      const fx = level.focus.kind === "factor" ? (() => { const f = pageFormula(lesson, state.stepIndex); return f ? findFactor(f, (level.focus as { id: string }).id) : undefined; })() : undefined;
+      const head = level.focus.kind === "step" ? "この一手が使うもの" : fx?.role === "step" ? "この段が使うもの" : fx?.role === "question" ? "この問いの出どころ" : fx ? "この部品が使うもの" : "さらに開く";
       push([...rails, ...fill([{ text: head, color: "#7b818d", bold: true }], ilw, LENS.leanBg), { text: "   ", bg: LENS.paperBg }, ...fill([{ text: "紙では", color: "#7b818d", bold: true }], irw, LENS.paperBg)]);
     }
     items.forEach((it, i) => {

@@ -112,7 +112,7 @@ describe("式の lens：導出が主軸（段・問い・部品）", () => {
     const open = text(lensLines(ctx, [{ focus: { kind: "factor", id: q.id }, from: k }], [k], state, 140, 400, false));
     expect(open).toContain("答え");
     expect(open).toContain(q.points[0]!.slice(0, 8));
-    if (q.refs?.length) expect(open).toContain("答えの出どころ");
+    if (q.refs?.length) expect(open).toContain("この問いの出どころ");
   });
 
   it("導出の段・問い・部品のなぜが欠けたり、refs の先が無かったりすると、読み込みで止まる", () => {
@@ -127,6 +127,43 @@ describe("式の lens：導出が主軸（段・問い・部品）", () => {
     expect(errs).toMatch(/問い・一言の答え・要点のそろった問いを 2 つ以上/);
     expect(errs).toMatch(/部品 .+ の why（なぜこの形か）が無い/);
     expect(errs).toMatch(/refs nope が無い/);
+  });
+});
+
+describe("式の lens：カードから深く開く（定理の手と同じ操作）", async () => {
+  const { activate, lensItems } = await import("../src/core/lens.ts");
+  const all = lessons();
+  const l = all.find((x) => x.content.id === "metropolis-hastings")!;
+  const ctx = { lessons: all, lesson: l, infos: {} };
+  const f = l.content.formulas![0]!;
+  const state = { ...initialState(all.indexOf(l)), stepIndex: 0, showTexSource: true };
+
+  it("段のカードの下に「この段が使うもの」：関係する段、文中の用語（定義を開く）。用語を開くと定義のカード", () => {
+    const k = 0; // 最初の段
+    const x = f.route![0]!;
+    const items = lensItems({ kind: "factor", id: x.id }, ctx, 0);
+    const tags = items.map((i) => (i.kind === "focus" ? `${i.tag}:${i.label}` : ""));
+    expect(tags.some((t) => t.startsWith("用語:") && t.includes("定常分布"))).toBe(true);
+    expect(tags.some((t) => t.startsWith("段:"))).toBe(true);
+    const out = text(lensLines(ctx, [{ focus: { kind: "factor", id: x.id }, from: k }], [k], state, 140, 600, false));
+    expect(out).toContain("この段が使うもの");
+    // 用語を選んで開くと、入れ子で定義のカードが出る
+    const j = items.findIndex((i) => i.kind === "focus" && i.focus.kind === "def");
+    const m = activate(ctx, [{ focus: { kind: "factor", id: x.id }, from: k }], [k, j], 0);
+    expect(m.chain).toHaveLength(2);
+    expect(m.chain[1]!.focus.kind).toBe("def");
+    const deep = text(lensLines(ctx, m.chain, m.cursor, state, 140, 900, false));
+    expect(deep).toMatch(/定常分布/);
+  });
+
+  it("関係する段は、その場で入れ子に開く", () => {
+    const x = f.route![0]!;
+    const items = lensItems({ kind: "factor", id: x.id }, ctx, 0);
+    const j = items.findIndex((i) => i.kind === "focus" && i.tag === "段");
+    const m = activate(ctx, [{ focus: { kind: "factor", id: x.id }, from: 0 }], [0, j], 0);
+    expect(m.chain[1]!.focus.kind).toBe("factor");
+    const deep = text(lensLines(ctx, m.chain, m.cursor, state, 140, 900, false));
+    expect(deep).toContain("なぜこの段が要るか");
   });
 });
 
