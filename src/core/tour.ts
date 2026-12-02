@@ -4,6 +4,7 @@
  * AI の返答の行番号は、実在する範囲かを検査してから使う。固定ヒントでも、教材の説明から段を作る。
  */
 import { inlineToPlain } from "./tex.ts";
+import { tr } from "./i18n.ts";
 import type { JoinedStep } from "./types.ts";
 
 export type TourFocus =
@@ -89,11 +90,19 @@ export function fixedTour(step: JoinedStep): Tour {
   const r = step.proof.range;
   const lines = { kind: "lines", start: r.start.line, end: r.end.line } as const;
   const steps: TourStep[] = [
-    { title: "紙の証明では", explain: step.content.text, focus: lines, tex: step.tex[0]?.tex ?? null },
-    { title: "前の状態", explain: `この一手の前に示すべきことは、下の ⊢ の右です。${step.proof.goalsBefore.length > 1 ? `ゴールは ${step.proof.goalsBefore.length} つあります。` : ""}`, focus: { kind: "goals", which: "before" }, tex: null },
-    { title: "Lean の書き方", explain: step.content.syntax, focus: lines, tex: null },
-    { title: "何が変わったか", explain: step.content.changed, focus: { kind: "goals", which: "after" }, tex: null },
-    { title: "なぜ正当か", explain: step.content.why, focus: lines, tex: step.tex[1]?.tex ?? null },
+    { title: tr("紙の証明では", "On paper"), explain: step.content.text, focus: lines, tex: step.tex[0]?.tex ?? null },
+    {
+      title: tr("前の状態", "Before"),
+      explain: tr(
+        `この一手の前に示すべきことは、下の ⊢ の右です。${step.proof.goalsBefore.length > 1 ? `ゴールは ${step.proof.goalsBefore.length} つあります。` : ""}`,
+        `Before this step, what to prove is the right of ⊢ below.${step.proof.goalsBefore.length > 1 ? ` There are ${step.proof.goalsBefore.length} goals.` : ""}`,
+      ),
+      focus: { kind: "goals", which: "before" },
+      tex: null,
+    },
+    { title: tr("Lean の書き方", "How it is written in Lean"), explain: step.content.syntax, focus: lines, tex: null },
+    { title: tr("何が変わったか", "What changed"), explain: step.content.changed, focus: { kind: "goals", which: "after" }, tex: null },
+    { title: tr("なぜ正当か", "Why it is valid"), explain: step.content.why, focus: lines, tex: step.tex[1]?.tex ?? null },
   ];
   return { target: "lesson", steps: steps.filter((s) => inlineToPlain(s.explain).trim() !== "") };
 }

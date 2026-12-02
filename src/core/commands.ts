@@ -2,6 +2,7 @@
  * 音声・テキストの入力を、許可した構造化コマンド（allowlist）か質問に振り分ける。
  * 音声の文字起こしも手入力も、同じこの関数を通る。
  */
+import { tr } from "./i18n.ts";
 import { diagramRegionIds, findStep, pageOf } from "./lesson.ts";
 import type { Lesson } from "./types.ts";
 
@@ -25,18 +26,18 @@ export type Parsed =
 export function validateCommand(raw: unknown, lesson: Lesson): { ok: true; command: Command } | { ok: false; reason: string } {
   const c = raw as { name?: unknown; stepId?: unknown; regionId?: unknown } | null;
   if (!c || typeof c.name !== "string" || !(COMMAND_NAMES as readonly string[]).includes(c.name)) {
-    return { ok: false, reason: "許可されていない操作です" };
+    return { ok: false, reason: tr("許可されていない操作です", "That action is not allowed") };
   }
   if (c.name === "go_to_step") {
     if (typeof c.stepId !== "string" || !findStep(lesson, c.stepId)) {
-      return { ok: false, reason: `そのステップはありません（${String(c.stepId)}）` };
+      return { ok: false, reason: tr(`そのステップはありません（${String(c.stepId)}）`, `No such step (${String(c.stepId)})`) };
     }
     return { ok: true, command: { name: "go_to_step", stepId: c.stepId } };
   }
   if (c.name === "highlight_diagram") {
     if (c.regionId !== undefined) {
       if (typeof c.regionId !== "string" || !diagramRegionIds(lesson.content).includes(c.regionId)) {
-        return { ok: false, reason: `図にその領域はありません（${String(c.regionId)}）` };
+        return { ok: false, reason: tr(`図にその領域はありません（${String(c.regionId)}）`, `The figure has no region ${String(c.regionId)}`) };
       }
       return { ok: true, command: { name: "highlight_diagram", regionId: c.regionId } };
     }
@@ -60,6 +61,9 @@ const NEXT = /^(次|つぎ)(の(一手|いって|言って|ステップ|手))?(�
 const PREV = /^((一つ|ひとつ|1つ|一個)?(前|まえ)(の(一手|ステップ|手))?(へ|に)?(戻って|戻る|もどって|移動)?|(一つ|ひとつ|1つ)?(戻って|もどって|戻る))$/u;
 const BACK = /^(履歴|さっき(の(ところ|所|場所))?)(を|に|へ)?(戻って|戻す|もどって|戻る|戻)$/u;
 const GOTO = /^(ステップ|すてっぷ|step)\s*([0-9]+|[A-Za-z0-9_.\-]+)\s*(へ|に)?(移動|行って|いって|飛んで|とんで|進んで)?$|^([0-9]+)\s*(番|番目)(の(一手|ステップ))?(へ|に)?(移動|行って|いって|飛んで)?$/u;
+/** 英語の移動の語（「next step」「go back」など。core は空白を除いてある） */
+const NEXT_EN = /^(go(to)?)?(the)?next(step)?(please)?$/iu;
+const PREV_EN = /^(goback|(go(to)?)?(the)?prev(ious)?(step)?|back(onestep)?)(please)?$/iu;
 const DIAGRAM = /^図(を|の)?(強調|ハイライト|光らせ(て)?|目立たせ(て)?|ひからせ(て)?)/u;
 /** 移動の語と質問の語が両方ある（「次の一手を説明して」など）→ 聞き返す */
 const NAV_WORD = /(次|つぎ|前の|戻|もど|ステップ\s*[0-9]+)/u;
@@ -67,7 +71,7 @@ const NAV_WORD = /(次|つぎ|前の|戻|もど|ステップ\s*[0-9]+)/u;
 /** stepIndex：いまの手。「/go 3」「3 番目へ」は、いまの定理（ページ）の中の 3 手目 */
 export function parseInput(input: string, lesson: Lesson, stepIndex = 0): Parsed {
   const text = normalize(input);
-  if (text === "") return { kind: "reject", reason: "入力が空です" };
+  if (text === "") return { kind: "reject", reason: tr("入力が空です", "Nothing was entered") };
 
   // 明示的なコマンド
   if (text.startsWith("/")) {
@@ -91,8 +95,8 @@ export function parseInput(input: string, lesson: Lesson, stepIndex = 0): Parsed
       case "quit": case "q": return { kind: "meta", name: "quit" };
       case "write": case "w": return { kind: "meta", name: "write" };
       case "review": return { kind: "meta", name: "review" };
-      case "make": return arg ? { kind: "meta", name: "make", arg: text.replace(/^\/make\s+/, "") } : { kind: "reject", reason: "/make のあとに、作りたい教材の内容を書いてください（例：/make 偶数どうしの和は偶数）" };
-      default: return { kind: "reject", reason: `知らないコマンドです: /${head}（/help で一覧）` };
+      case "make": return arg ? { kind: "meta", name: "make", arg: text.replace(/^\/make\s+/, "") } : { kind: "reject", reason: tr("/make のあとに、作りたい教材の内容を書いてください（例：/make 偶数どうしの和は偶数）", "Write what the lesson should cover after /make (e.g. /make the sum of two even numbers is even)") };
+      default: return { kind: "reject", reason: tr(`知らないコマンドです: /${head}（/help で一覧）`, `Unknown command: /${head} (/help lists them)`) };
     }
   }
 
@@ -106,6 +110,8 @@ export function parseInput(input: string, lesson: Lesson, stepIndex = 0): Parsed
   if (/^(書いたの|自分の証明|私の証明|僕の証明)(を)?(見て|チェックして|添削して)$/u.test(core)) return { kind: "meta", name: "review" };
   if (NEXT.test(core)) return { kind: "command", command: { name: "next_step" } };
   if (PREV.test(core)) return { kind: "command", command: { name: "previous_step" } };
+  if (NEXT_EN.test(core)) return { kind: "command", command: { name: "next_step" } };
+  if (PREV_EN.test(core)) return { kind: "command", command: { name: "previous_step" } };
   if (BACK.test(core)) return { kind: "command", command: { name: "history_back" } };
   const g = GOTO.exec(core);
   if (g) return gotoParsed(g[2] ?? g[5] ?? "", lesson, stepIndex);
@@ -117,10 +123,10 @@ export function parseInput(input: string, lesson: Lesson, stepIndex = 0): Parsed
       : { kind: "command", command: { name: "next_step" } };
     return {
       kind: "clarify",
-      prompt: `「${text}」は、移動ですか、それとも質問ですか？`,
+      prompt: tr(`「${text}」は、移動ですか、それとも質問ですか？`, `Is "${text}" a move or a question?`),
       options: [
-        { label: nav.kind === "command" && nav.command.name === "previous_step" ? "一つ戻る" : "次の一手へ移動する", parsed: nav },
-        { label: "いまの一手についての質問として送る", parsed: { kind: "question", text } },
+        { label: nav.kind === "command" && nav.command.name === "previous_step" ? tr("一つ戻る", "Go back one step") : tr("次の一手へ移動する", "Go to the next step"), parsed: nav },
+        { label: tr("いまの一手についての質問として送る", "Send it as a question about this step"), parsed: { kind: "question", text } },
       ],
     };
   }
@@ -131,7 +137,7 @@ function gotoParsed(arg: string, lesson: Lesson, stepIndex: number): Parsed {
   const n = Number(arg);
   const page = pageOf(lesson, stepIndex);
   const step = Number.isInteger(n) && n >= 1 ? (n <= page.count ? lesson.steps[page.first + n - 1] : undefined) : findStep(lesson, arg);
-  if (!step) return { kind: "reject", reason: `そのステップはありません（${arg || "番号なし"}）。この定理は 1〜${page.count} 手、または stepId を指定してください` };
+  if (!step) return { kind: "reject", reason: tr(`そのステップはありません（${arg || "番号なし"}）。この定理は 1〜${page.count} 手、または stepId を指定してください`, `No such step (${arg || "no number"}). This theorem has steps 1-${page.count}; give a number or a stepId`) };
   return { kind: "command", command: { name: "go_to_step", stepId: step.stepId } };
 }
 

@@ -5,6 +5,7 @@
  * 返答は「読み方・理由・ヒント」から必要なものだけ。返答に Lean コードが含まれても、
  * それは「提案」であり、Lean で検証するまで証明済みとは扱わない。
  */
+import { tr } from "./i18n.ts";
 import { validateCommand, type Command } from "./commands.ts";
 import { findStep } from "./lesson.ts";
 import { fixedTour, parseTour, TOUR_SCHEMA, type Tour } from "./tour.ts";
@@ -328,9 +329,13 @@ export function parseTutorReply(raw: unknown, lesson: Lesson, ctx: { practiceLin
 
 export const FIXED_HINT_PROVIDER_INFO: TutorProviderInfo = {
   id: "fixed",
-  label: "固定ヒント（AI ではない）",
+  get label() {
+    return tr("固定ヒント（AI ではない）", "Fixed hints (not AI)");
+  },
   external: false,
-  destination: "送信しない（教材に書いたヒントを表示するだけ）",
+  get destination() {
+    return tr("送信しない（教材に書いたヒントを表示するだけ）", "Nothing is sent (shows the hints written in the lesson)");
+  },
   isAI: false,
 };
 

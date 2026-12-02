@@ -4,8 +4,9 @@
  *
  * ここは表示にも実行環境にも依存しない。Lean への問い合わせ（#check・#print）の結果は NameInfo として外から渡す。
  */
-import { DEFINITIONS, definitionsIn, termsIn, type Definition } from "./definitions.ts";
-import { glossForCode, LEMMA_GLOSS, TACTIC_GLOSS } from "./leanGloss.ts";
+import { DEFINITIONS, definitionsIn, termsIn, type Definition, localized } from "./definitions.ts";
+import { getLang, tr } from "./i18n.ts";
+import { glossForCode, lemmaGloss, TACTIC_GLOSS, tacticGloss } from "./leanGloss.ts";
 import { findFactor, formulaRows, pageFormula, pageOf } from "./lesson.ts";
 
 const CIRCLED_NUM = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
@@ -29,8 +30,35 @@ export type LensItem =
 
 export type LensTag = "手" | "補題" | "定義" | "仮定" | "タクティク" | "状態" | "名前" | "部品" | "段" | "問い" | "用語";
 
-/** 確かさの印の言葉 */
-export const EVIDENCE_LABEL: Record<Evidence, string> = { proved: "Lean で証明", sampled: "数値で確認", definition: "定義", explained: "説明のみ" };
+/** 確かさの印の言葉（いまの言語） */
+export function evidenceLabel(e: Evidence): string {
+  switch (e) {
+    case "proved":
+      return tr("Lean で証明", "Proved in Lean");
+    case "sampled":
+      return tr("数値で確認", "Checked numerically");
+    case "definition":
+      return tr("定義", "Definition");
+    case "explained":
+      return tr("説明のみ", "Explanation only");
+  }
+}
+
+/** 確かさの印の言葉。引くたびに、いまの言語で返す（evidenceLabel と同じ） */
+export const EVIDENCE_LABEL: Readonly<Record<Evidence, string>> = {
+  get proved() {
+    return evidenceLabel("proved");
+  },
+  get sampled() {
+    return evidenceLabel("sampled");
+  },
+  get definition() {
+    return evidenceLabel("definition");
+  },
+  get explained() {
+    return evidenceLabel("explained");
+  },
+};
 
 export interface LensEntry {
   focus: Focus;
@@ -104,16 +132,16 @@ function nameOrDefItems(names: string[], defs: Definition[], skipDef?: string): 
     if (d) {
       if (seenDefs.has(d.key)) continue;
       seenDefs.add(d.key);
-      items.push({ kind: "focus", focus: { kind: "def", key: d.key }, label: d.title, tag: "定義", note: n });
+      items.push({ kind: "focus", focus: { kind: "def", key: d.key }, label: localized(d).title, tag: "定義", note: n });
       continue;
     }
-    const gloss = LEMMA_GLOSS[n] ?? LEMMA_GLOSS[n.split(".").pop()!];
+    const gloss = lemmaGloss(n);
     items.push({ kind: "focus", focus: { kind: "name", name: n }, label: n, tag: /_/.test(n.split(".").pop()!) ? "補題" : "定義", note: gloss }); // Mathlib の慣習：補題は le_antisymm、定義は upperBounds・IsOpen
   }
   for (const d of defs) {
     if (seenDefs.has(d.key)) continue;
     seenDefs.add(d.key);
-    items.push({ kind: "focus", focus: { kind: "def", key: d.key }, label: d.title, tag: "定義" });
+    items.push({ kind: "focus", focus: { kind: "def", key: d.key }, label: localized(d).title, tag: "定義" });
   }
   return items;
 }
@@ -169,12 +197,12 @@ export function lensItems(focus: Focus, ctx: LensContext, stepIndex: number): Le
       for (const h of hyps) {
         items.push(
           h.from !== null
-            ? { kind: "focus", focus: { kind: "step", index: h.from }, label: `${h.name} : ${h.type}`, tag: "仮定", note: `手 ${pageOf(lesson, h.from).inPage + 1} で得た` }
-            : { kind: "focus", focus: { kind: "hyp", name: h.name, type: h.type, stepIndex: focus.index }, label: `${h.name} : ${h.type}`, tag: "仮定", note: "定理の仮定" },
+            ? { kind: "focus", focus: { kind: "step", index: h.from }, label: `${h.name} : ${h.type}`, tag: "仮定", note: tr(`手 ${pageOf(lesson, h.from).inPage + 1} で得た`, `From step ${pageOf(lesson, h.from).inPage + 1}`) }
+            : { kind: "focus", focus: { kind: "hyp", name: h.name, type: h.type, stepIndex: focus.index }, label: `${h.name} : ${h.type}`, tag: "仮定", note: tr("定理の仮定", "Hypothesis of the theorem") },
         );
       }
-      for (const t of tactics) items.push({ kind: "focus", focus: { kind: "tactic", name: t, stepIndex: focus.index }, label: t, tag: "タクティク", note: TACTIC_GLOSS[t] });
-      items.push({ kind: "focus", focus: { kind: "goals", stepIndex: focus.index }, label: "Lean の状態（仮定とゴールの全部・前後の差分・なぜ正当か）", tag: "状態" });
+      for (const t of tactics) items.push({ kind: "focus", focus: { kind: "tactic", name: t, stepIndex: focus.index }, label: t, tag: "タクティク", note: tacticGloss(t) });
+      items.push({ kind: "focus", focus: { kind: "goals", stepIndex: focus.index }, label: tr("Lean の状態（仮定とゴールの全部・前後の差分・なぜ正当か）", "Lean state (all hypotheses and goals, before/after diff, why it is valid)"), tag: "状態" });
       return items;
     }
     case "hyp": {
@@ -184,7 +212,7 @@ export function lensItems(focus: Focus, ctx: LensContext, stepIndex: number): Le
       const info = infos[focus.name];
       const items: LensItem[] = [];
       const proving = lessonProving(lessons, focus.name);
-      if (proving !== null) items.push({ kind: "lesson", index: proving, label: `教材「${lessons[proving]!.content.title}」でこの定理を一手ずつ証明している` });
+      if (proving !== null) items.push({ kind: "lesson", index: proving, label: tr(`教材「${lessons[proving]!.content.title}」でこの定理を一手ずつ証明している`, `The lesson "${lessons[proving]!.content.title}" proves this theorem step by step`) });
       if (!info || info.kind === "missing") return items;
       const text = `${info.check}\n${info.print ?? ""}`;
       return [...items, ...nameOrDefItems(namesIn(text, info.resolved).slice(0, 10), definitionsIn(text))];
@@ -199,7 +227,7 @@ export function lensItems(focus: Focus, ctx: LensContext, stepIndex: number): Le
         const text = `${info.check}\n${info.print ?? ""}`;
         items.push(...nameOrDefItems(namesIn(text, info.resolved).slice(0, 8), definitionsIn(text), d.key));
       }
-      for (const i of lessonsUsingDefinition(d, lessons).slice(0, 4)) items.push({ kind: "lesson", index: i, label: `この定義を使う教材「${lessons[i]!.content.title}」` });
+      for (const i of lessonsUsingDefinition(d, lessons).slice(0, 4)) items.push({ kind: "lesson", index: i, label: tr(`この定義を使う教材「${lessons[i]!.content.title}」`, `Lesson using this definition: "${lessons[i]!.content.title}"`) });
       return items;
     }
     case "factor": {
@@ -219,7 +247,7 @@ export function lensItems(focus: Focus, ctx: LensContext, stepIndex: number): Le
       // 説明の文に出てくる用語（定義を開く）
       const prose = [x.means, x.why, x.summary, x.explain, ...(x.steps ?? []).map((l) => l.say ?? "")].filter(Boolean).join("\n");
       // 右の欄には定義の書き出し（一文目）を出す。開くと定義のカード（説明・例・反例・使っている教材）
-      for (const d of termsIn(prose)) items.push({ kind: "focus", focus: { kind: "def", key: d.key }, label: d.title, tag: "用語", note: d.paper.split(/(?<=。)/)[0] });
+      for (const d of termsIn(prose)) items.push({ kind: "focus", focus: { kind: "def", key: d.key }, label: localized(d).title, tag: "用語", note: firstSentence(localized(d).paper) });
       // 証明した宣言の手：開くと、その手の前後の状態と、なぜ正当か
       for (const d of x.decls ?? []) {
         lesson.steps
@@ -233,6 +261,11 @@ export function lensItems(focus: Focus, ctx: LensContext, stepIndex: number): Le
     case "goals":
       return [];
   }
+}
+
+/** 文章の一文目（日本語は「。」まで、英語は「. 」まで） */
+function firstSentence(text: string): string {
+  return (getLang() === "en" ? text.split(/(?<=\.)\s+/) : text.split(/(?<=。)/))[0] ?? text;
 }
 
 /** 式の部品を寄れる候補にする */
@@ -294,13 +327,13 @@ export function focusLabel(focus: Focus, lesson: Lesson, stepIndex: number): str
       return `${pageOf(lesson, focus.index).inPage + 1} ${s.content.title}`;
     }
     case "def":
-      return DEFINITIONS.find((d) => d.key === focus.key)?.title ?? focus.key;
+      { const d = DEFINITIONS.find((x) => x.key === focus.key); return d ? localized(d).title : focus.key; }
     case "name":
     case "hyp":
     case "tactic":
       return focus.name;
     case "goals":
-      return "Lean の状態";
+      return tr("Lean の状態", "Lean state");
     case "factor": {
       const f = pageFormula(lesson, stepIndex);
       return (f && findFactor(f, focus.id)?.expr) ?? focus.id;

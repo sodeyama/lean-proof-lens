@@ -4,10 +4,11 @@
 import { diffGoals, type GoalView } from "../core/goalDiff.ts";
 import { glossForCode, isMarkerOrCommentLine, tokenizeLean, type TokenKind } from "../core/leanGloss.ts";
 import { isAutoName, readHyp, readTarget } from "../core/leanReading.ts";
-import { definitionsIn } from "../core/definitions.ts";
+import { definitionsIn, localized } from "../core/definitions.ts";
 import type { ViewState } from "../core/state.ts";
 import type { Lesson } from "../core/types.ts";
 import stringWidth from "string-width";
+import { tr } from "../core/i18n.ts";
 import { plain, sideBySide, wrapSegs, type Line, type Seg } from "./lines.tsx";
 import { C, diagramLines, displayMath, inline } from "./panes.ts";
 
@@ -19,13 +20,13 @@ function goalView(views: GoalView[], width: number, side: "before" | "after", em
   if (views.length === 0) return [plain(`  ${emptyText}`, { color: "green", bold: true })];
   const out: Line[] = [];
   views.forEach((v, i) => {
-    if (views.length > 1) out.push(plain(`  ゴール ${i + 1}/${views.length}`, { dim: true }));
+    if (views.length > 1) out.push(plain(tr(`  ゴール ${i + 1}/${views.length}`, `  Goal ${i + 1}/${views.length}`), { dim: true }));
     for (const h of v.hyps) {
       // 前後で共通の仮定は上にまとめて出したので、ここでは省く
       if (shared.has(`${h.hyp.name}:${h.hyp.type}`)) continue;
       const isNew = h.mark === "new";
       out.push(...wrapSegs([{ text: isNew ? "+ " : "  ", color: "green", bold: true }, { text: h.hyp.name, bold: true, dim: h.hyp.inaccessible, color: isNew ? "green" : undefined }, { text: " : " }, { text: h.hyp.type, color: isNew ? "green" : undefined }], width, "      "));
-      out.push(...wrapSegs([{ text: "    （", dim: true }, { text: readHyp(h.hyp.name, h.hyp.type), dim: true }, { text: isNew ? "。この一手で使えるようになった）" : "）", dim: true }], width, "     "));
+      out.push(...wrapSegs([{ text: tr("    （", "    ("), dim: true }, { text: readHyp(h.hyp.name, h.hyp.type), dim: true }, { text: isNew ? tr("。この一手で使えるようになった）", "; available from this step)") : tr("）", ")"), dim: true }], width, "     "));
     }
     const target: Seg =
       side === "before" && v.mark === "gone"
@@ -34,8 +35,8 @@ function goalView(views: GoalView[], width: number, side: "before" | "after", em
           ? { text: v.goal.target, color: "green", bold: true }
           : { text: v.goal.target, bold: true };
     out.push(...wrapSegs([{ text: "  ⊢ ", color: C.hl, bold: true }, target], width, "    "));
-    out.push(...wrapSegs([{ text: "    読み：", color: C.accent }, { text: readTarget(v.goal.target), bold: side === "after" && v.mark === "new" }], width, "          "));
-    if (/x_\d|✝/.test(v.goal.target)) out.push(plain("    （x_1 などは Lean が自動で付けた名前）", { dim: true }));
+    out.push(...wrapSegs([{ text: tr("    読み：", "    Reading: "), color: C.accent }, { text: readTarget(v.goal.target), bold: side === "after" && v.mark === "new" }], width, "          "));
+    if (/x_\d|✝/.test(v.goal.target)) out.push(plain(tr("    （x_1 などは Lean が自動で付けた名前）", "    (names like x_1 were made up by Lean)"), { dim: true }));
   });
   return out;
 }
@@ -84,19 +85,19 @@ export function stepStateLines(lesson: Lesson, state: ViewState, width: number, 
   const lines: Line[] = [];
   const diff = diffGoals(step.proof.goalsBefore, step.proof.goalsAfter);
   // 前後の状態の差分
-  lines.push([...box("この一手で、示すことがどう変わったか（Lean の出力）", Math.min(width, 56)), { text: `  ${diff.summary}`, color: C.hl, bold: true }]);
+  lines.push([...box(tr("この一手で、示すことがどう変わったか（Lean の出力）", "How this step changes the goal (Lean output)"), Math.min(width, 56)), { text: `  ${diff.summary}`, color: C.hl, bold: true }]);
   lines.push([]);
-  lines.push(...wrapSegs([{ text: "  ⊢ の右が「いま示すこと（ゴール）」、その上に並ぶ「名前 : 内容」が「使ってよい仮定」。赤の取り消し線はこの一手で消えた（示し終えた・言い換えた）もの、緑は新しく出たもの。", dim: true }], width, "  "));
+  lines.push(...wrapSegs([{ text: tr("  ⊢ の右が「いま示すこと（ゴール）」、その上に並ぶ「名前 : 内容」が「使ってよい仮定」。赤の取り消し線はこの一手で消えた（示し終えた・言い換えた）もの、緑は新しく出たもの。", "  Right of ⊢ is what to prove now (the goal); the \"name : content\" lines above it are the hypotheses you may use. Red strikethrough is what this step removed (proved or restated); green is new."), dim: true }], width, "  "));
   lines.push([]);
   const last = lesson.steps.filter((s) => s.proof.decl === step.proof.decl).at(-1);
-  const closed = last?.stepId === step.stepId ? "証明が完了した" : "この枝は閉じた";
+  const closed = last?.stepId === step.stepId ? tr("証明が完了した", "Proof complete") : tr("この枝は閉じた", "This branch is closed");
   // 前の最初のゴールの仮定のうち、後のどのゴールにも同じものがあるものは「共通の仮定」として一度だけ出す
   const key = (h: { name: string; type: string }) => `${h.name}:${h.type}`;
   const firstBefore = diff.before[0]?.goal.hyps ?? [];
   const sharedHyps = firstBefore.filter((h) => diff.after.length > 0 && diff.after.every((a) => a.goal.hyps.some((x) => key(x) === key(h))));
   const shared = new Set(sharedHyps.map(key));
   if (sharedHyps.length > 0) {
-    lines.push(plain("  使ってよい仮定（この一手の前後で同じ）", { bold: true, color: C.accent }));
+    lines.push(plain(tr("  使ってよい仮定（この一手の前後で同じ）", "  Hypotheses you may use (same before and after)"), { bold: true, color: C.accent }));
     for (const h of sharedHyps) {
       lines.push(...wrapSegs([{ text: "    " }, { text: h.name, bold: true, dim: isAutoName(h.name) }, { text: " : " }, { text: h.type }, { text: `   ${readHyp(h.name, h.type)}`, dim: true }], width, "        "));
     }
@@ -104,12 +105,12 @@ export function stepStateLines(lesson: Lesson, state: ViewState, width: number, 
   }
   if (width >= 80) {
     const colW = Math.floor((width - 3) / 2);
-    const left = [plain("  この一手の前に示すこと", { bold: true, color: C.accent }), ...goalView(diff.before, colW, "before", "ゴールなし", shared)];
-    const right = [plain("  この一手の後に示すこと", { bold: true, color: C.accent }), ...goalView(diff.after, colW, "after", closed, shared)];
+    const left = [plain(tr("  この一手の前に示すこと", "  To prove before this step"), { bold: true, color: C.accent }), ...goalView(diff.before, colW, "before", tr("ゴールなし", "No goals"), shared)];
+    const right = [plain(tr("  この一手の後に示すこと", "  To prove after this step"), { bold: true, color: C.accent }), ...goalView(diff.after, colW, "after", closed, shared)];
     lines.push(...sideBySide(left, right, colW, 3));
   } else {
-    lines.push(plain("  この一手の前に示すこと", { bold: true, color: C.accent }), ...goalView(diff.before, width, "before", "ゴールなし", shared));
-    lines.push(plain("  この一手の後に示すこと", { bold: true, color: C.accent }), ...goalView(diff.after, width, "after", closed, shared));
+    lines.push(plain(tr("  この一手の前に示すこと", "  To prove before this step"), { bold: true, color: C.accent }), ...goalView(diff.before, width, "before", tr("ゴールなし", "No goals"), shared));
+    lines.push(plain(tr("  この一手の後に示すこと", "  To prove after this step"), { bold: true, color: C.accent }), ...goalView(diff.after, width, "after", closed, shared));
   }
 
   // いまの手で使ったタクティク・補題の意味と、読み方・この手の数式（まとまりごとに空行を入れて読みやすく）
@@ -118,14 +119,14 @@ export function stepStateLines(lesson: Lesson, state: ViewState, width: number, 
   lines.push([]);
   const glosses = glossForCode(code0);
   if (glosses.length > 0) {
-    lines.push(plain("  この手で使っている Lean の言葉", { bold: true, color: C.accent }));
+    lines.push(plain(tr("  この手で使っている Lean の言葉", "  Lean terms used in this step"), { bold: true, color: C.accent }));
     for (const g of glosses) {
       lines.push(...wrapSegs([{ text: "    " }, { text: g.term, color: g.kind === "tactic" ? "cyan" : "blue", bold: true }, { text: "   " }, { text: g.meaning }], width, "        "));
     }
     lines.push([]);
   }
   if (step.content.syntax) {
-    lines.push(plain("  読み方", { bold: true, color: C.accent }));
+    lines.push(plain(tr("  読み方", "  How to read it"), { bold: true, color: C.accent }));
     lines.push(...wrapSegs([{ text: "    " }, ...inline(step.content.syntax, width - 6)], width, "    "));
     lines.push([]);
   }
@@ -135,11 +136,11 @@ export function stepStateLines(lesson: Lesson, state: ViewState, width: number, 
   }
   // この手に出てくる定義（紙の定義。辞書にあるものだけ。前後の状態のあとに）
   const goalsText = [...step.proof.goalsBefore, ...step.proof.goalsAfter].map((g) => g.pp).join("\n");
-  const defs = definitionsIn(`${code0}\n${goalsText}`).slice(0, 3);
+  const defs = definitionsIn(`${code0}\n${goalsText}`).slice(0, 3).map(localized);
   if (defs.length > 0) {
-    lines.push(plain("  この手に出てくる定義", { bold: true, color: C.accent }));
+    lines.push(plain(tr("  この手に出てくる定義", "  Definitions in this step"), { bold: true, color: C.accent }));
     for (const d of defs) {
-      lines.push(...wrapSegs([{ text: "    " }, { text: d.title, bold: true }, { text: `   （Lean：${d.lean.filter((x) => /[A-Za-z]/.test(x)).join("・") || d.lean[0]}）`, dim: true }], width, "      "));
+      lines.push(...wrapSegs([{ text: "    " }, { text: d.title, bold: true }, { text: tr(`   （Lean：${d.lean.filter((x) => /[A-Za-z]/.test(x)).join("・") || d.lean[0]}）`, `   (Lean: ${d.lean.filter((x) => /[A-Za-z]/.test(x)).join(", ") || d.lean[0]})`), dim: true }], width, "      "));
       lines.push(...wrapSegs([{ text: "      " }, ...inline(d.paper, width - 8)], width, "      "));
     }
     lines.push([]);
@@ -153,8 +154,8 @@ export function stepStateLines(lesson: Lesson, state: ViewState, width: number, 
     notes.push(...wrapSegs([{ text: "    " }, ...inline(text, width - 6)], width, "    "));
     notes.push([]);
   };
-  field("何が変わったか", step.content.changed);
-  field(lesson.generated ? "なぜ（AI）" : "なぜ正当か", step.content.why);
+  field(tr("何が変わったか", "What changed"), step.content.changed);
+  field(lesson.generated ? tr("なぜ（AI）", "Why (AI)") : tr("なぜ正当か", "Why it is valid"), step.content.why);
   const room = height - lines.length;
   lines.push(...notes.slice(0, Math.max(0, room)));
 

@@ -2,6 +2,7 @@
  * 一手の前後の状態（Lean の出力）を比べ、何が消えて何が増えたかを印にする（ステージで色分けする）。
  * 比べるのは表記の文字列（Lean の pretty printer の出力）。意味の同値までは見ない。
  */
+import { tr } from "./i18n.ts";
 import type { Goal, Hyp } from "./types.ts";
 
 export type Mark = "same" | "new" | "gone";
@@ -44,9 +45,9 @@ export function diffGoals(before: Goal[], after: Goal[]): GoalDiff {
   }));
   const newHyps = a.flatMap((g) => g.hyps.filter((h) => h.mark === "new").map((h) => h.hyp.name));
   const parts: string[] = [];
-  if (after.length === 0) parts.push(before.length > 0 ? "ゴールが閉じた" : "ゴールなし");
-  else if (after.length !== before.length) parts.push(`ゴールが ${before.length} つから ${after.length} つになった`);
-  else if (a.some((g) => g.mark === "new")) parts.push("ゴールの形が変わった");
-  if (newHyps.length > 0) parts.push(`仮定 ${[...new Set(newHyps)].join(", ")} が増えた`);
-  return { before: b, after: a, summary: parts.join("・") || "状態は変わらない" };
+  if (after.length === 0) parts.push(before.length > 0 ? tr("ゴールが閉じた", "the goal is closed") : tr("ゴールなし", "no goals"));
+  else if (after.length !== before.length) parts.push(tr(`ゴールが ${before.length} つから ${after.length} つになった`, `${before.length} goal${before.length === 1 ? "" : "s"} became ${after.length}`));
+  else if (a.some((g) => g.mark === "new")) parts.push(tr("ゴールの形が変わった", "the goal changed shape"));
+  if (newHyps.length > 0) parts.push(tr(`仮定 ${[...new Set(newHyps)].join(", ")} が増えた`, `new hypothesis ${[...new Set(newHyps)].join(", ")}`));
+  return { before: b, after: a, summary: parts.join(tr("・", "; ")) || tr("状態は変わらない", "the state is unchanged") };
 }

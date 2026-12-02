@@ -3,7 +3,7 @@
  * Enter で開く。Tab で学習画面との間を行き来する。
  */
 import { curriculumRows, type Curriculum, type PlannedLesson } from "../core/curriculum.ts";
-import { DEFINITIONS } from "../core/definitions.ts";
+import { DEFINITIONS, localized } from "../core/definitions.ts";
 import { definitionsForLesson } from "./definitionPage.ts";
 import type { Lesson } from "../core/types.ts";
 import { pageDecls } from "../core/lesson.ts";
@@ -11,6 +11,7 @@ import { clipLine, plain, sideBySide, wrapSegs, type Line, type Seg } from "./li
 import { texToUnicode } from "../core/tex.ts";
 import { inlineMathSeg } from "./math.ts";
 import { C, inline } from "./panes.ts";
+import { tr } from "../core/i18n.ts";
 
 export interface LessonProgressView {
   visited: string[];
@@ -19,6 +20,11 @@ export interface LessonProgressView {
 }
 
 const GENERATED_COURSE = "チャットから作った教材";
+
+/** 分野・コースの見出しに出す言葉（チャットから作った教材・その他は言語に合わせる。ほかは教材の言葉そのまま） */
+function groupText(text: string): string {
+  return text === GENERATED_COURSE ? tr(GENERATED_COURSE, "Lessons from chat") : text === "その他" ? tr("その他", "Other") : text;
+}
 
 export function courseOf(l: Lesson): string {
   return l.generated ? GENERATED_COURSE : l.content.course ?? "その他";
@@ -117,13 +123,13 @@ export function libraryItems(lessons: Lesson[], curricula: Curriculum[], closed:
     const key = `lesson:${l.content.id}`;
     all.push({ row: { kind: "lesson", key, lessonIndex: i, depth: 0 }, anc });
     // 教材のすぐ下に、その教材で使う定義を並べる（定義は教材とセットで読む）
-    for (const d of definitionsForLesson(l)) all.push({ row: { kind: "def", key: `def:${d.key}@${key}`, defKey: d.key, title: d.title }, anc });
+    for (const d of definitionsForLesson(l).map(localized)) all.push({ row: { kind: "def", key: `def:${d.key}@${key}`, defKey: d.key, title: d.title }, anc });
   }
   // カリキュラムの教材の下の定義
   const out: { row: LibraryRow; anc: string[] }[] = [];
   for (const x of all) {
     out.push(x);
-    if (x.row.kind === "lesson" && x.row.key.startsWith("c:")) for (const d of definitionsForLesson(lessons[x.row.lessonIndex]!)) out.push({ row: { kind: "def", key: `def:${d.key}@${x.row.key}`, defKey: d.key, title: d.title }, anc: x.anc });
+    if (x.row.kind === "lesson" && x.row.key.startsWith("c:")) for (const d of definitionsForLesson(lessons[x.row.lessonIndex]!).map(localized)) out.push({ row: { kind: "def", key: `def:${d.key}@${x.row.key}`, defKey: d.key, title: d.title }, anc: x.anc });
   }
   const parents = new Map<string, string[]>();
   for (const x of out) {
@@ -163,7 +169,7 @@ export function libraryLines(
   let selRow = 0;
   const count = (g: GroupRow): Seg[] => {
     const done = g.lessons.filter((i) => ratio(lessons[i]!) >= 1).length;
-    return [{ text: `  ${g.lessons.length} 本`, dim: true }, ...(done ? [{ text: `・${done} 済`, color: "green" }] : [])];
+    return [{ text: tr(`  ${g.lessons.length} 本`, `  ${g.lessons.length} ${g.lessons.length === 1 ? "lesson" : "lessons"}`), dim: true }, ...(done ? [{ text: tr(`・${done} 済`, ` · ${done} done`), color: "green" }] : [])];
   };
   for (const r of rows) {
     if (r.kind === "field" || r.kind === "course") {
@@ -174,8 +180,8 @@ export function libraryLines(
       if (r.kind === "field") {
         // 分野（学問のカテゴリ）の見出し：色の札
         if (left.length && !closed.has(r.key)) left.push([]);
-        left.push(clipLine([pick, { text: " " }, arrow, { text: ` ${r.text} `, bold: true, color: "black", bg: sel ? "#f5c451" : "#8fc1ff" }, ...count(r)], leftW));
-      } else left.push(clipLine([pick, { text: r.depth ? "   " : " " }, arrow, { text: r.text, bold: true, color: C.accent, inverse: sel }, ...count(r)], leftW));
+        left.push(clipLine([pick, { text: " " }, arrow, { text: ` ${groupText(r.text)} `, bold: true, color: "black", bg: sel ? "#f5c451" : "#8fc1ff" }, ...count(r)], leftW));
+      } else left.push(clipLine([pick, { text: r.depth ? "   " : " " }, arrow, { text: groupText(r.text), bold: true, color: C.accent, inverse: sel }, ...count(r)], leftW));
     } else if (r.kind === "chapter") left.push([{ text: ` ${r.text}`, bold: true }]);
     else if (r.kind === "section") left.push([{ text: `   ${r.text}`, dim: true }]);
     else {
@@ -188,7 +194,7 @@ export function libraryLines(
         continue;
       }
       if (r.kind === "plan") {
-        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: `${indent}＋ ` , dim: true }, { text: r.plan.title, inverse: sel, dim: !sel }, { text: "（予定）", dim: true }], leftW));
+        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: `${indent}＋ ` , dim: true }, { text: r.plan.title, inverse: sel, dim: !sel }, { text: tr("（予定）", " (planned)"), dim: true }], leftW));
         continue;
       }
       if (r.kind !== "lesson") continue;
@@ -203,8 +209,8 @@ export function libraryLines(
             { text: indent },
             mark,
             { text: title, bold: sel, inverse: sel },
-            ...(l.generated ? [{ text: " AI 作", color: C.ai }] : []),
-            ...(r.key === next ? [{ text: " ← 次はこれ", color: C.hl }] : []),
+            ...(l.generated ? [{ text: tr(" AI 作", " by AI"), color: C.ai }] : []),
+            ...(r.key === next ? [{ text: tr(" ← 次はこれ", " ← next"), color: C.hl }] : []),
             { text: "  " },
             ...bar(rr, 6),
           ],
@@ -218,7 +224,7 @@ export function libraryLines(
   const right: Line[] = [];
   const sel = rows.find((r) => "key" in r && r.key === selectedKey);
   if (sel?.kind === "field" || sel?.kind === "course") {
-    right.push([{ text: sel.text, bold: true }, ...count(sel)]);
+    right.push([{ text: groupText(sel.text), bold: true }, ...count(sel)]);
     right.push([]);
     for (const i of sel.lessons) {
       const l = lessons[i]!;
@@ -226,28 +232,50 @@ export function libraryLines(
       right.push(clipLine([{ text: rr >= 1 ? "✓ " : rr > 0 ? "▶ " : "○ ", color: rr >= 1 ? "green" : rr > 0 ? C.hl : undefined, dim: rr === 0 }, { text: l.content.title }, { text: "  " }, ...bar(rr, 6)], rightW));
     }
     right.push([]);
-    right.push(plain(closed.has(sel.key) ? "Enter / l で開く　j/k 選ぶ　Tab 学習画面へ" : "Enter / l で閉じる　h で閉じる　j/k 選ぶ　Tab 学習画面へ", { color: C.hl }));
+    right.push(plain(closed.has(sel.key) ? tr("Enter / l で開く　j/k 選ぶ　Tab 学習画面へ", "Enter / l open  j/k select  Tab study view") : tr("Enter / l で閉じる　h で閉じる　j/k 選ぶ　Tab 学習画面へ", "Enter / l close  h close  j/k select  Tab study view"), { color: C.hl }));
   } else if (sel?.kind === "def") {
-    const d = DEFINITIONS.find((x) => x.key === sel.defKey)!;
-    right.push([{ text: `定義：${d.title}`, bold: true }]);
+    const d = localized(DEFINITIONS.find((x) => x.key === sel.defKey)!);
+    right.push([{ text: tr(`定義：${d.title}`, `Definition: ${d.title}`), bold: true }]);
     right.push([]);
     right.push(...wrapSegs([...inline(d.paper, rightW)], rightW, ""));
     right.push([]);
-    right.push(plain("Enter で、この定義を使う手を開いた形で教材を開く（噛み砕いた説明・例・反例・Lean の定義。Esc で閉じる）", { color: C.hl }));
-    right.push(plain("（すぐ上の教材の中で使っている定義）", { dim: true }));
+    right.push(plain(tr("Enter で、この定義を使う手を開いた形で教材を開く（噛み砕いた説明・例・反例・Lean の定義。Esc で閉じる）", "Enter opens the lesson with a step using this definition expanded (Esc closes)"), { color: C.hl }));
+    right.push(plain(tr("（すぐ上の教材の中で使っている定義）", "(a definition used in the lesson just above)"), { dim: true }));
   } else if (sel?.kind === "plan") {
-    right.push([{ text: sel.plan.title, bold: true }, { text: "  " }, { text: " まだ無い ", color: "black", bg: "yellow" }]);
+    right.push([{ text: sel.plan.title, bold: true }, { text: "  " }, { text: tr(" まだ無い ", " Not yet made "), color: "black", bg: "yellow" }]);
     right.push(plain(sel.section, { dim: true }));
     right.push([]);
-    right.push(...wrapSegs([{ text: "作る内容  ", bold: true, color: C.accent }, { text: sel.plan.topic }], rightW, "          "));
+    right.push(...wrapSegs([{ text: tr("作る内容  ", "Topic  "), bold: true, color: C.accent }, { text: sel.plan.topic }], rightW, tr("          ", "       ")));
     right.push([]);
-    right.push(...wrapSegs([{ text: "Enter でこの節の教材を作る。", color: C.hl, bold: true }, { text: "チューター（claude / codex）が案を作り、常駐の Lean で検証し、受理されたものだけをこの節に入れる（数分）。紙の証明は省略せずに書かせる。説明は AI の提案で未検証、ゴールは Lean の出力。" }], rightW, ""));
+    right.push(...wrapSegs(
+        [
+          { text: tr("Enter でこの節の教材を作る。", "Enter makes the lesson for this section. "), color: C.hl, bold: true },
+          {
+            text: tr(
+              "チューター（claude / codex）が案を作り、常駐の Lean で検証し、受理されたものだけをこの節に入れる（数分）。紙の証明は省略せずに書かせる。説明は AI の提案で未検証、ゴールは Lean の出力。",
+              "The tutor (claude / codex) drafts it, the resident Lean checks it, and only an accepted draft is added here (a few minutes). The paper proof is written in full. Explanations are AI suggestions and unverified; goals are Lean's output.",
+            ),
+          },
+        ],
+        rightW,
+        "",
+      ),
+    );
   } else if (sel?.kind === "lesson") {
     right.push(...lessonCard(lessons, sel.lessonIndex, progress, rightW));
   }
 
   const planCount = rows.filter((r) => r.kind === "plan").length;
-  const head: Line[] = [[{ text: "教材", bold: true, color: C.accent }, { text: `  ${lessons.length} 本・予定 ${planCount} 節（各教材の下の 📖 は、その教材で使う定義）`, dim: true }], [{ text: "─".repeat(width), dim: true }]];
+  const head: Line[] = [
+    clipLine(
+      [
+        { text: tr("教材", "Lessons"), bold: true, color: C.accent },
+        { text: tr(`  ${lessons.length} 本・予定 ${planCount} 節（各教材の下の 📖 は、その教材で使う定義）`, `  ${lessons.length} lessons · ${planCount} planned sections (📖 marks a definition the lesson above uses)`), dim: true },
+      ],
+      width,
+    ),
+    [{ text: "─".repeat(width), dim: true }],
+  ];
   // 選んだ行が見えるように、左の列を必要ならずらす
   const room = height - head.length;
   const top = Math.max(0, Math.min(selRow - Math.floor(room / 2), left.length - room));
@@ -261,8 +289,8 @@ function lessonCard(lessons: Lesson[], index: number, progress: Record<string, L
   right.push([
     { text: l.content.title, bold: true },
     { text: "  " },
-    l.proof.report.verified ? { text: " Lean 検証済み ", color: "black", bg: "green" } : { text: " Lean 未通過 ", color: "white", bg: "red" },
-    ...(l.generated ? [{ text: " 説明は AI・未検証 ", color: "black", bg: "yellow" }] : []),
+    l.proof.report.verified ? { text: tr(" Lean 検証済み ", " Verified by Lean "), color: "black", bg: "green" } : { text: tr(" Lean 未通過 ", " Not passed by Lean "), color: "white", bg: "red" },
+    ...(l.generated ? [{ text: tr(" 説明は AI・未検証 ", " Explanations by AI, unverified "), color: "black", bg: "yellow" }] : []),
   ]);
   right.push([]);
   for (const part of l.content.parts) {
@@ -272,17 +300,34 @@ function lessonCard(lessons: Lesson[], index: number, progress: Record<string, L
   }
   right.push([]);
   if (l.content.learn?.length) {
-    right.push(plain("学ぶこと", { bold: true, color: C.accent }));
-    for (const x of l.content.learn) right.push(...wrapSegs([{ text: "  ・" }, { text: x }], rightW, "    "));
+    right.push(plain(tr("学ぶこと", "What you learn"), { bold: true, color: C.accent }));
+    for (const x of l.content.learn) right.push(...wrapSegs([{ text: tr("  ・", "  • ") }, { text: x }], rightW, "    "));
   }
   const pre = (l.content.prerequisites ?? []).map((id) => lessons.find((x) => x.content.id === id)?.content.title ?? id);
-  if (pre.length) right.push(...wrapSegs([{ text: "前提  ", bold: true, color: C.accent }, { text: pre.join("、") }], rightW, "      "));
-  right.push(...wrapSegs([{ text: "分量  ", bold: true, color: C.accent }, { text: `${pageDecls(l).length > 1 ? `定理 ${pageDecls(l).length} つ・` : ""}${l.steps.length} 手${l.content.minutes ? `・約 ${l.content.minutes} 分` : ""}` }], rightW, "      "));
-  right.push([{ text: "記録  ", bold: true, color: C.accent }, { text: p ? `${p.visited.length}/${l.steps.length} 手を読んだ・確認の質問に ${p.checks} 回答えた` : "まだ開いていない" }]);
-  const defs = definitionsForLesson(l);
-  if (defs.length) right.push(...wrapSegs([{ text: "使う定義  ", bold: true, color: C.accent }, { text: defs.map((d) => `📖 ${d.title}`).join("  ") }], rightW, "          "));
+  const nDecls = pageDecls(l).length;
+  const ind = tr("      ", "            ");
+  if (pre.length) right.push(...wrapSegs([{ text: tr("前提  ", "Requires    "), bold: true, color: C.accent }, { text: pre.join(tr("、", ", ")) }], rightW, ind));
+  const amount = tr(
+    `${nDecls > 1 ? `定理 ${nDecls} つ・` : ""}${l.steps.length} 手${l.content.minutes ? `・約 ${l.content.minutes} 分` : ""}`,
+    `${nDecls > 1 ? `${nDecls} theorems · ` : ""}${l.steps.length} steps${l.content.minutes ? ` · about ${l.content.minutes} min` : ""}`,
+  );
+  right.push(...wrapSegs([{ text: tr("分量  ", "Length      "), bold: true, color: C.accent }, { text: amount }], rightW, ind));
+  right.push([
+    { text: tr("記録  ", "Progress    "), bold: true, color: C.accent },
+    { text: p ? tr(`${p.visited.length}/${l.steps.length} 手を読んだ・確認の質問に ${p.checks} 回答えた`, `Read ${p.visited.length}/${l.steps.length} steps · answered ${p.checks} check ${p.checks === 1 ? "question" : "questions"}`) : tr("まだ開いていない", "Not opened yet") },
+  ]);
+  const defs = definitionsForLesson(l).map(localized);
+  if (defs.length) right.push(...wrapSegs([{ text: tr("使う定義  ", "Definitions "), bold: true, color: C.accent }, { text: defs.map((d) => `📖 ${d.title}`).join("  ") }], rightW, tr("          ", "            ")));
   right.push([]);
-  right.push(plain(`Enter / l ${p?.lastStepId ? "続きから開く" : "開く"}　j/k 選ぶ　h このコースを閉じる　gg/G 最初/最後　Tab 学習画面へ`, { color: C.hl }));
-  right.push(plain("「〇〇の教材を作って」と話す・打つと、新しい教材を作れる", { dim: true }));
+  right.push(
+    plain(
+      tr(
+        `Enter / l ${p?.lastStepId ? "続きから開く" : "開く"}　j/k 選ぶ　h このコースを閉じる　gg/G 最初/最後　Tab 学習画面へ`,
+        `Enter / l ${p?.lastStepId ? "resume" : "open"}  j/k select  h close course  gg/G first/last  Tab study view`,
+      ),
+      { color: C.hl },
+    ),
+  );
+  right.push(plain(tr("「〇〇の教材を作って」と話す・打つと、新しい教材を作れる", "Say or type \"make a lesson on …\" to create a new lesson"), { dim: true }));
   return right;
 }

@@ -2,6 +2,7 @@
  * claude / codex の CLI をチューターとして呼ぶ（Node 専用）。
  * Web 版では、この層をサーバー側に置き、ブラウザには API キーも CLI も渡さない。
  */
+import { tr } from "../core/i18n.ts";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -69,9 +70,9 @@ export function createClaudeProvider(getLesson: (id: string) => Lesson | undefin
   return {
     generate: (system, prompt, schema, signal) => structured(system, prompt, schema, signal, Math.max(TIMEOUT_MS, 300_000)),
     id: "claude",
-    label: `Claude（claude -p${model ? ` --model ${model}` : ""}）`,
+    label: tr(`Claude（claude -p${model ? ` --model ${model}` : ""}）`, `Claude (claude -p${model ? ` --model ${model}` : ""})`),
     external: true,
-    destination: "質問・選択中の一手の Lean コードと前後の状態・教材の説明を Anthropic に送る",
+    destination: tr("質問・選択中の一手の Lean コードと前後の状態・教材の説明を Anthropic に送る", "Sends your question, the selected step's Lean code and states, and the lesson text to Anthropic"),
     isAI: true,
     async ask(req: TutorRequest, signal?: AbortSignal) {
       const lesson = getLesson(req.lessonId);
@@ -120,9 +121,9 @@ export function createCodexProvider(getLesson: (id: string) => Lesson | undefine
   return {
     generate: (system, prompt, schema, signal) => structured(system, prompt, schema, signal, Math.max(TIMEOUT_MS, 300_000)),
     id: "codex",
-    label: `Codex（codex exec${model ? ` -m ${model}` : ""}）`,
+    label: tr(`Codex（codex exec${model ? ` -m ${model}` : ""}）`, `Codex (codex exec${model ? ` -m ${model}` : ""})`),
     external: true,
-    destination: "質問・選択中の一手の Lean コードと前後の状態・教材の説明を OpenAI に送る",
+    destination: tr("質問・選択中の一手の Lean コードと前後の状態・教材の説明を OpenAI に送る", "Sends your question, the selected step's Lean code and states, and the lesson text to OpenAI"),
     isAI: true,
     async ask(req: TutorRequest, signal?: AbortSignal) {
       const lesson = getLesson(req.lessonId);

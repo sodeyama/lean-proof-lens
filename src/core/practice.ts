@@ -8,6 +8,7 @@
  */
 import type { RawExtraction } from "./proofData.ts";
 import type { TutorAttempt } from "./tutor.ts";
+import { tr } from "./i18n.ts";
 import type { Goal, JoinedStep, Lesson, LessonPart } from "./types.ts";
 
 export interface PracticeTemplate {
@@ -92,31 +93,32 @@ const CONTAINER_KINDS = new Set([
   "Lean.Parser.Tactic.tacticSeqBracketed", "Lean.cdot", "Lean.cdotTk", "null", "ident",
 ]);
 
-const EXPLANATIONS: [RegExp, string][] = [
-  [/^unsolved goals/i, "まだ示していないゴールが残っています。下の「いまの状態」の ⊢ の右を、次の一手で示してください。"],
-  [/^no goals/i, "ゴールはもう全部閉じています。この行は要りません（前の行までで証明が終わっています）。"],
-  [/^unknown identifier [`'‘]([^`'’]+)[`'’]/i, "「$1」という名前が見つかりません。仮定の名前（いまの状態の : の左）か、定理の名前を確かめてください。"],
-  [/^unknown constant [`'‘]([^`'’]+)[`'’]/i, "「$1」という定理・定義はありません。名前を確かめてください。"],
-  [/^type mismatch/i, "形が合いません。示すべき命題（⊢ の右）と、渡したものの命題を見比べてください。"],
-  [/^application type mismatch/i, "関数に渡した引数の形が合いません。何を渡すべきかを、関数の型で確かめてください。"],
-  [/^unexpected token|^expected/i, "書き方の誤りです。字下げ（空白 2 つずつ）・括弧・記号（⟨ ⟩、·）を確かめてください。"],
-  [/^simp made no progress/i, "simp では何も変わりませんでした。使う補題を [ ] に名指しするか、別の手を考えてください。"],
-  [/linarith failed/, "linarith では示せませんでした。必要な不等式が仮定にそろっているか確かめてください。"],
-  [/^The rfl tactic failed|^tactic 'rfl' failed|Not a definitional equality/, "両辺が「定義どおりに同じ」ではないので rfl では閉じません。"],
-  [/^failed to synthesize/i, "必要な型クラスのインスタンスが見つかりません。型（α など）に付けた条件を確かめてください。"],
-  [/^invalid field (?:notation )?[`'‘]([^`'’]+)[`'’]/i, "「.$1」は使えません。その仮定の形（∧ なら .1 .2、↔ なら .mp .mpr）を確かめてください。"],
-  [/^function expected/i, "関数ではないものに引数を渡しています。仮定の形を確かめてください。"],
-  [/^declaration uses 'sorry'/, "sorry（未完成の印）が残っています。"],
-  [/^The rintro tactic failed|^rcases tactic failed|^rintro/, "分解のパターンが仮定の形と合いません。∧ は ⟨h1, h2⟩、∨ は (h1 | h2) です。"],
-  [/^Case tag .* not found|^ambiguous/, "名前の指し方があいまいか、見つかりません。"],
-  [/^exact\?|^apply\?/, "（探索の結果）"],
+/** [Lean のメッセージ, 日本語の説明, 英語の説明]（どちらを出すかは表示のときに選ぶ） */
+const EXPLANATIONS: [RegExp, string, string][] = [
+  [/^unsolved goals/i, "まだ示していないゴールが残っています。下の「いまの状態」の ⊢ の右を、次の一手で示してください。", "Some goals are still open. Prove the right of ⊢ in the current state below with the next step."],
+  [/^no goals/i, "ゴールはもう全部閉じています。この行は要りません（前の行までで証明が終わっています）。", "All goals are already closed. This line is not needed (the proof ended on an earlier line)."],
+  [/^unknown identifier [`'‘]([^`'’]+)[`'’]/i, "「$1」という名前が見つかりません。仮定の名前（いまの状態の : の左）か、定理の名前を確かめてください。", "No name \"$1\" was found. Check the hypothesis names (left of : in the current state) or the theorem name."],
+  [/^unknown constant [`'‘]([^`'’]+)[`'’]/i, "「$1」という定理・定義はありません。名前を確かめてください。", "There is no theorem or definition named \"$1\". Check the name."],
+  [/^type mismatch/i, "形が合いません。示すべき命題（⊢ の右）と、渡したものの命題を見比べてください。", "The shapes do not match. Compare the proposition to prove (right of ⊢) with the one you gave."],
+  [/^application type mismatch/i, "関数に渡した引数の形が合いません。何を渡すべきかを、関数の型で確かめてください。", "An argument has the wrong shape for the function. Check the function's type to see what it expects."],
+  [/^unexpected token|^expected/i, "書き方の誤りです。字下げ（空白 2 つずつ）・括弧・記号（⟨ ⟩、·）を確かめてください。", "Syntax error. Check the indentation (2 spaces per level), brackets and symbols (⟨ ⟩, ·)."],
+  [/^simp made no progress/i, "simp では何も変わりませんでした。使う補題を [ ] に名指しするか、別の手を考えてください。", "simp changed nothing. Name the lemmas to use in [ ], or try another step."],
+  [/linarith failed/, "linarith では示せませんでした。必要な不等式が仮定にそろっているか確かめてください。", "linarith could not prove it. Check that the needed inequalities are among the hypotheses."],
+  [/^The rfl tactic failed|^tactic 'rfl' failed|Not a definitional equality/, "両辺が「定義どおりに同じ」ではないので rfl では閉じません。", "The two sides are not equal by definition, so rfl cannot close the goal."],
+  [/^failed to synthesize/i, "必要な型クラスのインスタンスが見つかりません。型（α など）に付けた条件を確かめてください。", "A required type class instance was not found. Check the conditions on the types (such as α)."],
+  [/^invalid field (?:notation )?[`'‘]([^`'’]+)[`'’]/i, "「.$1」は使えません。その仮定の形（∧ なら .1 .2、↔ なら .mp .mpr）を確かめてください。", "\".$1\" cannot be used here. Check the shape of the hypothesis (.1 .2 for ∧, .mp .mpr for ↔)."],
+  [/^function expected/i, "関数ではないものに引数を渡しています。仮定の形を確かめてください。", "Arguments are passed to something that is not a function. Check the shape of the hypothesis."],
+  [/^declaration uses 'sorry'/, "sorry（未完成の印）が残っています。", "A sorry (placeholder for unfinished work) remains."],
+  [/^The rintro tactic failed|^rcases tactic failed|^rintro/, "分解のパターンが仮定の形と合いません。∧ は ⟨h1, h2⟩、∨ は (h1 | h2) です。", "The pattern does not match the hypothesis. Use ⟨h1, h2⟩ for ∧ and (h1 | h2) for ∨."],
+  [/^Case tag .* not found|^ambiguous/, "名前の指し方があいまいか、見つかりません。", "The name is ambiguous or was not found."],
+  [/^exact\?|^apply\?/, "（探索の結果）", "(search result)"],
 ];
 
 export function explainLeanMessage(text: string): string | null {
   const first = text.split("\n")[0] ?? "";
-  for (const [re, ja] of EXPLANATIONS) {
+  for (const [re, ja, en] of EXPLANATIONS) {
     const m = re.exec(first);
-    if (m) return ja.replace(/\$(\d)/g, (_, i: string) => m[Number(i)] ?? "");
+    if (m) return tr(ja, en).replace(/\$(\d)/g, (_, i: string) => m[Number(i)] ?? "");
   }
   return null;
 }
@@ -151,8 +153,8 @@ export function readPractice(t: PracticeTemplate, body: string, raw: RawExtracti
   const usesSorry = messages.some((m) => /declaration uses 'sorry'/.test(m.text));
   const axioms = [...new Set(raw.declarations.flatMap((d) => d.axioms))];
   const problems = [
-    ...(usesSorry ? ["sorry が残っている"] : []),
-    ...axioms.filter((a) => !STANDARD.has(a) && a !== "sorryAx").map((a) => `標準外の公理 ${a} を使っている`),
+    ...(usesSorry ? [tr("sorry が残っている", "sorry remains")] : []),
+    ...axioms.filter((a) => !STANDARD.has(a) && a !== "sorryAx").map((a) => tr(`標準外の公理 ${a} を使っている`, `uses the non-standard axiom ${a}`)),
   ];
   const empty = bodyLines.every((l) => l.trim() === "");
   const status: PracticeResult["status"] = empty
@@ -212,17 +214,18 @@ export function buildAttempt(lesson: Lesson, t: PracticeTemplate, body: string, 
   const matched = goals[0] ? matchReferenceStep(lesson, t.partId, goals[0]) : null;
   const firstError = result.messages.find((m) => m.severity === "error");
   let answer: string;
-  if (result.status === "solved") answer = `Lean が受理しました。証明できています${result.axioms.includes("Classical.choice") ? "（排中律などの古典論理を使っています）" : ""}。`;
-  else if (result.status === "empty") answer = "まだ何も書いていません。まず、ゴール（⊢ の右）が何の形かを見てください。";
-  else if (firstError && !/^unsolved goals/.test(firstError.text)) answer = `${firstError.line + 1} 行目で Lean がエラーを出しています。`;
-  else answer = "ここまでは Lean が受理していますが、まだ示していないゴールが残っています。";
+  const classical = result.axioms.includes("Classical.choice");
+  if (result.status === "solved") answer = tr(`Lean が受理しました。証明できています${classical ? "（排中律などの古典論理を使っています）" : ""}。`, `Lean accepted it. The proof is complete${classical ? " (it uses classical logic such as the excluded middle)" : ""}.`);
+  else if (result.status === "empty") answer = tr("まだ何も書いていません。まず、ゴール（⊢ の右）が何の形かを見てください。", "Nothing written yet. First look at the shape of the goal (right of ⊢).");
+  else if (firstError && !/^unsolved goals/.test(firstError.text)) answer = tr(`${firstError.line + 1} 行目で Lean がエラーを出しています。`, `Lean reports an error on line ${firstError.line + 1}.`);
+  else answer = tr("ここまでは Lean が受理していますが、まだ示していないゴールが残っています。", "Lean accepts it so far, but some goals are still open.");
   const reason = firstError ? (firstError.ja ?? firstError.text.split("\n")[0]!) : result.problems[0] ?? null;
   const hint = matched
-    ? `いまの状態は、教材の手「${matched.content.title}」の前の状態と同じです。${matched.content.hints[0] ?? ""}`
+    ? tr(`いまの状態は、教材の手「${matched.content.title}」の前の状態と同じです。${matched.content.hints[0] ?? ""}`, `The current state matches the state before the lesson step "${matched.content.title}". ${matched.content.hints[0] ?? ""}`.trimEnd())
     : !at && result.status !== "solved"
-      ? "カーソルを、状態を知りたい行に動かしてください。"
+      ? tr("カーソルを、状態を知りたい行に動かしてください。", "Move the cursor to the line whose state you want to see.")
       : at && goals.length === 0 && result.status === "error"
-        ? `${at.fromLine + 1} 行目までで証明が終わっています。その後の行を消してみましょう。`
+        ? tr(`${at.fromLine + 1} 行目までで証明が終わっています。その後の行を消してみましょう。`, `The proof is already finished by line ${at.fromLine + 1}. Try deleting the lines after it.`)
         : null;
   return {
     statement: t.prefix.split("\n").filter((l) => /^\s*(example|theorem|lemma)\b|^\s{4}/.test(l)).join(" ").trim(),

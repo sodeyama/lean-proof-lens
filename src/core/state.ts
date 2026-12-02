@@ -5,6 +5,7 @@
  * 古い依頼への返答が後から届いても、画面は勝手に移動しない。
  */
 import type { Command } from "./commands.ts";
+import { tr } from "./i18n.ts";
 import { findStep, pageLabel, pageOf, stepAtLine } from "./lesson.ts";
 import type { TutorReply } from "./tutor.ts";
 import type { Lesson } from "./types.ts";
@@ -135,7 +136,7 @@ function moveTo(state: ViewState, pos: Position): ViewState {
 function moveStep(state: ViewState, lesson: Lesson, stepIndex: number): ViewState {
   const moved = moveTo(state, { lessonIndex: state.lessonIndex, stepIndex });
   if (pageOf(lesson, stepIndex).page === pageOf(lesson, state.stepIndex).page) return moved;
-  return notice(moved, `${pageLabel(lesson, stepIndex)} のページに移りました。`);
+  return notice(moved, tr(`${pageLabel(lesson, stepIndex)} のページに移りました。`, `Moved to ${pageLabel(lesson, stepIndex)}.`));
 }
 
 export function currentLesson(state: ViewState, lessons: Lesson[]): Lesson | undefined {
@@ -150,21 +151,21 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
       const c = action.command;
       switch (c.name) {
         case "next_step":
-          if (state.stepIndex >= lesson.steps.length - 1) return notice(state, "これが最後の一手です。");
+          if (state.stepIndex >= lesson.steps.length - 1) return notice(state, tr("これが最後の一手です。", "This is the last step."));
           return moveStep(state, lesson, state.stepIndex + 1);
         case "previous_step":
-          if (state.stepIndex <= 0) return notice(state, "これが最初の一手です。");
+          if (state.stepIndex <= 0) return notice(state, tr("これが最初の一手です。", "This is the first step."));
           return moveStep(state, lesson, state.stepIndex - 1);
         case "go_to_step": {
           const s = findStep(lesson, c.stepId);
-          if (!s) return push(state, { role: "system", text: `そのステップはありません（${c.stepId}）。`, lessonId: lesson.content.id, stepId: null });
+          if (!s) return push(state, { role: "system", text: tr(`そのステップはありません（${c.stepId}）。`, `No such step (${c.stepId}).`), lessonId: lesson.content.id, stepId: null });
           return moveStep(state, lesson, s.index);
         }
         case "highlight_diagram":
           return { ...state, diagramEmphasis: { regionId: c.regionId } };
         case "history_back": {
           const prev = state.history[state.history.length - 1];
-          if (!prev) return notice(state, "戻れる履歴がありません。");
+          if (!prev) return notice(state, tr("戻れる履歴がありません。", "No history to go back to."));
           return { ...state, tour: null, lessonIndex: prev.lessonIndex, stepIndex: prev.stepIndex, leanLine: null, diagramEmphasis: null, history: state.history.slice(0, -1) };
         }
       }
@@ -239,15 +240,15 @@ export function reduce(state: ViewState, action: Action, lessons: Lesson[]): Vie
       return { ...state, clarification: action.clarification };
     case "tour_open": {
       const e = state.chat.find((x) => x.role === "tutor" && x.requestId === action.requestId && x.reply?.tour);
-      return e?.lessonId ? { ...state, tour: { requestId: action.requestId, lessonId: e.lessonId, index: 0 } } : notice(state, "開ける解説はありません。");
+      return e?.lessonId ? { ...state, tour: { requestId: action.requestId, lessonId: e.lessonId, index: 0 } } : notice(state, tr("開ける解説はありません。", "No walkthrough to open."));
     }
     case "tour_move": {
       const e = tourReply(state);
       if (!state.tour || !e?.reply?.tour) return state;
       const n = e.reply.tour.steps.length;
       const index = state.tour.index + action.delta;
-      if (index < 0) return notice(state, "解説の最初の段です。");
-      if (index >= n) return { ...notice(state, "解説はここまでです（Esc で閉じる）。"), tour: { ...state.tour, index: n - 1 } };
+      if (index < 0) return notice(state, tr("解説の最初の段です。", "This is the first part of the walkthrough."));
+      if (index >= n) return { ...notice(state, tr("解説はここまでです（Esc で閉じる）。", "End of the walkthrough (Esc to close).")), tour: { ...state.tour, index: n - 1 } };
       return { ...state, tour: { ...state.tour, index } };
     }
     case "check_clear":

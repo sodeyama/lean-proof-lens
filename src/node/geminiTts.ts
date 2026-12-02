@@ -10,6 +10,7 @@
  *
  * 送るもの：読み上げる文だけ（チューターの返答・解説の段の文）。音声は一時ファイルにして再生し、すぐ消す。
  */
+import { tr } from "../core/i18n.ts";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -115,7 +116,7 @@ export function createGeminiSpeaker(deps: GeminiTtsDeps): Speaker {
 
   return {
     label: `Gemini（${GEMINI_TTS_MODEL}・${GEMINI_TTS_VOICE}）`,
-    destination: "読み上げる文を Google（Gemini API）に送る",
+    destination: tr("読み上げる文を Google（Gemini API）に送る", "Sends the text being read to Google (Gemini API)"),
     prefetch(text) {
       void get(trimForSpeech(text)).catch(() => {});
     },

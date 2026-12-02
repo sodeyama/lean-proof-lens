@@ -1,6 +1,7 @@
 import { Box, Text, useApp, useInput, useStdout } from "ink";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { parseInput, type Parsed } from "../core/commands.ts";
+import { tr } from "../core/i18n.ts";
 import { speechHints, speechText } from "../core/speech.ts";
 import { initialState, reduce, type Action, type ViewState } from "../core/state.ts";
 import { backspace, editorFrom, editorText, flushAbbrev, insertText, move, newline, type EditorState } from "../core/editor.ts";
@@ -183,7 +184,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const practiceRef = useRef(practice);
   practiceRef.current = practice;
   const drafts = useRef(new Map<string, EditorState>());
-  const [leanStatus, setLeanStatus] = useState<LeanStatusView>(services.practice?.status ?? { state: "failed", message: "Lean の検査は未設定", since: Date.now() });
+  const [leanStatus, setLeanStatus] = useState<LeanStatusView>(services.practice?.status ?? { state: "failed", message: tr("Lean の検査は未設定", "Lean checking is not set up"), since: Date.now() });
   const [, setClock] = useState(0);
   useEffect(() => services.practice?.onStatus((st) => setLeanStatus({ ...st })), [services.practice]);
   // 準備中は経過秒数を出すため 1 秒ごとに描き直す
@@ -311,7 +312,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             if (st === "closed") {
               liveRef.current = null;
               setLive(null);
-              if (detail) system(`声の会話：${detail}`);
+              if (detail) system(tr(`声の会話：${detail}`, `Voice chat: ${detail}`));
               return;
             }
             setLive((v) => ({ ...(v ?? {}), status: st }));
@@ -323,7 +324,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     } catch (e) {
       liveRef.current = null;
       setLive(null);
-      system(`声の会話を始められませんでした：${(e as Error).message}`);
+      system(tr(`声の会話を始められませんでした：${(e as Error).message}`, `Could not start the voice chat: ${(e as Error).message}`));
     }
   };
 
@@ -342,7 +343,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (!a || stateRef.current.pending?.requestId !== a.requestId) return false;
     asking.current = null;
     a.abort();
-    dispatch({ type: "tutor_error", requestId: a.requestId, message: "質問を取り消しました。" });
+    dispatch({ type: "tutor_error", requestId: a.requestId, message: tr("質問を取り消しました。", "Question cancelled.") });
     return true;
   };
 
@@ -379,11 +380,11 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           if (ac.signal.aborted) return;
           asking.current = null;
           dispatch({ type: "tutor_reply", requestId, lessonId: l.content.id, stepId: st.stepId, reply, source: p.id, isAI: p.isAI });
-          if (speakOn && services.speak && !reply.tour && !liveRef.current) services.speak(speechText([reply.answer, reply.hint].filter(Boolean).join("。")));
+          if (speakOn && services.speak && !reply.tour && !liveRef.current) services.speak(speechText([reply.answer, reply.hint].filter(Boolean).join(tr("。", ". "))));
           if (reply.lean && services.verifyGenerated) {
             dispatch({ type: "generated_status", requestId, status: { state: "checking" } });
             services
-              .verifyGenerated(reply.lean, { title: `AI の例：${st.content.title}`, question })
+              .verifyGenerated(reply.lean, { title: tr(`AI の例：${st.content.title}`, `AI example: ${st.content.title}`), question })
               .then((res) => {
                 if (res.kind === "rejected") {
                   dispatch({ type: "generated_status", requestId, status: { state: "rejected", reason: res.reason } });
@@ -402,7 +403,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         .catch((e: Error) => {
           if (ac.signal.aborted) return;
           asking.current = null;
-          dispatch({ type: "tutor_error", requestId, message: `${p.label} から返答を得られませんでした: ${e.message.slice(0, 300)}　教材・固定ヒント・画面の操作はそのまま使えます（/tutor fixed で切替）。` });
+          dispatch({ type: "tutor_error", requestId, message: tr(`${p.label} から返答を得られませんでした: ${e.message.slice(0, 300)}　教材・固定ヒント・画面の操作はそのまま使えます（/tutor fixed で切替）。`, `No answer from ${p.label}: ${e.message.slice(0, 300)}  Lessons, fixed hints and navigation still work (switch with /tutor fixed).`) });
           if (p.isAI) {
             // 障害時は固定ヒントで続ける（AI の返答とは表示を分ける）
             const reply = req.attempt ? fixedReviewReply(req.attempt) : fixedHintReply(l, st.stepId, req.mode, hintCount.current++);
@@ -454,7 +455,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const s = stateRef.current;
     const l = lessonsRef.current[s.lessonIndex]!;
     if (l.generated) {
-      system("AI の例では練習できません。教材（[ ] で切替）を開いてから w を押してください。");
+      system(tr("AI の例では練習できません。教材（[ ] で切替）を開いてから w を押してください。", "You cannot practise on an AI example. Open a lesson ([ ] to switch), then press w."));
       return;
     }
     const part = l.steps[s.stepIndex]!.part;
@@ -470,9 +471,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     setPractice({ template, editor, result: null, checking: false, error: null, fresh: false });
     setFocus("edit");
     setTab("lean");
-    if (!services.practice) system("Lean の検査が使えないため、書くことはできますが判定は出ません。");
-    else if (leanStatus.state === "starting") system("Lean を準備中です（Mathlib の読み込み）。書き始めてかまいません。準備ができたらすぐ検査します。");
-    else system(`「${part.title}」を自分で書きます。\\in → ∈ のように \\ と名前で記号を入れられます。Ctrl+T でチューターに見てもらえます。`);
+    if (!services.practice) system(tr("Lean の検査が使えないため、書くことはできますが判定は出ません。", "Lean checking is unavailable: you can write, but nothing will be checked."));
+    else if (leanStatus.state === "starting") system(tr("Lean を準備中です（Mathlib の読み込み）。書き始めてかまいません。準備ができたらすぐ検査します。", "Lean is starting (loading Mathlib). Go ahead and write; checking starts as soon as it is ready."));
+    else system(tr(`「${part.title}」を自分で書きます。\\in → ∈ のように \\ と名前で記号を入れられます。Ctrl+T でチューターに見てもらえます。`, `Write "${part.title}" yourself. Type symbols as \\ plus a name, like \\in → ∈. Ctrl+T asks the tutor to look.`));
   }
 
   function editPractice(fn: (e: EditorState) => EditorState) {
@@ -487,39 +488,56 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   function reviewPractice() {
     const p = practiceRef.current;
     if (!p) {
-      system("まだ自分で書いていません。Ctrl+W（または「自分で書く」）で始められます。");
+      system(tr("まだ自分で書いていません。Ctrl+W（または「自分で書く」）で始められます。", "You have not written anything yet. Ctrl+W starts writing."));
       return;
     }
     const attempt = currentAttempt();
     if (!attempt || !p.fresh) {
-      system("Lean の検査が終わってから見てもらえます（少し待って、もう一度 Ctrl+T）。");
+      system(tr("Lean の検査が終わってから見てもらえます（少し待って、もう一度 Ctrl+T）。", "The tutor can look once Lean has checked it (wait a moment, then Ctrl+T again)."));
       return;
     }
     const n = p.editor.lines.filter((x) => x.trim()).length;
-    ask(`自分で書いた証明を見てください（${n} 行、Lean の判定: ${attempt.status === "solved" ? "受理" : attempt.status === "incomplete" ? "未完成" : attempt.status === "empty" ? "空" : "エラー"}）`, "review", attempt);
+    ask(
+      tr(
+        `自分で書いた証明を見てください（${n} 行、Lean の判定: ${attempt.status === "solved" ? "受理" : attempt.status === "incomplete" ? "未完成" : attempt.status === "empty" ? "空" : "エラー"}）`,
+        `Please look at my proof (${n} lines, Lean says: ${attempt.status === "solved" ? "accepted" : attempt.status === "incomplete" ? "incomplete" : attempt.status === "empty" ? "empty" : "error"})`,
+      ),
+      "review",
+      attempt,
+    );
   }
 
   // ---- チャットから教材を作る ---------------------------------------------
   function makeFromChat(topic: string, plan?: { planId: string; course: string }) {
-    if (!services.makeLesson) return system("教材づくりは使えません（Lean の常駐が無効か、AI のチューターがありません）。");
-    if (making) return dispatch({ type: "notice", text: "いま別の教材を作っています。終わるまでお待ちください。" });
+    if (!services.makeLesson) return system(tr("教材づくりは使えません（Lean の常駐が無効か、AI のチューターがありません）。", "Making lessons is unavailable (the Lean server is off, or there is no AI tutor)."));
+    if (making) return dispatch({ type: "notice", text: tr("いま別の教材を作っています。終わるまでお待ちください。", "Another lesson is being made. Please wait until it finishes.") });
     const l = lessonsRef.current[stateRef.current.lessonIndex]!;
     dispatch({ type: "tutor_request", requestId: `make-${Date.now()}`, lessonId: l.content.id, stepId: l.steps[stateRef.current.stepIndex]!.stepId, question: topic });
-    const label: Record<string, string> = { drafting: "教材の案を作っています", checking: "Lean で検証しています", repairing: "Lean のエラーを直しています", saving: "教材ページに追加しています" };
-    setMaking("教材の案を作っています（1 回目）");
+    const label: Record<string, string> = {
+      drafting: tr("教材の案を作っています", "Drafting the lesson"),
+      checking: tr("Lean で検証しています", "Checking in Lean"),
+      repairing: tr("Lean のエラーを直しています", "Fixing Lean errors"),
+      saving: tr("教材ページに追加しています", "Adding it to the library"),
+    };
+    setMaking(tr("教材の案を作っています（1 回目）", "Drafting the lesson (attempt 1)"));
     services
-      .makeLesson(topic, provider, `${l.content.title}：${l.content.parts.map((p) => p.statement.tex).join(" / ")}`, (p) => setMaking(`${label[p.stage]}（${p.attempt} 回目）`), plan)
+      .makeLesson(topic, provider, `${l.content.title}：${l.content.parts.map((p) => p.statement.tex).join(" / ")}`, (p) => setMaking(tr(`${label[p.stage]}（${p.attempt} 回目）`, `${label[p.stage]} (attempt ${p.attempt})`)), plan)
       .then((res) => {
         if (!res.ok) {
-          system(`教材にできませんでした：${res.reason}　（Lean が受理しないものは教材にしません）`);
+          system(tr(`教材にできませんでした：${res.reason}　（Lean が受理しないものは教材にしません）`, `Could not make a lesson: ${res.reason}  (only what Lean accepts becomes a lesson)`));
           return;
         }
         setLessons((ls) => [...ls, res.lesson]);
         setLibKey(plan ? `c:lesson:${res.lesson.content.id}` : `lesson:${res.lesson.content.id}`);
-        system(`教材「${res.lesson.content.title}」を作りました（Lean が受理・${res.attempts} 回目、${res.lesson.steps.length} 手）。教材ページ（Tab）の「チャットから作った教材」にあります。説明と数式は AI の提案で未検証です。`);
+        system(
+          tr(
+            `教材「${res.lesson.content.title}」を作りました（Lean が受理・${res.attempts} 回目、${res.lesson.steps.length} 手）。教材ページ（Tab）の「チャットから作った教材」にあります。説明と数式は AI の提案で未検証です。`,
+            `Made the lesson "${res.lesson.content.title}" (accepted by Lean on attempt ${res.attempts}, ${res.lesson.steps.length} steps). It is in the library (Tab) under "Lessons made from chat". The explanations and formulas are AI suggestions and are not verified.`,
+          ),
+        );
         setView("library");
       })
-      .catch((e: Error) => system(`教材づくりに失敗しました：${e.message.slice(0, 200)}`))
+      .catch((e: Error) => system(tr(`教材づくりに失敗しました：${e.message.slice(0, 200)}`, `Making the lesson failed: ${e.message.slice(0, 200)}`)))
       .finally(() => setMaking(null));
   }
 
@@ -552,8 +570,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         case "meta":
           switch (parsed.name) {
             case "help": setShowHelp((v) => !v); return;
-            case "explain": ask("この一手を説明して", "explain"); return;
-            case "hint": ask("答えは言わずヒントだけ", "hint"); return;
+            case "explain": ask(tr("この一手を説明して", "Explain this step"), "explain"); return;
+            case "hint": ask(tr("答えは言わずヒントだけ", "Just a hint, not the answer"), "hint"); return;
             case "speak": toggleSpeak(parsed.arg === "on" ? true : parsed.arg === "off" ? false : undefined); return;
             case "quit": exit(); return;
             case "write": startPractice(); return;
@@ -563,18 +581,18 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
               const id = parsed.arg;
               const p = services.providers.find((x) => x.id === id);
               if (!p) {
-                system(`チューター: ${services.providers.map((x) => `${x.id}（${x.label}）`).join(" / ")}。/tutor <id> で切替`);
+                system(tr(`チューター: ${services.providers.map((x) => `${x.id}（${x.label}）`).join(" / ")}。/tutor <id> で切替`, `Tutors: ${services.providers.map((x) => `${x.id} (${x.label})`).join(" / ")}. Switch with /tutor <id>`));
                 return;
               }
               setProviderId(p.id);
-              system(`チューターを ${p.label} にしました。${p.external ? `送信先: ${p.destination}` : p.destination}`);
+              system(tr(`チューターを ${p.label} にしました。${p.external ? `送信先: ${p.destination}` : p.destination}`, `Tutor switched to ${p.label}. ${p.external ? `Sent to: ${p.destination}` : p.destination}`));
               return;
             }
             case "lesson": {
               const n = Number(parsed.arg);
               const idx = Number.isInteger(n) && n >= 1 ? n - 1 : lessonsRef.current.findIndex((l) => l.content.id === parsed.arg);
               if (!parsed.arg || idx < 0 || !lessonsRef.current[idx]) {
-                system(`教材: ${lessonsRef.current.map((l, i) => `${i + 1}. ${l.content.title}${l.generated ? "（AI の例）" : ""}`).join(" / ")}`);
+                system(tr(`教材: ${lessonsRef.current.map((l, i) => `${i + 1}. ${l.content.title}${l.generated ? "（AI の例）" : ""}`).join(" / ")}`, `Lessons: ${lessonsRef.current.map((l, i) => `${i + 1}. ${l.content.title}${l.generated ? " (AI example)" : ""}`).join(" / ")}`));
                 return;
               }
               dispatch({ type: "open_lesson", lessonIndex: idx });
@@ -588,7 +606,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   );
 
   // 読み上げの失敗（Gemini の鍵・回数の上限など）は短い知らせに出す
-  useEffect(() => services.onSpeakError?.((m) => dispatch({ type: "notice", text: `${m}（読み上げは Ctrl+O で OFF にできます）` })), [services]);
+  useEffect(() => services.onSpeakError?.((m) => dispatch({ type: "notice", text: tr(`${m}（読み上げは Ctrl+O で OFF にできます）`, `${m} (Ctrl+O turns read aloud off)`) })), [services]);
 
   // レンズ：手や教材が外から変わったら（Ctrl+N・声・チューターの提案）、選ぶ行をその手に、開いていればその手を開く
   const lensLesson = useRef(state.lessonIndex);
@@ -638,7 +656,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       services
         .inspect(name)
         .then((r) => setInfos((m) => ({ ...m, [name]: r })))
-        .catch((e: Error) => setInfos((m) => ({ ...m, [name]: { resolved: name, kind: "missing", check: `（問い合わせに失敗：${e.message.slice(0, 80)}）`, print: null } })));
+        .catch((e: Error) => setInfos((m) => ({ ...m, [name]: { resolved: name, kind: "missing", check: tr(`（問い合わせに失敗：${e.message.slice(0, 80)}）`, `(lookup failed: ${e.message.slice(0, 80)})`), print: null } })));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chain]);
@@ -670,8 +688,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (!st || !speakOn || !services.speak || liveRef.current) return;
     const last = state.tour.index >= (e?.reply?.tour?.steps.length ?? 0) - 1;
     const next = e?.reply?.tour?.steps[state.tour.index + 1];
-    if (next) services.prefetchSpeech?.(speechText(`${next.title}。${next.explain}`));
-    services.speak(speechText(`${st.title}。${st.explain}`), () => {
+    if (next) services.prefetchSpeech?.(speechText(`${next.title}${tr("。", ". ")}${next.explain}`));
+    services.speak(speechText(`${st.title}${tr("。", ". ")}${st.explain}`), () => {
       if (!last && stateRef.current.tour && `${stateRef.current.tour.requestId}:${stateRef.current.tour.index}` === tourKey) dispatch({ type: "tour_move", delta: 1 });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -682,7 +700,9 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const stepForSpeech = lessonForSpeech?.steps[state.stepIndex];
   useEffect(() => {
     if (!speakOn || !services.speak || !stepForSpeech || liveRef.current) return;
-    services.speak(speechText(`${pageOf(lessonsRef.current[stateRef.current.lessonIndex]!, stepForSpeech.index).inPage + 1}。${stepForSpeech.content.title}。${stepForSpeech.content.text}`));
+    services.speak(speechText(
+        `${pageOf(lessonsRef.current[stateRef.current.lessonIndex]!, stepForSpeech.index).inPage + 1}${tr("。", ". ")}${stepForSpeech.content.title}${tr("。", ". ")}${stepForSpeech.content.text}`,
+      ));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speakOn, stepForSpeech?.stepId, state.lessonIndex]);
 
@@ -714,13 +734,13 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const toggleSpeak = (to?: boolean) => {
     const next = to ?? !speakOnRef.current;
     if (next && !services.speak) {
-      system("読み上げは未設定です（macOS の say が見つからない）。");
+      system(tr("読み上げは未設定です（macOS の say が見つからない）。", "Read aloud is not set up (macOS say was not found)."));
       return;
     }
     if (!next) services.stopSpeaking?.();
     speakOnRef.current = next;
     setSpeakOn(next);
-    dispatch({ type: "notice", text: next ? "読み上げ ON（Ctrl+O か「読み上げを止めて」で OFF）" : "読み上げ OFF" });
+    dispatch({ type: "notice", text: next ? tr("読み上げ ON（Ctrl+O か「読み上げを止めて」で OFF）", "Read aloud on (Ctrl+O to turn off)") : tr("読み上げ OFF", "Read aloud off") });
   };
 
   const submit = (text: string) => {
@@ -746,7 +766,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const startRecording = () => {
     const v = services.voice;
     if (!v || !v.supported) {
-      voiceNotice(`${v?.description ?? "音声入力は未設定"}。テキストで同じ操作ができます。`);
+      voiceNotice(tr(`${v?.description ?? "音声入力は未設定"}。テキストで同じ操作ができます。`, `${v?.description ?? "Voice input is not set up"}. You can do the same by typing.`));
       return;
     }
     try {
@@ -773,14 +793,14 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
             setRec("idle");
             setLiveText("");
             setLevel(undefined);
-            voiceNotice(`${u.ended}　テキストで続けられます。`);
+            voiceNotice(tr(`${u.ended}　テキストで続けられます。`, `${u.ended}  You can continue by typing.`));
           }
         },
         speechHints(cur?.content),
       );
     } catch (e) {
       setRec("idle");
-      voiceNotice(`録音を始められませんでした: ${(e as Error).message}`);
+      voiceNotice(tr(`録音を始められませんでした: ${(e as Error).message}`, `Could not start recording: ${(e as Error).message}`));
     }
   };
 
@@ -794,15 +814,15 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
         const parsed = parseInput(text, lessonsRef.current[stateRef.current.lessonIndex]!, stateRef.current.stepIndex);
         // 画面の操作（次の一手・戻る・図など）はすぐ実行する。質問は外部に送るので、確かめてから Enter
         if (parsed.kind === "command" || parsed.kind === "clarify") {
-          voiceNotice(`音声: 「${text}」`);
+          voiceNotice(tr(`音声: 「${text}」`, `Heard: "${text}"`));
           handleParsed(parsed);
           return;
         }
         setInput((prev) => (prev ? `${prev} ${text}` : text));
         setFocus("input");
-        voiceNotice(`音声: 「${text}」　確かめて Enter で送ってください（直してもよい）。`);
+        voiceNotice(tr(`音声: 「${text}」　確かめて Enter で送ってください（直してもよい）。`, `Heard: "${text}"  Check it (edit if needed) and press Enter to send.`));
       })
-      .catch((e: Error) => voiceNotice(`${e.message}　テキストで続けられます。`))
+      .catch((e: Error) => voiceNotice(tr(`${e.message}　テキストで続けられます。`, `${e.message}  You can continue by typing.`)))
       .finally(() => {
         setRec("idle");
         setLiveText("");
@@ -859,7 +879,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const gen = ok?.generated;
     const idx = gen?.state === "verified" ? lessonsRef.current.findIndex((l) => l.content.id === gen.lessonId) : lessonsRef.current.findLastIndex((l) => l.generated);
     if (idx < 0) {
-      system("開ける AI の例はまだありません。");
+      system(tr("開ける AI の例はまだありません。", "No AI example to open yet."));
       return;
     }
     dispatch({ type: "open_lesson", lessonIndex: idx });
@@ -869,7 +889,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const last = [...stateRef.current.chat].reverse().find((e) => e.reply?.suggest);
     const s = last?.reply?.suggest;
     if (!s || last?.lessonId !== lessonsRef.current[stateRef.current.lessonIndex]?.content.id) {
-      system("いまの教材への移動の提案はありません。");
+      system(tr("いまの教材への移動の提案はありません。", "No suggested move for this lesson."));
       return;
     }
     dispatch({ type: "command", command: s });
@@ -879,7 +899,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const i = services.providers.findIndex((p) => p.id === providerId);
     const p = services.providers[(i + 1) % services.providers.length]!;
     setProviderId(p.id);
-    system(`チューターを ${p.label} にしました。${p.external ? `送信先: ${p.destination}` : p.destination}`);
+    system(tr(`チューターを ${p.label} にしました。${p.external ? `送信先: ${p.destination}` : p.destination}`, `Tutor switched to ${p.label}. ${p.external ? `Sent to: ${p.destination}` : p.destination}`));
   };
 
   // ---- マウス：クリックした行の動作（行に付けた action）を実行する。ホイールで前後へ
@@ -952,7 +972,12 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const l = lessonsRef.current[stateRef.current.lessonIndex]!;
     const pg = pageOf(l, stateRef.current.stepIndex);
     const to = pageFirstStep(l, pg.page + delta);
-    if (!to) return dispatch({ type: "notice", text: pg.pages === 1 ? `この教材の${pageFormula(l, stateRef.current.stepIndex) ? "式" : "定理"}は 1 つです。` : delta > 0 ? "これが最後の定理です。" : "これが最初の定理です。" });
+    if (!to) return dispatch({ type: "notice", text:
+        pg.pages === 1
+          ? tr(`この教材の${pageFormula(l, stateRef.current.stepIndex) ? "式" : "定理"}は 1 つです。`, `This lesson has only one ${pageFormula(l, stateRef.current.stepIndex) ? "formula" : "theorem"}.`)
+          : delta > 0
+            ? tr("これが最後の定理です。", "This is the last theorem.")
+            : tr("これが最初の定理です。", "This is the first theorem.") });
     services.stopSpeaking?.();
     dispatch({ type: "command", command: { name: "go_to_step", stepId: to.stepId } });
   }
@@ -1004,7 +1029,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     dispatch({ type: "open_lesson", lessonIndex: back.lessonIndex });
     const st = l.steps[back.stepIndex];
     if (st) dispatch({ type: "command", command: { name: "go_to_step", stepId: st.stepId } });
-    dispatch({ type: "notice", text: `「${back.title}」に戻りました。` });
+    dispatch({ type: "notice", text: tr(`「${back.title}」に戻りました。`, `Back to "${back.title}".`) });
     return true;
   }
 
@@ -1117,7 +1142,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       }
       return startPractice();
     }
-    if (key.ctrl && ch === "e") return ask("この一手を説明して", "explain");
+    if (key.ctrl && ch === "e") return ask(tr("この一手を説明して", "Explain this step"), "explain");
     if (key.ctrl && ch === "g") return applySuggestion();
     if (key.ctrl && ch === "n") return dispatch({ type: "command", command: { name: "next_step" } });
     if (key.ctrl && ch === "p") return dispatch({ type: "command", command: { name: "previous_step" } });
@@ -1187,8 +1212,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       if (state.tour) return (services.stopSpeaking?.(), dispatch({ type: "tour_close" }));
       if (lensActive() && lensClose()) return;
       if (lensActive() && lensGoBack()) return;
-      if (state.check) return (dispatch({ type: "check_clear" }), dispatch({ type: "notice", text: "確認の質問をとばしました。" }));
-      if (practice) return (setPractice(null), dispatch({ type: "notice", text: "書くのをやめました（Ctrl+W で書いた内容に戻れます）。" }));
+      if (state.check) return (dispatch({ type: "check_clear" }), dispatch({ type: "notice", text: tr("確認の質問をとばしました。", "Skipped the check question.") }));
+      if (practice) return (setPractice(null), dispatch({ type: "notice", text: tr("書くのをやめました（Ctrl+W で書いた内容に戻れます）。", "Stopped writing (Ctrl+W brings back what you wrote).") }));
       if (showHelp) return setShowHelp(false);
       return;
     }
@@ -1197,17 +1222,24 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     if (key.ctrl && ch === "u") return setInput("");
     if (key.ctrl || key.meta || key.leftArrow || key.rightArrow || key.upArrow || key.downArrow || key.pageUp || key.pageDown) return;
     // 通常モードの英字 1 文字は操作のキー。割り当ての無いものは打ち方を知らせる
-    if (normal && /^[\x20-\x7e]$/.test(ch)) return dispatch({ type: "notice", text: "英字は操作のキーです。英字で打つときは i（コマンドは /）。日本語はそのまま打てます。" });
+    if (normal && /^[\x20-\x7e]$/.test(ch)) return dispatch({ type: "notice", text: tr("英字は操作のキーです。英字で打つときは i（コマンドは /）。日本語はそのまま打てます。", "Letters are keys here. Press i to type (/ for a command).") });
     // IME で確定した文字列や貼り付けはまとめて届く
     if (ch) setInput((v) => v + ch.replace(/[\r\n]+/g, " "));
   });
 
   // ---- 配置 ---------------------------------------------------------------
   const { columns, rows } = dims;
-  const rKey = services.live ? (live ? "Ctrl+R 会話を終える · Esc 答えを止める" : "Ctrl+R 声で会話") : "Ctrl+R 話す";
+  const rKey = services.live
+    ? live
+      ? tr("Ctrl+R 会話を終える · Esc 答えを止める", "Ctrl+R end chat · Esc stop answer")
+      : tr("Ctrl+R 声で会話", "Ctrl+R voice chat")
+    : tr("Ctrl+R 話す", "Ctrl+R talk");
   const tutorView = {
     provider,
-    voiceText: `${services.voice?.description ?? "未設定"}${services.speakLabel ? `・読み上げ: ${services.speakLabel}` : ""}`,
+    voiceText: tr(
+      `${services.voice?.description ?? "未設定"}${services.speakLabel ? `・読み上げ: ${services.speakLabel}` : ""}`,
+      `${services.voice?.description ?? "Not set up"}${services.speakLabel ? ` · Read aloud: ${services.speakLabel}` : ""}`,
+    ),
     speakOn,
     recording,
     ...(live ? { live } : {}),
@@ -1217,8 +1249,8 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const titleBar = (): Line => {
     const r = lesson.proof.report;
     const badge: Seg = lesson.generated
-      ? { text: r.verified ? " Lean が受理（AI 作） " : " Lean 未通過（AI 作） ", color: "black", bg: r.verified ? "green" : "red" }
-      : { text: r.verified ? " Lean 検証済み " : " Lean 検証に失敗 ", color: "black", bg: r.verified ? "green" : "red" };
+      ? { text: r.verified ? tr(" Lean が受理（AI 作） ", " Accepted by Lean (AI) ") : tr(" Lean 未通過（AI 作） ", " Not accepted by Lean (AI) "), color: "black", bg: r.verified ? "green" : "red" }
+      : { text: r.verified ? tr(" Lean 検証済み ", " Verified in Lean ") : tr(" Lean 検証に失敗 ", " Lean check failed "), color: "black", bg: r.verified ? "green" : "red" };
     // 1 ページ 1 定理：点と数は、いまの定理の手だけを数える
     const pg = pageOf(lesson, state.stepIndex);
     const dotsN = Math.min(pg.count, 40);
@@ -1229,14 +1261,14 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     }
     // 狭い端末で切れても困らないよう、定理の題名はいちばん後ろに
     const formula = pageFormula(lesson, state.stepIndex);
-    const word = formula ? "式" : "定理";
+    const word = formula ? tr("式", "Formula") : tr("定理", "Theorem");
     const pageSeg: Seg[] = pg.pages > 1 ? [{ text: `${word} ${pg.page + 1}/${pg.pages}`, color: C.accent, bold: true }, { text: "  " }] : [];
-    const partTitle: Seg[] = [{ text: `   ${word}：`, dim: true }, { text: formula?.title ?? lesson.steps[pg.first]!.part.title, color: C.accent }];
+    const partTitle: Seg[] = [{ text: tr(`   ${word}：`, `   ${word}: `), dim: true }, { text: formula?.title ?? lesson.steps[pg.first]!.part.title, color: C.accent }];
     return clipLine(
       [
-        { text: view === "library" ? "教材ページ" : lesson.content.title, bold: true },
+        { text: view === "library" ? tr("教材ページ", "Library") : lesson.content.title, bold: true },
         { text: "  " },
-        ...(view === "learn" ? [badge, { text: "  " }, ...pageSeg, ...dots, { text: `  一手 ${pg.inPage + 1}/${pg.count}`, dim: true }, ...partTitle] : []),
+        ...(view === "learn" ? [badge, { text: "  " }, ...pageSeg, ...dots, { text: tr(`  一手 ${pg.inPage + 1}/${pg.count}`, `  Step ${pg.inPage + 1}/${pg.count}`), dim: true }, ...partTitle] : []),
         { text: `   ${speakOn ? "🔊 " : ""}${services.speakLabel && speakOn ? services.speakLabel : ""}`, dim: true },
       ],
       columns - 2,
@@ -1253,7 +1285,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   const stage = (w: number, h: number): Line[] =>
     showHelp
       ? helpLines(w)
-      : (tourLines(lesson, state, w, h, practice ? { lines: practice.editor.lines, label: "自分で書いたコード" } : undefined) ??
+      : (tourLines(lesson, state, w, h, practice ? { lines: practice.editor.lines, label: tr("自分で書いたコード", "Your code") } : undefined) ??
         (practice && practiceLesson
           ? practiceLines(practiceLesson, practice, leanStatus, focus === "edit", w, h)
           : lensLines({ lessons, lesson, infos }, chain, cursor, state, w, h, !!services.inspect, lensReturn.at(-1)?.title)));
@@ -1270,7 +1302,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
           <Text color="red" bold>{recording === "recording" ? `● ${levelBar(level)} ` : "… "}</Text>
           {input ? `${input} ` : ""}
           <Text color="yellow">
-            {liveText || (recording === "recording" ? (micReady ? `${micName ? `${micName}で` : ""}聞いています…` : "マイクを準備中…") : "文字にしています…")}
+            {liveText || (recording === "recording" ? (micReady ? tr(`${micName ? `${micName}で` : ""}聞いています…`, `Listening${micName ? ` on ${micName}` : ""}…`) : tr("マイクを準備中…", "Getting the mic ready…")) : tr("文字にしています…", "Transcribing…"))}
           </Text>
         </Text>
       ) : input || (typing && focus === "input") ? (
@@ -1281,12 +1313,12 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       ) : (
         <Text dimColor wrap="truncate">
           {focus === "edit"
-            ? "ステージで書いています（Esc で質問欄へ）"
+            ? tr("ステージで書いています（Esc で質問欄へ）", "Writing on the stage (Esc for the question box)")
             : state.check
-              ? "確認の質問に、声か文字で答える（Esc でとばす）"
+              ? tr("確認の質問に、声か文字で答える（Esc でとばす）", "Answer the check question by voice or text (Esc to skip)")
               : view === "library"
-                ? "質問する／「〇〇の教材を作って」…（日本語はそのまま、英字は i のあと。Ctrl+R で話す）"
-                : "ここ、なぜ？／この一手を説明して…（日本語はそのまま、英字は i のあと。Ctrl+R で話す）"}
+                ? tr("質問する／「〇〇の教材を作って」…（日本語はそのまま、英字は i のあと。Ctrl+R で話す）", "Ask a question / \"make a lesson on …\" (press i to type, Ctrl+R to talk)")
+                : tr("ここ、なぜ？／この一手を説明して…（日本語はそのまま、英字は i のあと。Ctrl+R で話す）", "Why this? / Explain this step… (press i to type, Ctrl+R to talk)")}
         </Text>
       )}
     </Box>
@@ -1294,7 +1326,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   const footer = making ? (
     <Text color="cyan" wrap="truncate">
-      ⏳ {making}…（数分かかることがあります。その間も読み進められます）
+      ⏳ {making}…{tr("（数分かかることがあります。その間も読み進められます）", " (this can take a few minutes; keep reading meanwhile)")}
     </Text>
   ) : state.notice ? (
     <Text color="yellow" wrap="truncate">
@@ -1303,16 +1335,25 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   ) : (
     <Text dimColor wrap="truncate">
       {focus === "edit"
-        ? "Enter 改行 · 矢印 移動 · Ctrl+I 字下げ · Ctrl+T 見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 質問欄へ"
+        ? tr(
+            "Enter 改行 · 矢印 移動 · Ctrl+I 字下げ · Ctrl+T 見てもらう · Ctrl+S 検査 · Ctrl+L Lean 再起動 · Esc 質問欄へ",
+            "Enter newline · arrows move · Ctrl+I indent · Ctrl+T ask tutor · Ctrl+S check · Ctrl+L restart Lean · Esc question box",
+          )
         : typing || input
-          ? `入力中：Enter 送る · Esc 消して操作のキーへ戻る · Ctrl+U 消す · ${rKey}`
+          ? tr(`入力中：Enter 送る · Esc 消して操作のキーへ戻る · Ctrl+U 消す · ${rKey}`, `Typing: Enter send · Esc clear and back to keys · Ctrl+U clear · ${rKey}`)
           : view === "library"
-          ? `j/k 選ぶ · gg/G 最初/最後 · l/Enter 開く · Ctrl+F/B ページ送り · i 打つ · / コマンド · Tab 学習画面 · ${rKey} · Ctrl+C 終了`
+          ? tr(
+              `j/k 選ぶ · gg/G 最初/最後 · l/Enter 開く · Ctrl+F/B ページ送り · i 打つ · / コマンド · Tab 学習画面 · ${rKey} · Ctrl+C 終了`,
+              `j/k select · gg/G first/last · l/Enter open · Ctrl+F/B page · i type · / command · Tab lesson · ${rKey} · Ctrl+C quit`,
+            )
           : state.tour
-            ? "解説中：l / Enter 次の段 · h 前の段 · Esc 閉じる · 質問は日本語ならそのまま、英字は i のあと／話す"
+            ? tr("解説中：l / Enter 次の段 · h 前の段 · Esc 閉じる · 質問は日本語ならそのまま、英字は i のあと／話す", "Walkthrough: l/Enter next · h back · Esc close · i to type a question, or talk")
             : practice
-              ? `h/l 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · ${rKey} · Ctrl+O 読み上げ · Tab 教材`
-              : `${lensReturn.length > 0 && chain.length === 0 ? `Esc 「${lensReturn.at(-1)!.title}」へ戻る · ` : ""}j/k 選ぶ · l/Enter 開閉 · h/Esc 内側から閉じる · gg/G 最初/最後 · BS 全容 · i 打つ · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明 · Ctrl+W 書く · ${rKey} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`}
+              ? tr(`h/l 一手 · Ctrl+W 書く · Ctrl+T 見てもらう · Esc やめる · ${rKey} · Ctrl+O 読み上げ · Tab 教材`, `h/l step · Ctrl+W write · Ctrl+T ask tutor · Esc stop · ${rKey} · Ctrl+O read aloud · Tab library`)
+              : tr(
+                  `${lensReturn.length > 0 && chain.length === 0 ? `Esc 「${lensReturn.at(-1)!.title}」へ戻る · ` : ""}j/k 選ぶ · l/Enter 開閉 · h/Esc 内側から閉じる · gg/G 最初/最後 · BS 全容 · i 打つ · Ctrl+N/P 一手${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B 定理" : ""} · Ctrl+E 説明 · Ctrl+W 書く · ${rKey} · Ctrl+O 読み上げ · Tab 教材 · ? 操作`,
+                  `${lensReturn.length > 0 && chain.length === 0 ? `Esc back to "${lensReturn.at(-1)!.title}" · ` : ""}j/k select · l/Enter open/close · h/Esc close inner · gg/G first/last · BS overview · i type · Ctrl+N/P step${pageOf(lesson, state.stepIndex).pages > 1 ? " · Ctrl+F/B theorem" : ""} · Ctrl+E explain · Ctrl+W write · ${rKey} · Ctrl+O read aloud · Tab library · ? keys`,
+                )}
     </Text>
   );
 

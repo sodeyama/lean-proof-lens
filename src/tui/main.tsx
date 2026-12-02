@@ -26,7 +26,7 @@ import { createChatLog } from "../node/chatLog.ts";
 import { MOUSE_OFF, MOUSE_ON } from "../core/mouse.ts";
 import { loadCurricula, loadGeneratedLessons, makeLesson } from "../node/lessonMaker.ts";
 import { CONTENT_DIR, PRIVATE_COURSES_DIR } from "../node/paths.ts";
-import { setLang } from "../core/i18n.ts";
+import { setLang, tr } from "../core/i18n.ts";
 import { loadLessons } from "../node/lessons.ts";
 import { detectMathImages } from "../node/mathImages.ts";
 import { commandExists, createClaudeProvider, createCodexProvider } from "../node/tutorProviders.ts";
@@ -49,7 +49,7 @@ const saved = loadGeneratedLessons();
 const lessons = [...loaded.lessons, ...saved.lessons];
 const errors = [...loaded.errors, ...saved.errors];
 if (lessons.length === 0) {
-  console.error(`教材を読み込めませんでした。\n${errors.join("\n")}\nまず npm run lean:extract を実行してください。`);
+  console.error(tr(`教材を読み込めませんでした。\n${errors.join("\n")}\nまず npm run lean:extract を実行してください。`, `Could not load any lessons.\n${errors.join("\n")}\nRun npm run lean:extract first.`));
   process.exit(1);
 }
 
@@ -64,14 +64,14 @@ function generatedLookup(id: string) {
 const providers: TutorProvider[] = [];
 const notes: string[] = [];
 if (commandExists(process.env.LPL_CLAUDE_BIN ?? "claude")) providers.push(createClaudeProvider(getLesson));
-else notes.push("claude が見つからないため Claude のチューターは使えません。");
+else notes.push(tr("claude が見つからないため Claude のチューターは使えません。", "claude was not found, so the Claude tutor is unavailable."));
 if (commandExists(process.env.LPL_CODEX_BIN ?? "codex")) providers.push(createCodexProvider(getLesson));
-else notes.push("codex が見つからないため Codex のチューターは使えません。");
+else notes.push(tr("codex が見つからないため Codex のチューターは使えません。", "codex was not found, so the Codex tutor is unavailable."));
 providers.push(createFixedHintProvider(getLesson));
 
 const wanted = process.env.LPL_TUTOR;
 const initialProviderId = providers.find((p) => p.id === wanted)?.id ?? providers[0]!.id;
-if (wanted && wanted !== initialProviderId) notes.push(`LPL_TUTOR=${wanted} は使えないため ${initialProviderId} にしました。`);
+if (wanted && wanted !== initialProviderId) notes.push(tr(`LPL_TUTOR=${wanted} は使えないため ${initialProviderId} にしました。`, `LPL_TUTOR=${wanted} is unavailable, so using ${initialProviderId}.`));
 
 // 数式の画像（terminal-math）。全教材の数式を先にまとめて組版し、端末に送っておく
 const math = detectMathImages();
@@ -125,15 +125,28 @@ const initialLesson = arg
 
 const provider = providers.find((p) => p.id === initialProviderId)!;
 const startup = [
-  "ようこそ。声（Ctrl+R）か文字で、何でも質問してください。答えは左のステージ（数式・Lean・状態の変化）で見せます。",
-  ...(liveService ? ["声の会話: Gemini Live。Ctrl+R で始めて終える。話しかけるか Esc で答えを止められる。会話中は声と画面の内容（教材・手・Lean の状態）を Google に送る。"] : []),
+  tr(
+    "ようこそ。声（Ctrl+R）か文字で、何でも質問してください。答えは左のステージ（数式・Lean・状態の変化）で見せます。",
+    "Welcome. Ask anything by voice (Ctrl+R) or by typing. Answers are shown on the stage at left (formulas, Lean, how the state changes).",
+  ),
+  ...(liveService
+    ? [
+        tr(
+          "声の会話: Gemini Live。Ctrl+R で始めて終える。話しかけるか Esc で答えを止められる。会話中は声と画面の内容（教材・手・Lean の状態）を Google に送る。",
+          "Voice chat: Gemini Live. Ctrl+R starts and ends it. Speak or press Esc to interrupt an answer. During a chat, your voice and the screen (lesson, step, Lean state) are sent to Google.",
+        ),
+      ]
+    : []),
   math.reason,
   gemini
-    ? `読み上げ: ${gemini.label}。Ctrl+O で ON / OFF。ON の間は${gemini.destination}。`
+    ? tr(`読み上げ: ${gemini.label}。Ctrl+O で ON / OFF。ON の間は${gemini.destination}。`, `Read aloud: ${gemini.label}. Ctrl+O turns it on or off. While on: ${gemini.destination}.`)
     : voiceSupport.output
-      ? "読み上げ: macOS の say（手元で処理）。Gemini の声にするには plens --gemini。"
-      : "読み上げは未設定。",
-  `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話は手元に保存します（${chatLog.dir}）。音声は保存しません。`,
+      ? tr("読み上げ: macOS の say（手元で処理）。Gemini の声にするには plens --gemini。", "Read aloud: macOS say (runs locally). For the Gemini voice, run plens --gemini.")
+      : tr("読み上げは未設定。", "Read aloud is not set up."),
+  tr(
+    `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話は手元に保存します（${chatLog.dir}）。音声は保存しません。`,
+    `Tutor: ${provider.label}. ${provider.external ? `Sent to: ${provider.destination}. ` : ""}Chats are saved locally (${chatLog.dir}). Audio is not saved.`,
+  ),
   ...notes,
   ...errors,
 ];
@@ -142,7 +155,7 @@ const progress = createProgressStore();
 
 /** Lean に名前を問い合わせる（#check と #print）。開いている名前空間の違いに備えて、よくある前置きも試す */
 async function inspect(name: string): Promise<NameInfo> {
-  if (!leanServer) throw new Error("常駐の Lean が無効です");
+  if (!leanServer) throw new Error(tr("常駐の Lean が無効です", "The Lean server is turned off"));
   for (const n of [name, `Set.${name}`, `Finset.${name}`, `Metric.${name}`, `Function.${name}`]) {
     const raw = await leanServer.check(`import Mathlib\n#check @${n}\n#print ${n}\n`, "Lookup.lean");
     if (raw.messages.some((m) => m.severity === "error")) continue;
@@ -172,7 +185,7 @@ const instance = render(
       initialProviderId,
       voice: {
         supported: voiceSupport.input,
-        description: voiceSupport.input ? `Ctrl+R で話す（${voiceSupport.inputReason}）` : voiceSupport.inputReason,
+        description: voiceSupport.input ? tr(`Ctrl+R で話す（${voiceSupport.inputReason}）`, `Ctrl+R to talk (${voiceSupport.inputReason})`) : voiceSupport.inputReason,
         live: voiceSupport.live,
         start: (onUpdate, hints) => (voiceSupport.live ? live.start(onUpdate ?? (() => {}), hints) : ptt.start()),
         stop: () => (voiceSupport.live ? live.stop() : ptt.stop()),
@@ -181,7 +194,7 @@ const instance = render(
       speak: gemini ? (t, done) => gemini.speak(t, done) : voiceSupport.output ? speak : undefined,
       stopSpeaking: () => (gemini ? gemini.stop() : stopSpeaking()),
       prefetchSpeech: gemini ? (t) => gemini.prefetch?.(t) : undefined,
-      speakLabel: gemini ? gemini.label : voiceSupport.output ? "macOS の say" : undefined,
+      speakLabel: gemini ? gemini.label : voiceSupport.output ? tr("macOS の say", "macOS say") : undefined,
       onSpeakError: (fn) => {
         speakListeners.add(fn);
         return () => speakListeners.delete(fn);
