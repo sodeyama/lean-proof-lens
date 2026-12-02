@@ -8,7 +8,7 @@ import type { FigureSpec } from "../src/core/types.ts";
 import { createFigureRenderer } from "../src/node/figureImages.ts";
 import { lesson } from "./helpers.ts";
 
-const KINDS: FigureSpec["kind"][] = ["venn3", "numberline", "map", "hasse", "balls", "graph", "function", "sequence", "density", "histogram", "scatter", "boxplot", "simulation", "values", "linmap", "mcmc"];
+const KINDS: FigureSpec["kind"][] = ["venn3", "numberline", "map", "hasse", "balls", "graph", "function", "sequence", "density", "histogram", "scatter", "boxplot", "simulation", "values", "linmap", "mcmc", "bartlett", "jacobian"];
 
 describe("図の部品（種類と数値で描く）", () => {
   it("見本は、部品の全種類をそろえている", () => {

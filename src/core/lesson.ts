@@ -60,10 +60,16 @@ export function validateLesson(content: LessonContent, proof: ProofData): string
       if (inFormula.has(d)) errors.push(`式 ${f.id}：宣言 ${d} が別の式にも入っている`);
       inFormula.add(d);
     }
-    // 行間：なぜこの式か、部品と道筋の行ごとのなぜ・説明を省かない
-    if (!f.why?.length) errors.push(`式 ${f.id}：なぜこの式か（why）が無い`);
-    for (const x of f.factors) if (!x.why || !x.explain) errors.push(`式 ${f.id}：部品 ${x.id} の行間（why と explain）が無い`);
-    for (const x of f.route ?? []) if (!x.why || !x.explain) errors.push(`式 ${f.id}：道筋 ${x.id} の行間（why と explain）が無い`);
+    // 主軸は導出の段。なぜこの式か（問い）と部品はそこへつなぐ。行間を省かない
+    if (!f.route?.length) errors.push(`式 ${f.id}：導出の段（route）が無い`);
+    for (const x of f.route ?? []) {
+      if (!x.title || !x.why || !x.steps?.length || !x.summary) errors.push(`式 ${f.id}：導出の段 ${x.id} に title・why・steps・summary のどれかが無い`);
+      for (const l of x.steps ?? []) if (!l.say && !l.eq) errors.push(`式 ${f.id}：導出の段 ${x.id} の式の変形に空の行がある`);
+    }
+    if (!Array.isArray(f.why) || f.why.length < 2 || f.why.some((q) => typeof q !== "object" || !q.q || !q.a || !q.points?.length)) errors.push(`式 ${f.id}：なぜこの式か（why）は、問い・一言の答え・要点のそろった問いを 2 つ以上`);
+    for (const x of f.factors) if (!x.why) errors.push(`式 ${f.id}：部品 ${x.id} の why（なぜこの形か）が無い`);
+    const known = new Set(formulaRows(f).map((x) => x.id));
+    for (const x of formulaRows(f)) for (const r of x.refs ?? []) if (!known.has(r)) errors.push(`式 ${f.id}：${x.id} の refs ${r} が無い`);
     const ids = new Set<string>();
     for (const x of allFactors(f)) {
       if (ids.has(x.id)) errors.push(`式 ${f.id}：部品の id ${x.id} が重なっている`);
@@ -138,9 +144,10 @@ export interface PagePosition {
   last: number;
 }
 
-/** 式のページの全容の行：部品の表のあとに、道筋（式変形の一行ずつ）の行 */
+/** 式のページの全容の行：導出の段（主軸）→ なぜこの式か（問い）→ 部品の表 */
 export function formulaRows(f: FormulaContent): FormulaFactor[] {
-  return [...f.factors, ...(f.route ?? [])];
+  const questions: FormulaFactor[] = (f.why ?? []).map((q) => ({ id: q.id, expr: q.q, means: q.a, evidence: "explained", refs: q.refs, role: "question", explain: q.points.join("\n") }));
+  return [...(f.route ?? []).map((x) => ({ ...x, role: "step" as const })), ...questions, ...f.factors.map((x) => ({ ...x, role: "part" as const }))];
 }
 
 /** 式の部品を、入れ子も含めて上から順に */

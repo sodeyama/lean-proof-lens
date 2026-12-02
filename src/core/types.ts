@@ -173,6 +173,10 @@ export type FigureSpec =
   | { kind: "linmap"; matrix: [[number, number], [number, number]]; vectors?: { v: [number, number]; label?: string; color?: FigureColor }[] }
   /** メトロポリス法（正規の提案・幅 step）：target（x の式。正規化しなくてよい）から種で決まる連鎖を回し、ヒストグラムと目標の密度を重ねる */
   | { kind: "mcmc"; target: string; step: number; steps?: number; burn?: number; start?: number; seed?: number; range: [number, number]; bins?: number; label?: string }
+  /** Bartlett 分解の確かめ：n×p の標準正規行列を種で作って QR 分解し、R の第 j 対角の二乗 r_jj² のヒストグラムに χ²_{n−j+1} の密度を重ねる */
+  | { kind: "bartlett"; n: number; p: number; j: number; draws?: number; seed?: number; bins?: number }
+  /** 変数変換のヤコビアンの確かめ：上三角 R → A = RᵀR の |∂A/∂R| を数値微分で求め、公式 2^p ∏ r_jj^{p+1−j} と並べた表 */
+  | { kind: "jacobian"; samples: number[][] }
   | { kind: "boxplot"; groups: { label: string; values: number[] }[] }
   // ---- 自由に描く
   /** 本体（<svg> の中身）を書く。色は {fg} {dim} {line} {blue} {yellow} {green} {pink} {red} {bg}。外部の参照・script は使えない */
@@ -192,8 +196,25 @@ export type DistFamily = "normal" | "uniform" | "exponential" | "chisq" | "gamma
 /** 部品の確かさ。proved：Lean で証明／sampled：数値で確認（乱数の実験や数表。図が要る）／definition：Mathlib の定義につながる／explained：説明のみ */
 export type Evidence = "proved" | "sampled" | "definition" | "explained";
 
+/** 導出の段の式の変形の一行：文（$...$ 可）か、別の行に出す式（TeX） */
+export interface DerivLine {
+  say?: string;
+  eq?: string;
+}
+
+/** なぜこの式か：問いと一言の答え。開くと要点（一文ずつ）。refs は答えにつながる導出の段・部品の id */
+export interface FormulaQuestion {
+  id: string;
+  q: string;
+  a: string;
+  points: string[];
+  refs?: string[];
+}
+
 export interface FormulaFactor {
   id: string;
+  /** 導出の段の名前（route の行。例「QR 分解で三角行列にする」） */
+  title?: string;
   /** 部品の式（一覧に出す文字） */
   expr: string;
   /** 式の TeX（FormulaContent.statement.tex）の中の、この部品の部分。選ぶとそこに色が付く */
@@ -213,6 +234,14 @@ export interface FormulaFactor {
   names?: string[];
   /** 開いたときに紙の側に出す図 */
   figureIds?: string[];
+  /** 導出の段：式の変形（一行に一歩。文か別行の式） */
+  steps?: DerivLine[];
+  /** 導出の段：ひとことで */
+  summary?: string;
+  /** 関係する導出の段・部品の id */
+  refs?: string[];
+  /** 全容での役目（formulaRows が付ける。教材の JSON には書かない） */
+  role?: "step" | "question" | "part";
   /** さらに細かい部品 */
   children?: FormulaFactor[];
 }
@@ -222,14 +251,14 @@ export interface FormulaContent {
   id: string;
   title: string;
   statement: { ja: string; tex: string };
-  /** なぜこの式か：何を測りたいか・なぜこの形か・別の形ではだめな理由（段落ごと。$...$ の中は TeX） */
-  why?: string[];
+  /** なぜこの式か：問いの目次（答えは導出の段へつなぐ） */
+  why?: FormulaQuestion[];
   /** このページにまとめる Lean の宣言（parts の decl）。少なくとも 1 つ */
   decls: string[];
   factors: FormulaFactor[];
   /**
-   * 道筋：式変形を一行ずつ追う欄（部品の表の下に出す）。expr は「= 2x + h」のような一行。
-   * 行ごとに確かさの印を付け、Lean で証明した行は decls を持つ。変形して意味が見える式にだけ付ける
+   * 導出（ページの主軸）：作り方・定義から、この式まで式変形で導く段。title が段の名前、expr がその段で得る式。
+   * 段ごとに why（なぜこの段が要るか）・steps（式の変形）・summary（ひとことで）・確かさの印を持ち、Lean で証明した段は decls を持つ
    */
   route?: FormulaFactor[];
   /** 式の下に出す図 */

@@ -32,6 +32,8 @@ export const LENS = {
   rails: ["#f5c451", "#82d99a", "#f0a6dd", "#7fd6e8"],
 };
 
+const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+
 const PILL: Record<string, string> = {
   定理: "#8fc1ff", 補題: "#f3cf7a", 定義: "#7fd6e8", 仮定: "#a6e3a1", タクティク: "#d7a6f0", 状態: "#5b616d", 手: "#a6e3a1", 名前: "#cfd3da", 教材: "#82d99a",
   式: "#f0a6dd", 部品: "#f0a6dd",
@@ -203,11 +205,68 @@ function declHead(lesson: Lesson, decl: string): string[] {
 }
 
 /** 式の部品を開いたとき：Lean で証明した部品は、主張と手の一行ずつ（左）⇄ 言葉（右）。そうでない部品は、式（左）⇄ 言葉と図（右） */
-function factorPairs(ctx: LensContext, state: ViewState, id: string, lw: number, rw: number): Pair[] {
+/** 導出の段・問いのカード（一段組。読む幅を絞り、一文一行、式は別の行） */
+function cardLines(f: FormulaContent, x: FormulaFactor, lesson: Lesson, state: ViewState, width: number): Line[] {
+  const w = Math.min(width - 2, 84);
+  const out: Line[] = [];
+  const sec = (t: string) => out.push([], [{ text: `  ${t}`, color: "#7b818d", bold: true }]);
+  const text = (t: string, lead: Seg = { text: "    " }, base: Omit<Seg, "text"> = {}) => out.push(...wrapW([lead, ...paperSegs(t, w - 6, base)], w, "    "));
+  const eq = (tex: string) => out.push(...displayMath(tex, state, w).map((l) => [{ text: "    " }, ...l]));
+  const nameOf = (id: string) => {
+    const rows = formulaRows(f);
+    const k = rows.findIndex((r) => r.id === id);
+    const r = rows[k];
+    if (!r) return id;
+    return r.role === "step" ? `${CIRCLED[k] ?? ""} ${r.title ?? r.expr}` : r.role === "question" ? `${r.expr}` : `部品 ${r.expr}`;
+  };
+  if (x.role === "question") {
+    out.push(...wrapW([{ text: "  答え  ", color: C.hl, bold: true }, ...paperSegs(x.means, w - 8, { bold: true })], w, "        "));
+    sec("要点");
+    for (const p of (x.explain ?? "").split(/\n+/).filter(Boolean)) text(p, { text: "    ・" });
+  } else {
+    // 導出の段
+    if (x.why) {
+      sec("なぜこの段が要るか");
+      text(x.why);
+    }
+    if (x.steps?.length) {
+      sec("式の変形（一行に一歩）");
+      let n = 0;
+      for (const l of x.steps) {
+        if (l.say) text(l.say, { text: `  ${String(++n).padStart(2)} `, color: C.hl, bold: true });
+        if (l.eq) eq(l.eq);
+      }
+    }
+    if (x.summary) {
+      sec("ひとことで");
+      text(x.summary, { text: "    → ", color: C.hl, bold: true }, { bold: true });
+    }
+    if (x.explain) {
+      sec("くわしく");
+      for (const p of x.explain.split(/\n+/).filter(Boolean)) text(p);
+    }
+    const figs = figuresById(lesson, x.figureIds, w);
+    if (figs.length) {
+      sec("数値で確かめる");
+      out.push(...figs);
+    }
+    sec("確かさ");
+    out.push([{ text: "    " }, pill(EVIDENCE_LABEL[x.evidence]), { text: "  " }, { text: x.evidence === "proved" ? "Lean で証明した段。手は下の「さらに開く」で一つずつ開ける" : x.evidence === "sampled" ? "Lean では証明していない。図や数表で、計算した値が合うことを見せる" : x.evidence === "definition" ? "定義（Mathlib の名前につながる）" : "Lean では証明していない（説明のみ）", color: "#9aa0ab" }]);
+  }
+  if (x.refs?.length) {
+    sec(x.role === "question" ? "答えの出どころ（導出の段・部品）" : "関係する部品・段");
+    for (const r of x.refs) out.push([{ text: "    → ", color: "#7fd6e8" }, { text: nameOf(r), color: "#7fd6e8" }]);
+  }
+  out.push([]);
+  return out;
+}
+
+function factorPairs(ctx: LensContext, state: ViewState, id: string, lw: number, rw: number): Pair[] | Line[] {
   const { lesson } = ctx;
   const f = pageFormula(lesson, state.stepIndex);
   const x = f ? findFactor(f, id) : undefined;
   if (!x) return [{ leftLabel: "", left: [plain("（部品が見つかりません）", { dim: true })], rightLabel: "", right: [] }];
+  if (f && (x.role === "step" || x.role === "question")) return cardLines(f, x, lesson, state, lw + rw + 3);
   const words: Line[] = [...wrapW(paperSegs(x.means, rw, { bold: true }), rw)];
   if (x.why) words.push(...wrapW([{ text: "なぜ  ", color: C.hl, bold: true }, ...paperSegs(x.why, rw - 6)], rw, "      "));
   // 説明は段落ごとに（空行で区切る）
@@ -311,53 +370,59 @@ export function lensLines(
 
   /** 式のページの全容：式（選んだ部品に色）と、部品の一覧（式の部品 │ 確かさ │ 何を表すか） */
   function formulaOverview(f: FormulaContent) {
-    const marks: Seg[] = formulaRows(f).map((x) => ({ text: "●", color: PILL[EVIDENCE_LABEL[x.evidence]] === "#3b404b" ? "#7b818d" : PILL[EVIDENCE_LABEL[x.evidence]] }));
+    const rows = formulaRows(f);
+    const marks: Seg[] = rows.filter((x) => x.role !== "question").map((x) => ({ text: "●", color: PILL[EVIDENCE_LABEL[x.evidence]] === "#3b404b" ? "#7b818d" : PILL[EVIDENCE_LABEL[x.evidence]] }));
     push([pill(pg.pages > 1 ? `式 ${pg.page + 1}/${pg.pages}` : "式"), { text: "  " }, { text: f.title, bold: true }, { text: "   確かさ ", color: "#7b818d" }, ...marks]);
     for (const l of wrapW([{ text: "  " }, ...paperSegs(f.statement.ja, W - 4)], W, "  ")) push(l);
     for (const l of displayMath(highlightTex(f.statement.tex, litFactor(ctx, f, chain, cursor, state.stepIndex)), state, W)) push(l);
-    if (f.why?.length) {
-      push([]);
-      push([{ text: "  なぜこの式か", color: C.hl, bold: true }]);
-      for (const para of f.why) for (const l of wrapW([{ text: "  " }, ...paperSegs(para, W - 4)], W, "  ")) push(l);
-    }
     for (const l of figuresById(lesson, f.figureIds, W)) push(l);
-    push([]);
-    const GUT = 5;
+    const GUT = 6;
     const MW = 14;
-    const ew = Math.max(16, Math.floor((W - GUT - MW - 2) * 0.36));
+    const ew = Math.max(16, Math.floor((W - GUT - MW - 2) * 0.38));
     const mw = W - GUT - MW - ew - 2;
     const rule: Line = [{ text: "─".repeat(W), color: LENS.faint }];
-    push([{ text: " ".repeat(GUT) }, ...fill([{ text: "式の部品", color: "#7b818d", bold: true }], ew), { text: "  " }, ...fill([{ text: "確かさ", color: "#7b818d", bold: true }], MW), { text: "何を表すか", color: "#7b818d", bold: true }]);
-    push(rule);
-    const nf = f.factors.length;
-    formulaRows(f).forEach((x, k) => {
-      const route = k >= nf;
-      if (k === nf) {
+    const nSteps = rows.filter((x) => x.role === "step").length;
+    const nQs = rows.filter((x) => x.role === "question").length;
+    let qn = 0;
+    let pn = 0;
+    rows.forEach((x, k) => {
+      const prev = rows[k - 1]?.role;
+      // 節の見出し：導出（主軸）→ なぜこの式か → 式の部品
+      if (x.role !== prev) {
         push([]);
-        push([{ text: " ".repeat(GUT) }, { text: "道筋", color: "#7b818d", bold: true }, { text: "  式変形を一行ずつ。行ごとに確かさが付く", color: "#7b818d" }]);
+        if (x.role === "step") push([{ text: "  導出", color: C.hl, bold: true }, { text: `  作り方・定義から、この式まで ${nSteps} 段。Enter で段を開く`, color: "#7b818d" }]);
+        else if (x.role === "question") push([{ text: "  なぜこの式か", color: C.hl, bold: true }, { text: `  ${nQs} つの問い。答えは導出の段へつながる`, color: "#7b818d" }]);
+        else {
+          push([{ text: " ".repeat(GUT) }, ...fill([{ text: "式の部品", color: "#7b818d", bold: true }], ew), { text: "  " }, ...fill([{ text: "確かさ", color: "#7b818d", bold: true }], MW), { text: "何を表すか", color: "#7b818d", bold: true }]);
+        }
         push(rule);
       }
       const isOpen = chain[0]?.from === k;
       const selected = sameCursor(cursor, [k]);
       const bg = selected ? LENS.sel : undefined;
       const b = bg ? { bg } : {};
-      const left = wrapW([{ text: x.expr, color: route ? LENS.paper : C.math, bold: selected || isOpen }], ew, "  ");
-      const right = wrapW(paperSegs(x.means, mw, { bold: selected || isOpen }), mw);
+      const strong = selected || isOpen;
+      const num = x.role === "step" ? CIRCLED[k] ?? `(${k + 1})` : x.role === "question" ? `Q${++qn}` : String(++pn);
+      // 列：導出は「段の名前 │ 確かさ │ 得る式」、問いは「問い │ 一言の答え」、部品は「式 │ 確かさ │ 何を表すか」
+      const col1: Seg[] = x.role === "step" ? [{ text: x.title ?? x.expr, color: LENS.paper, bold: true }] : x.role === "question" ? [{ text: x.expr, color: LENS.paper, bold: true }] : [{ text: x.expr, color: C.math, bold: strong }];
+      const col3: Seg[] = x.role === "step" ? [{ text: x.expr, color: C.math, bold: strong }] : paperSegs(x.means, mw, { bold: strong });
+      const left = wrapW(col1, ew, "  ");
+      const right = x.role === "step" ? wrapW(col3, mw, "  ") : wrapW(col3, mw);
       const n = Math.max(left.length, right.length);
       for (let i = 0; i < n; i++) {
         const gut: Seg[] =
           i === 0
             ? [
                 { text: selected ? "›" : " ", color: C.hl, bold: true, action: `lens:${k}`, ...b },
-                { text: `${(route ? String.fromCharCode(97 + ((k - nf) % 26)) : String(k + 1)).padStart(2)} `, color: selected ? C.hl : "#7b818d", ...b },
-                { text: isOpen ? "▾" : " ", color: C.hl, ...b },
+                { text: isOpen ? "▾" : "▸", color: C.hl, ...b },
+                { text: `${num}`.padEnd(4 - (x.role === "step" ? 1 : 0)), color: selected || x.role !== "part" ? C.hl : "#7b818d", bold: x.role !== "part", ...b },
               ]
             : [{ text: " ".repeat(GUT), action: `lens:${k}`, ...b }];
-        const mark: Line = i === 0 ? [pill(EVIDENCE_LABEL[x.evidence])] : [];
+        const mark: Line = i === 0 && x.role !== "question" ? [pill(EVIDENCE_LABEL[x.evidence])] : [];
         push([...gut, ...fill(left[i] ?? [], ew, bg), { text: "  ", ...b }, ...fill(mark, MW, bg), ...fill(right[i] ?? [], mw, bg)], selected && i === 0);
       }
-      // 行間の一行：なぜこの形か・なぜこの変形か
-      if (x.why) for (const l of wrapW([{ text: "なぜ ", color: "#7b818d" }, ...paperSegs(x.why, W - GUT - 5, { color: "#9aa0ab" })], W - GUT, "     ")) push([{ text: " ".repeat(GUT), action: `lens:${k}` }, ...l]);
+      // なぜの一行は、選んだ行（開いていないとき）の下にだけ出す
+      if (selected && !isOpen && x.why && x.role !== "question") for (const l of wrapW([{ text: "なぜ ", color: "#7b818d" }, ...paperSegs(x.why, W - GUT - 5, { color: "#9aa0ab" })], W - GUT, "     ")) push([{ text: " ".repeat(GUT), action: `lens:${k}` }, ...l]);
       if (isOpen) renderLevel(0, [k]);
     });
   }

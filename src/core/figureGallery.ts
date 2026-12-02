@@ -18,6 +18,8 @@ export const FIGURE_GALLERY: FigureContent[] = [
   { id: "g.values", caption: "数表：x = 1 での差分商 ((1+h)² − 1)/h が 2 に近づく", kind: "values", var: "h", at: [1, 0.5, 0.1, 0.01, 0.001], rows: [{ label: "((1+h)^2 - 1)/h", expr: "((1+h)^2 - 1)/h" }] },
   { id: "g.linmap", caption: "線形写像：格子は格子に、平行四辺形は平行四辺形に写る", kind: "linmap", matrix: [[1.4, 0.5], [0.25, 1]], vectors: [{ v: [1.5, 0], label: "au" }, { v: [0, 1], label: "bv" }] },
   { id: "g.mcmc", caption: "メトロポリス法：連鎖のヒストグラムが目標の密度に重なる", kind: "mcmc", target: "0.6*exp(-(x+1.2)^2/0.5) + 0.4*exp(-(x-1.5)^2/0.98)", step: 1, steps: 20000, seed: 7, range: [-3.5, 4] },
+  { id: "g.bartlett", caption: "Bartlett 分解：5×3 の標準正規行列の QR 分解で、r₂₂² は自由度 4 のカイ二乗に従う", kind: "bartlett", n: 5, p: 3, j: 2, draws: 3000, seed: 5 },
+  { id: "g.jacobian", caption: "変数変換 R → RᵀR のヤコビアン：数値微分と公式が一致する", kind: "jacobian", samples: [[1.3, 0.4, 0.8], [0.7, -1.1, 2.0], [1.2, 0.3, -0.5, 0.9, 0.2, 1.4]] },
   { id: "g.simulation", caption: "乱数：標準正規 5 個の二乗和と、自由度 5 のカイ二乗", kind: "simulation", sample: { family: "normal", params: [0, 1] }, size: 5, stat: "sumsq", draws: 3000, seed: 3, range: [0, 20], bins: 30, overlay: { family: "chisq", params: [5], label: "χ²₅" } },
   { id: "g.ellipse", caption: "共分散行列の楕円", kind: "scatter", points: [{ x: -1, y: -0.8 }, { x: 0.5, y: 0.2 }, { x: 1.2, y: 1.1 }, { x: -0.3, y: 0.4 }, { x: 0.8, y: 0.3 }], ellipses: [{ center: [0, 0], cov: [[1, 0.6], [0.6, 0.8]], label: "Σ" }] },
   { id: "g.gamma", caption: "ガンマ分布の密度（形 2・率 1、形 5・率 1）", kind: "density", x: [0, 12], dists: [{ family: "gamma", params: [2, 1], label: "Gamma(2, 1)" }, { family: "gamma", params: [5, 1], label: "Gamma(5, 1)", color: "green" }] },

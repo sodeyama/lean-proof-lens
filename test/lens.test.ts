@@ -135,11 +135,13 @@ describe("レンズ：その場で開く（開いている鎖は 1 本）", asyn
 
 describe("式の lens（証明が主役でない分野）：式を部品に分けて開く", async () => {
   const { activate, overviewRow, visibleRows } = await import("../src/core/lens.ts");
-  const { pageDecls, pageFormula, pageLabel } = await import("../src/core/lesson.ts");
+  const { formulaRows, pageDecls, pageFormula, pageLabel } = await import("../src/core/lesson.ts");
   const all = lessons();
   const lesson = all.find((l) => l.content.id === "wishart")!;
   const ctx: LensContext = { lessons: all, lesson, infos: {} };
   const f = lesson.content.formulas![0]!;
+  /** 全容の行の番号（導出の段 → 問い → 部品の順） */
+  const rowOf = (id: string) => formulaRows(f).findIndex((x) => x.id === id);
   const firstOf = (decl: string) => lesson.steps.find((s) => s.proof.decl === decl)!.index;
 
   it("式に入れた二つの定理は 1 ページにまとまり、見出しは「式」", () => {
@@ -149,12 +151,12 @@ describe("式の lens（証明が主役でない分野）：式を部品に分�
   });
 
   it("全容の行は部品。Lean で証明した部品を開くと、その定理の最初の手へ移る", () => {
-    expect(visibleRows(ctx, [], 0)).toHaveLength(f.factors.length);
-    const k = f.factors.findIndex((x) => x.id === "w.exp");
+    expect(visibleRows(ctx, [], 0)).toHaveLength(formulaRows(f).length);
+    const k = rowOf("w.exp");
     const m = activate(ctx, [], [k], 0);
     expect(m.chain).toEqual([{ focus: { kind: "factor", id: "w.exp" }, from: k }]);
     expect(m.goStep).toBe(firstOf("LeanProofLens.Wishart.trace_scatter"));
-    expect(overviewRow(lesson, m.goStep!)).toBe(k);
+    expect(overviewRow(lesson, m.goStep!)).toBe(rowOf("w.d2")); // 手から戻る先は、その定理を使う最初の行（主軸の導出の段）
     // 中身：その定理の手（4 つ）と、Mathlib の名前
     const items = lensItems({ kind: "factor", id: "w.exp" }, ctx, m.goStep!);
     expect(labels(items).filter((x) => x.startsWith("手:"))).toHaveLength(4);
@@ -162,13 +164,13 @@ describe("式の lens（証明が主役でない分野）：式を部品に分�
   });
 
   it("証明の無い部品は手を移さない。部品の中の部品・手は、その場で入れ子に開く", () => {
-    const k = f.factors.findIndex((x) => x.id === "w.mean");
+    const k = rowOf("w.mean");
     expect(activate(ctx, [], [k], 0).goStep).toBeUndefined();
-    const s = f.factors.findIndex((x) => x.id === "w.S");
+    const s = rowOf("w.S");
     const m = activate(ctx, [], [s], 0);
     const items = lensItems(m.chain[0]!.focus, ctx, 0);
     expect(items[0]).toMatchObject({ kind: "focus", focus: { kind: "factor", id: "w.outer" }, evidence: "definition" });
-    const e = f.factors.findIndex((x) => x.id === "w.exp");
+    const e = rowOf("w.exp");
     const m2 = activate(ctx, [], [e], 0);
     const j = lensItems(m2.chain[0]!.focus, ctx, m2.goStep!).findIndex((x) => x.kind === "focus" && x.focus.kind === "step");
     const m3 = activate(ctx, m2.chain, [e, j], m2.goStep!);

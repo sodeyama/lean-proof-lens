@@ -181,6 +181,49 @@ function ellipsePoints(c: [number, number], cov: [[number, number], [number, num
   return out;
 }
 
+/** 上三角の (i, j)（i ≤ j）が、行ごとに並べた成分の何番目か */
+function upperIndex(i: number, j: number, p: number): number {
+  return i * p - (i * (i - 1)) / 2 + (j - i);
+}
+
+/** A = RᵀR（R は上三角）の、上三角の成分どうしのヤコビアン |∂A/∂R| を中心差分で求める */
+export function cholJacobianNumeric(r: number[], p: number): number {
+  const m = r.length;
+  const aOf = (v: number[]) => {
+    const out: number[] = [];
+    for (let i = 0; i < p; i++)
+      for (let j = i; j < p; j++) {
+        let s = 0;
+        for (let k = 0; k <= i; k++) s += v[upperIndex(k, i, p)]! * v[upperIndex(k, j, p)]!;
+        out.push(s);
+      }
+    return out;
+  };
+  const h = 1e-6;
+  const J: number[][] = Array.from({ length: m }, () => new Array<number>(m).fill(0));
+  for (let c = 0; c < m; c++) {
+    const up = [...r], dn = [...r];
+    up[c]! += h;
+    dn[c]! -= h;
+    const a1 = aOf(up), a0 = aOf(dn);
+    for (let row = 0; row < m; row++) J[row]![c] = (a1[row]! - a0[row]!) / (2 * h);
+  }
+  // 行列式（部分ピボットのガウス消去）
+  let det = 1;
+  for (let c = 0; c < m; c++) {
+    let piv = c;
+    for (let row = c + 1; row < m; row++) if (Math.abs(J[row]![c]!) > Math.abs(J[piv]![c]!)) piv = row;
+    if (Math.abs(J[piv]![c]!) < 1e-14) return 0;
+    if (piv !== c) [J[piv], J[c]] = [J[c]!, J[piv]!], (det = -det);
+    det *= J[c]![c]!;
+    for (let row = c + 1; row < m; row++) {
+      const f = J[row]![c]! / J[c]![c]!;
+      for (let k = c; k < m; k++) J[row]![k]! -= f * J[c]![k]!;
+    }
+  }
+  return Math.abs(det);
+}
+
 function quantile(sorted: number[], q: number): number {
   const p = (sorted.length - 1) * q;
   const lo = Math.floor(p);
@@ -542,6 +585,74 @@ export function renderSpec(s: Spec, u: string): { w: number; h: number; body: st
       body += legend(p.W - p.R - 4, p.T + 12, s.label ?? "target", P.green);
       body += legend(p.W - p.R - 4, p.T + 29, `${steps} steps, accept ${Math.round((100 * acc) / steps)}%`, P.yellow, 11);
       return { w: p.W, h: p.H, body };
+    }
+    case "bartlett": {
+      const { n, p, j } = s;
+      const draws = Math.min(20000, s.draws ?? 4000);
+      const normal = sampler({ family: "normal", params: [0, 1] }, s.seed ?? 1);
+      const vals: number[] = [];
+      for (let t = 0; t < draws; t++) {
+        // 列を一本ずつ作り、前の列への射影を引いて（Gram–Schmidt）、残りの長さの二乗が r_jj²
+        const qs: number[][] = [];
+        let rjj2 = 0;
+        for (let c = 0; c < Math.min(j, p); c++) {
+          const x = Array.from({ length: n }, normal);
+          for (const q of qs) {
+            const r = q.reduce((a, qi, i) => a + qi * x[i]!, 0);
+            for (let i = 0; i < n; i++) x[i]! -= r * q[i]!;
+          }
+          const len2 = x.reduce((a, v) => a + v * v, 0);
+          qs.push(x.map((v) => v / Math.sqrt(len2)));
+          rjj2 = len2;
+        }
+        vals.push(rjj2);
+      }
+      const k = n - j + 1;
+      const hi = Math.max(k + 5 * Math.sqrt(2 * k), 4);
+      const bins = s.bins ?? 30;
+      const bw = hi / bins;
+      const counts = new Array<number>(bins).fill(0);
+      for (const v of vals) {
+        const b = Math.floor(v / bw);
+        if (b >= 0 && b < bins) counts[b]!++;
+      }
+      const dens = counts.map((c) => c / (draws * bw));
+      const f = pdf({ family: "chisq", params: [k] });
+      const fmax = Math.max(...Array.from({ length: 121 }, (_, i) => f((hi * i) / 120)).filter(Number.isFinite));
+      const y: [number, number] = [0, Math.max(...dens, fmax) * 1.15 || 1];
+      const pl = plot([0, hi], y);
+      let body = pl.axes;
+      dens.forEach((d, i) => {
+        const x1 = pl.sx(i * bw), x2 = pl.sx((i + 1) * bw);
+        body += `<rect x="${(x1 + 0.5).toFixed(1)}" y="${pl.sy(d).toFixed(1)}" width="${Math.max(1, x2 - x1 - 1).toFixed(1)}" height="${(pl.sy(0) - pl.sy(d)).toFixed(1)}" fill="${P.yellow}" fill-opacity="0.35" stroke="${P.yellow}" stroke-width="0.6"/>`;
+      });
+      body += `<path d="${curvePath(f, [0, hi], y, pl.sx, pl.sy)}" fill="none" stroke="${P.blue}" stroke-width="2"/>`;
+      body += legend(pl.W - pl.R - 4, pl.T + 12, `chi2 df ${k} (= n - j + 1)`, P.blue);
+      body += legend(pl.W - pl.R - 4, pl.T + 29, `r_${j}${j}^2 from QR, n=${n} p=${p}, ${draws} draws`, P.yellow, 11);
+      return { w: pl.W, h: pl.H, body };
+    }
+    case "jacobian": {
+      const rows = s.samples.map((r) => {
+        const pdim = Math.round((Math.sqrt(8 * r.length + 1) - 1) / 2); // 上三角の成分の数 p(p+1)/2 から p
+        const numeric = cholJacobianNumeric(r, pdim);
+        const diag = Array.from({ length: pdim }, (_, j) => r[upperIndex(j, j, pdim)]!);
+        const formula = 2 ** pdim * diag.reduce((a, v, j) => a * Math.abs(v) ** (pdim - j), 1);
+        return [`(${r.map((v) => fmt(v)).join(", ")})`, numeric.toPrecision(6), formula.toPrecision(6)];
+      });
+      const head = ["R (upper entries)", "numeric |dA/dR|", "2^p prod r_jj^(p+1-j)"];
+      const cw = (str: string) => [...str].length * 7.4 + 16;
+      const widths = head.map((h, c) => Math.max(cw(h), ...rows.map((r) => cw(r[c]!))));
+      const RH = 22, W = widths.reduce((a, b) => a + b, 0) + 2, H = RH * (rows.length + 1) + 2;
+      let body = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="none" stroke="${P.line}"/>`;
+      let x = 1;
+      widths.forEach((w, c) => {
+        if (c > 0) body += `<line x1="${x}" y1="1" x2="${x}" y2="${H - 1}" stroke="${P.line}"/>`;
+        body += t(x + w - 8, 16, head[c]!, P.dim, 12, "end");
+        rows.forEach((r, i) => (body += t(x + w - 8, 16 + RH * (i + 1), r[c]!, c === 0 ? P.fg : P.yellow, 12, "end")));
+        x += w;
+      });
+      for (let i = 1; i <= rows.length; i++) body += `<line x1="1" y1="${1 + RH * i}" x2="${W - 1}" y2="${1 + RH * i}" stroke="${P.line}"/>`;
+      return { w: W, h: H, body };
     }
     case "boxplot": {
       const all = s.groups.flatMap((g) => g.values);
