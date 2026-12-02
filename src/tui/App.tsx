@@ -12,7 +12,7 @@ import type { VerifyResult } from "../node/generatedRunner.ts";
 import { clipLine, lineAction, Lines, type Line, type Seg } from "./lines.tsx";
 import { parseMouse, type MouseEvent } from "../core/mouse.ts";
 import { C, helpLines, inline, tourLines, tutorLines } from "./panes.ts";
-import { libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
+import { initialClosed, isGroupKey, libraryItems, libraryLines, type LessonProgressView } from "./library.ts";
 import type { Curriculum } from "../core/curriculum.ts";
 import { activate, closeInnermost, focusLabel, leanNameOfDefinition, lensItems, overviewRow, overviewStep, sameCursor, visibleRows, type Cursor, type LensContext, type LensMove, type NameInfo, type OpenLevel } from "../core/lens.ts";
 import { lensLines } from "./lensPane.ts";
@@ -129,6 +129,22 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     // カリキュラム（一番上）にある教材は、そちらの行を選ぶ
     return keys.find((k) => k === `c:lesson:${id}`) ?? keys.find((k) => k === `lesson:${id}`) ?? keys[0] ?? "";
   });
+  // 教材ページの開閉：閉じている見出し（分野・コース）。最初は、選んでいる教材を含む見出しだけを開く
+  const [libClosed, setLibClosed] = useState<ReadonlySet<string>>(() => initialClosed(baseLessons, curricula, libKey));
+  const libClosedRef = useRef(libClosed);
+  libClosedRef.current = libClosed;
+  useEffect(() => {
+    const anc = libraryItems(lessonsRef.current, curricula).parents.get(libKey) ?? [];
+    if (anc.some((a) => libClosed.has(a))) setLibClosed((c) => new Set([...c].filter((x) => !anc.includes(x))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libKey]);
+  const toggleGroup = (k: string, open?: boolean) =>
+    setLibClosed((c) => {
+      const next = new Set(c);
+      if (open ?? next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
   const [progressTick, setProgressTick] = useState(0);
   const [making, setMaking] = useState<string | null>(null);
   // レンズ：全容の行の下に開いている鎖（1 本だけ）と、選んでいる行。教材ページの 📖 から開くときは、開いた後の形を pendingLens に置く
@@ -868,6 +884,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   // ---- マウス：クリックした行の動作（行に付けた action）を実行する。ホイールで前後へ
   function activateLibrary(k: string) {
+    if (isGroupKey(k)) return toggleGroup(k);
     if (k.startsWith("def:")) {
       // 📖 の定義は、その教材でその定義を使う最初の手を開き、その中の定義も開いた形で出す（Esc で閉じる）
       const [key, at] = k.slice(4).split("@") as [string, string | undefined];
@@ -919,12 +936,12 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
 
   /** 教材ページ：選ぶ行を delta 個動かす。"page" は画面に見えている行の数だけ（Ctrl+F / Ctrl+B） */
   function moveLibrary(delta: number, unit: "row" | "page" = "row") {
-    const { keys } = libraryItems(lessonsRef.current, curricula);
+    const { keys } = libraryItems(lessonsRef.current, curricula, libClosedRef.current);
     const pos = Math.max(0, keys.indexOf(libKey));
     let step = delta;
     if (unit === "page") {
       const { columns, libH } = layout();
-      const shown = libraryLines(lessonsRef.current, curricula, libKey, services.progress?.all() ?? {}, columns - 2, libH).filter((l) => lineAction(l)?.startsWith("lib:")).length;
+      const shown = libraryLines(lessonsRef.current, curricula, libKey, services.progress?.all() ?? {}, columns - 2, libH, libClosed).filter((l) => lineAction(l)?.startsWith("lib:")).length;
       step = delta * Math.max(1, shown - 1); // 1 行は前のページと重ねて、どこから続くか分かるようにする
     }
     setLibKey(keys[Math.max(0, Math.min(keys.length - 1, pos + step))]!);
@@ -1002,7 +1019,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   /** gg・G：いま選んでいるものの最初・最後へ（教材ページは行、レンズは見えている行、ほかは Lean の行） */
   function goEdge(dir: -1 | 1) {
     if (view === "library") {
-      const { keys } = libraryItems(lessonsRef.current, curricula);
+      const { keys } = libraryItems(lessonsRef.current, curricula, libClosedRef.current);
       const k = dir < 0 ? keys[0] : keys.at(-1);
       return void (k && setLibKey(k));
     }
@@ -1022,7 +1039,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
       if (m.button === "wheelUp") return moveLibrary(-WHEEL_ROWS);
       if (m.button === "wheelDown") return moveLibrary(WHEEL_ROWS);
       if (m.button !== "left" || row < 0) return;
-      const a = lineAction(libraryLines(lessons, curricula, libKey, progressMap, columns - 2, libH)[row]);
+      const a = lineAction(libraryLines(lessons, curricula, libKey, progressMap, columns - 2, libH, libClosed)[row]);
       if (!a?.startsWith("lib:")) return;
       const k = a.slice(4);
       // 選んである行をもう一度クリックすると開く（予定の節なら作る）
@@ -1127,11 +1144,21 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
     const right = key.rightArrow || vim === "right";
     // 教材ページ：j/k（↑↓）で選び、l か Enter で開く（文字を打てば質問・教材づくりの頼みになる）
     if (view === "library") {
-      const { keys } = libraryItems(lessonsRef.current, curricula);
+      const { keys } = libraryItems(lessonsRef.current, curricula, libClosedRef.current);
       const pos = Math.max(0, keys.indexOf(libKey));
       if (up) return setLibKey(keys[Math.max(0, pos - 1)]!);
       if (down) return setLibKey(keys[Math.min(keys.length - 1, pos + 1)]!);
       if (empty && (key.return || vim === "right")) return activateLibrary(libKey);
+      // ←（h）：見出しなら閉じる（閉じていれば外側の見出しへ）。教材なら、それを含むコースを閉じて見出しへ
+      if (empty && left) {
+        const { parents } = libraryItems(lessonsRef.current, curricula);
+        const anc = parents.get(libKey) ?? [];
+        if (isGroupKey(libKey) && !libClosed.has(libKey)) return toggleGroup(libKey, false);
+        const g = anc.at(-1);
+        if (!g) return;
+        if (!isGroupKey(libKey)) toggleGroup(g, false);
+        return setLibKey(g);
+      }
     } else if (empty) {
       // 学習画面：入力が空なら h/l（←→）で解説の段か一手、j/k（↑↓）で Lean の行
       if (state.tour) {
@@ -1293,7 +1320,7 @@ export function App({ lessons: baseLessons, services, initialLesson = 0, size, s
   if (view === "library") {
     body = (
       <Box flexDirection="column">
-        <Lines lines={libraryLines(lessons, curricula, libKey, progressMap, columns - 2, bodyH - inputH)} width={columns - 2} height={bodyH - inputH} />
+        <Lines lines={libraryLines(lessons, curricula, libKey, progressMap, columns - 2, bodyH - inputH, libClosed)} width={columns - 2} height={bodyH - inputH} />
         {inputBox(columns)}
       </Box>
     );

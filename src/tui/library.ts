@@ -59,61 +59,85 @@ function bar(ratio: number, width = 10): Seg[] {
   ];
 }
 
+/** 開閉できる見出し（分野・コース）。key は "field:…"・"course:…"。lessons はその中の教材（進み具合の数に使う） */
+export type GroupRow = { kind: "field" | "course"; key: string; text: string; lessons: number[] };
+
 export type LibraryRow =
-  | { kind: "field"; text: string }
-  | { kind: "course"; text: string }
+  | GroupRow
   | { kind: "chapter"; text: string }
   | { kind: "section"; text: string }
   | { kind: "lesson"; key: string; lessonIndex: number; depth: number }
   | { kind: "plan"; key: string; plan: PlannedLesson; section: string }
   | { kind: "def"; key: string; defKey: string; title: string };
 
-/** 教材ページの行（コースごとの教材、そのあとにカリキュラムの章・節の木）と、選べる行の key の並び */
-export function libraryItems(lessons: Lesson[], curricula: Curriculum[]): { rows: LibraryRow[]; keys: string[] } {
-  const rows: LibraryRow[] = [];
+export const isGroupKey = (k: string) => k.startsWith("field:") || k.startsWith("course:");
+
+/**
+ * 教材ページの行（分野 → コース → 教材、そのあとにカリキュラムの章・節の木）と、選べる行の key の並び。
+ * closed に入っている見出しの中は出さない。parents は行の key から、それを含む見出しの key（外側から）
+ */
+export function libraryItems(lessons: Lesson[], curricula: Curriculum[], closed: ReadonlySet<string> = new Set()): { rows: LibraryRow[]; keys: string[]; parents: Map<string, string[]>; groups: string[] } {
+  const all: { row: LibraryRow; anc: string[] }[] = [];
   for (const cur of curricula) {
-    rows.push({ kind: "course", text: cur.title });
+    const ck = `course:${cur.title}`;
+    const group: GroupRow = { kind: "course", key: ck, text: cur.title, lessons: [] };
+    all.push({ row: group, anc: [] });
     let section = "";
     for (const r of curriculumRows(cur, lessons)) {
-      if (r.kind === "chapter") rows.push(r);
+      if (r.kind === "chapter") all.push({ row: r, anc: [ck] });
       else if (r.kind === "section") {
         section = r.text;
-        rows.push(r);
-      } else if (r.kind === "lesson") rows.push({ ...r, key: `c:${r.key}`, depth: 1 });
-      else rows.push({ ...r, section });
+        all.push({ row: r, anc: [ck] });
+      } else if (r.kind === "lesson") {
+        group.lessons.push(r.lessonIndex);
+        all.push({ row: { ...r, key: `c:${r.key}`, depth: 1 }, anc: [ck] });
+      } else all.push({ row: { ...r, section }, anc: [ck] });
     }
   }
-  let course = "";
-  let field = "";
+  let course = null as GroupRow | null;
+  let field = null as GroupRow | null;
   for (const i of libraryOrder(lessons)) {
     const l = lessons[i]!;
     const c = courseOf(l);
     // カリキュラムのコースの教材と、予定の節から作った教材は、カリキュラムの木のほうに出す
     if (l.content.planId || curricula.some((x) => c.includes(x.title))) continue;
     const f = fieldOf(l);
-    if (f !== field) {
-      rows.push({ kind: "field", text: f });
-      field = f;
-      course = "";
+    if (!field || f !== field.text) {
+      field = { kind: "field", key: `field:${f}`, text: f, lessons: [] };
+      all.push({ row: field, anc: [] });
+      course = null;
     }
-    if (c !== course) {
-      if (c !== f) rows.push({ kind: "course", text: c }); // 分野と同じ名のコース（チャットから作った教材）は見出しを重ねない
-      course = c;
+    if (!course || c !== course.text) {
+      course = { kind: "course", key: `course:${f}/${c}`, text: c, lessons: [] };
+      if (c !== f) all.push({ row: course, anc: [field.key] }); // 分野と同じ名のコース（チャットから作った教材）は見出しを重ねない
     }
-    rows.push({ kind: "lesson", key: `lesson:${l.content.id}`, lessonIndex: i, depth: 0 });
+    field.lessons.push(i);
+    course.lessons.push(i);
+    const anc = c !== f ? [field.key, course.key] : [field.key];
+    const key = `lesson:${l.content.id}`;
+    all.push({ row: { kind: "lesson", key, lessonIndex: i, depth: 0 }, anc });
+    // 教材のすぐ下に、その教材で使う定義を並べる（定義は教材とセットで読む）
+    for (const d of definitionsForLesson(l)) all.push({ row: { kind: "def", key: `def:${d.key}@${key}`, defKey: d.key, title: d.title }, anc });
   }
-  // 各教材のすぐ下に、その教材で使う定義を並べる（定義は教材とセットで読む）
-  const withDefs: LibraryRow[] = [];
-  for (const r of rows) {
-    withDefs.push(r);
-    if (r.kind !== "lesson") continue;
-    for (const d of definitionsForLesson(lessons[r.lessonIndex]!)) {
-      withDefs.push({ kind: "def", key: `def:${d.key}@${r.key}`, defKey: d.key, title: d.title });
-    }
+  // カリキュラムの教材の下の定義
+  const out: { row: LibraryRow; anc: string[] }[] = [];
+  for (const x of all) {
+    out.push(x);
+    if (x.row.kind === "lesson" && x.row.key.startsWith("c:")) for (const d of definitionsForLesson(lessons[x.row.lessonIndex]!)) out.push({ row: { kind: "def", key: `def:${d.key}@${x.row.key}`, defKey: d.key, title: d.title }, anc: x.anc });
   }
-  rows.splice(0, rows.length, ...withDefs);
-  const keys = rows.flatMap((r) => (r.kind === "lesson" || r.kind === "plan" || r.kind === "def" ? [r.key] : []));
-  return { rows, keys };
+  const parents = new Map<string, string[]>();
+  for (const x of out) if ("key" in x.row) parents.set(x.row.key, x.anc);
+  const rows = out.filter((x) => !x.anc.some((a) => closed.has(a))).map((x) => x.row);
+  const keys = rows.flatMap((r) => ("key" in r ? [r.key] : []));
+  const groups = out.flatMap((x) => (x.row.kind === "field" || x.row.kind === "course" ? [x.row.key] : []));
+  return { rows, keys, parents, groups };
+}
+
+/** 最初の開き方：選んでいる行を含む見出しだけを開き、ほかは閉じる */
+export function initialClosed(lessons: Lesson[], curricula: Curriculum[], selectedKey: string): Set<string> {
+  const { parents, groups } = libraryItems(lessons, curricula);
+  const open = new Set(parents.get(selectedKey) ?? []);
+  return new Set(groups.filter((g) => !open.has(g)));
 }
 
 export function libraryLines(
@@ -123,8 +147,9 @@ export function libraryLines(
   progress: Record<string, LessonProgressView | undefined>,
   width: number,
   height: number,
+  closed: ReadonlySet<string> = new Set(),
 ): Line[] {
-  const { rows, keys } = libraryItems(lessons, curricula);
+  const { rows } = libraryItems(lessons, curricula, closed);
   const leftW = Math.max(40, Math.floor(width * 0.46));
   const rightW = width - leftW - 3;
   const ratio = (l: Lesson) => (progress[l.content.id]?.visited.length ?? 0) / Math.max(1, l.steps.length);
@@ -133,27 +158,37 @@ export function libraryLines(
 
   const left: Line[] = [];
   let selRow = 0;
+  const count = (g: GroupRow): Seg[] => {
+    const done = g.lessons.filter((i) => ratio(lessons[i]!) >= 1).length;
+    return [{ text: `  ${g.lessons.length} 本`, dim: true }, ...(done ? [{ text: `・${done} 済`, color: "green" }] : [])];
+  };
   for (const r of rows) {
-    if (r.kind === "field") {
-      // 分野（学問のカテゴリ）の見出し：色の札と罫線
-      if (left.length) left.push([]);
-      left.push(clipLine([{ text: ` ${r.text} `, bold: true, color: "black", bg: "#8fc1ff" }, { text: " " }, { text: "─".repeat(Math.max(0, leftW - r.text.length * 2 - 4)), dim: true }], leftW));
-    } else if (r.kind === "course") {
-      left.push([{ text: ` ${r.text}`, bold: true, color: C.accent }]);
+    if (r.kind === "field" || r.kind === "course") {
+      const sel = r.key === selectedKey;
+      if (sel) selRow = left.length;
+      const arrow: Seg = { text: closed.has(r.key) ? "▸ " : "▾ ", color: C.accent, bold: true };
+      const pick: Seg = { text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` };
+      if (r.kind === "field") {
+        // 分野（学問のカテゴリ）の見出し：色の札
+        if (left.length && !closed.has(r.key)) left.push([]);
+        left.push(clipLine([pick, { text: " " }, arrow, { text: ` ${r.text} `, bold: true, color: "black", bg: sel ? "#f5c451" : "#8fc1ff" }, ...count(r)], leftW));
+      } else left.push(clipLine([pick, { text: "   " }, arrow, { text: r.text, bold: true, color: C.accent, inverse: sel }, ...count(r)], leftW));
     } else if (r.kind === "chapter") left.push([{ text: ` ${r.text}`, bold: true }]);
     else if (r.kind === "section") left.push([{ text: `   ${r.text}`, dim: true }]);
     else {
       const sel = r.key === selectedKey;
       if (sel) selRow = left.length;
-      const indent = r.kind === "plan" || (r.kind === "lesson" && r.depth) ? "     " : "  ";
+      // 字下げ：分野 → コース → 教材の順に深く（カリキュラムの節の中の教材はさらに深く）
+      const indent = r.kind === "plan" || (r.kind === "lesson" && r.depth) ? "        " : "      ";
       if (r.kind === "def") {
-        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: r.key.includes("@c:") ? "          📖 " : "       📖 ", dim: true }, { text: r.title, inverse: sel, bold: sel, dim: !sel }], leftW));
+        left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: r.key.includes("@c:") ? "             📖 " : "           📖 ", dim: true }, { text: r.title, inverse: sel, bold: sel, dim: !sel }], leftW));
         continue;
       }
       if (r.kind === "plan") {
         left.push(clipLine([{ text: sel ? "›" : " ", color: C.accent, bold: true, action: `lib:${r.key}` }, { text: `${indent}＋ ` , dim: true }, { text: r.plan.title, inverse: sel, dim: !sel }, { text: "（予定）", dim: true }], leftW));
         continue;
       }
+      if (r.kind !== "lesson") continue;
       const l = lessons[r.lessonIndex]!;
       const rr = ratio(l);
       const mark: Seg = rr >= 1 ? { text: "✓ ", color: "green", bold: true } : rr > 0 ? { text: "▶ ", color: C.hl, bold: true } : { text: "○ ", dim: true };
@@ -178,8 +213,18 @@ export function libraryLines(
 
   // 右：選んだ教材か予定の紹介
   const right: Line[] = [];
-  const sel = rows.find((r) => (r.kind === "lesson" || r.kind === "plan" || r.kind === "def") && r.key === selectedKey);
-  if (sel?.kind === "def") {
+  const sel = rows.find((r) => "key" in r && r.key === selectedKey);
+  if (sel?.kind === "field" || sel?.kind === "course") {
+    right.push([{ text: sel.text, bold: true }, ...count(sel)]);
+    right.push([]);
+    for (const i of sel.lessons) {
+      const l = lessons[i]!;
+      const rr = ratio(l);
+      right.push(clipLine([{ text: rr >= 1 ? "✓ " : rr > 0 ? "▶ " : "○ ", color: rr >= 1 ? "green" : rr > 0 ? C.hl : undefined, dim: rr === 0 }, { text: l.content.title }, { text: "  " }, ...bar(rr, 6)], rightW));
+    }
+    right.push([]);
+    right.push(plain(closed.has(sel.key) ? "Enter / l で開く　j/k 選ぶ　Tab 学習画面へ" : "Enter / l で閉じる　h で閉じる　j/k 選ぶ　Tab 学習画面へ", { color: C.hl }));
+  } else if (sel?.kind === "def") {
     const d = DEFINITIONS.find((x) => x.key === sel.defKey)!;
     right.push([{ text: `定義：${d.title}`, bold: true }]);
     right.push([]);
@@ -234,7 +279,7 @@ function lessonCard(lessons: Lesson[], index: number, progress: Record<string, L
   const defs = definitionsForLesson(l);
   if (defs.length) right.push(...wrapSegs([{ text: "使う定義  ", bold: true, color: C.accent }, { text: defs.map((d) => `📖 ${d.title}`).join("  ") }], rightW, "          "));
   right.push([]);
-  right.push(plain(`Enter / l ${p?.lastStepId ? "続きから開く" : "開く"}　j/k 選ぶ　gg/G 最初/最後　Tab 学習画面へ`, { color: C.hl }));
+  right.push(plain(`Enter / l ${p?.lastStepId ? "続きから開く" : "開く"}　j/k 選ぶ　h このコースを閉じる　gg/G 最初/最後　Tab 学習画面へ`, { color: C.hl }));
   right.push(plain("「〇〇の教材を作って」と話す・打つと、新しい教材を作れる", { dim: true }));
   return right;
 }

@@ -492,6 +492,25 @@ describe("解説の道のり（真ん中のペインが段ごとに切り替わ�
 });
 
 describe("教材ページと確認の質問", () => {
+  it("教材ページの分野とコースは開閉できる。最初は選んでいる教材の分野とコースだけが開いている", async () => {
+    const r = render(<App lessons={lessons()} initialLesson={DM()} size={{ columns: 180, rows: 50 }} services={{ providers: [fixed()] }} startInLibrary />);
+    const f0 = () => r.lastFrame() ?? "";
+    const type = async (s: string) => (r.stdin.write(s), await settled(f0));
+    await settled(f0);
+    expect(f0()).toContain("ド・モルガンの法則");
+    expect(f0()).toMatch(/▸ .*統計学/); // ほかの分野は閉じている
+    expect(f0()).not.toContain("ウィシャート");
+    await type("h"); // 教材から：そのコースを閉じて見出しへ
+    expect(f0()).toMatch(/› +▸ 論理と集合で Lean に慣れる/);
+    expect(f0()).not.toMatch(/^.{0,12}[○▶✓] ド・モルガンの法則/m); // 左の列から消えた（右の欄には中の教材の一覧が出る）
+    await type("l"); // 開く
+    expect(f0()).toContain("ド・モルガンの法則");
+    await type("G"); // 一番下の見出しへ
+    await type("\r"); // Enter で開く
+    expect(f0()).toMatch(/› +▾/);
+    r.unmount();
+  });
+
   it("教材ページから始まり、分野とコースごとに並ぶ。Enter で開くと読んだ手を記録する", async () => {
     const visits: string[] = [];
     const progress = {
@@ -504,7 +523,7 @@ describe("教材ページと確認の質問", () => {
     await settled(f0);
     const f = f0();
     // 分野（学問のカテゴリ）→ コース → 教材の順に並ぶ
-    expect(f).toMatch(/ 集合と位相 [^\n]*\n\s+論理と集合で Lean に慣れる/);
+    expect(f).toMatch(/ 集合と位相 [^\n]*\n\s+▾ 論理と集合で Lean に慣れる/);
 
     expect(f).toContain("学ぶこと");
     expect(f).toContain("1/19 手を読んだ・確認の質問に 1 回答えた");
@@ -673,9 +692,9 @@ describe("ページ送りとホイール", () => {
     while (n < 60 && selected(c.frame()) !== paged) (c.stdin.write("\x1b[B"), await settled(c.frame), n++);
     c.unmount();
     expect(n).toBeGreaterThan(10);
-    a.stdin.write("\x02"); // Ctrl+B
+    a.stdin.write("\x02"); // Ctrl+B：一番上（最初の分野の見出し）まで戻る
     await settled(a.frame);
-    expect(selected(a.frame())).toBe(start);
+    expect(selected(a.frame())).toMatch(/^▾ 集合と位相/);
     a.unmount();
   }, 30000);
 });
