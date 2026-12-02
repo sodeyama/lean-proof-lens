@@ -22,6 +22,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "平均のまわりに左右対称に集まり、離れるほど急に減る釣鐘形の分布。独立な正規の和はまた正規で、多くの小さなぶれの和は近似的に正規になる（中心極限定理）ので、誤差のモデルとしてよく使う。$X \\sim N(\\mu, \\sigma^2)$ を標準化した $(X - \\mu)/\\sigma$ は $N(0, 1)$ に従う。",
     examples: ["標準正規の密度の 0 での値は $1/\\sqrt{2\\pi} \\approx 0.399$", "$X \\sim N(\\mu, \\sigma^2)$ なら $aX + b \\sim N(a\\mu + b, a^2\\sigma^2)$"],
     nonExamples: ["$[0, 1]$ 上の一様分布（密度が平らで、釣鐘形ではない）"],
+    en: {
+      title: "Normal distribution",
+      paper: "The normal distribution $N(\\mu, \\sigma^2)$ with mean $\\mu$ and variance $\\sigma^2 > 0$ is the distribution on the reals with density $\\dfrac{1}{\\sqrt{2\\pi\\sigma^2}} \\exp\\!\\left(-\\dfrac{(x-\\mu)^2}{2\\sigma^2}\\right)$. $N(0, 1)$ is called the standard normal distribution.",
+      explain: "A bell-shaped distribution, symmetric about the mean and falling off quickly away from it. A sum of independent normals is again normal, and a sum of many small fluctuations is approximately normal (the central limit theorem), so it is a common model for errors. Standardizing $X \\sim N(\\mu, \\sigma^2)$ gives $(X - \\mu)/\\sigma \\sim N(0, 1)$.",
+      examples: ["The standard normal density at 0 is $1/\\sqrt{2\\pi} \\approx 0.399$", "If $X \\sim N(\\mu, \\sigma^2)$, then $aX + b \\sim N(a\\mu + b, a^2\\sigma^2)$"],
+      nonExamples: ["The uniform distribution on $[0, 1]$ (its density is flat, not bell-shaped)"],
+    },
     words: ["正規分布", "標準正規", "normal distribution", "standard normal", "Gaussian"],
   },
   {
@@ -32,6 +39,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "正規分布をベクトルに広げたもの。等高線は $\\Sigma$ で決まる楕円になり、どの向き $a$ に射影した $a^\\top x$ も 1 変量の正規に従う。成分ごとに正規なだけでは多変量正規とは限らない点に注意する。",
     examples: ["$p = 2$、$\\mu = 0$、$\\Sigma = I$ なら密度の 0 での値は $1/(2\\pi) \\approx 0.159$ で、二つの成分は独立な標準正規", "$\\Sigma$ が対角なら、成分どうしは独立"],
     nonExamples: ["$X \\sim N(0,1)$ と、それと独立に $\\pm 1$ を半々でとる $\\varepsilon$ から $Y = \\varepsilon X$ を作ると、$X, Y$ はそれぞれ標準正規だが、$X + Y = 0$ となる確率が $1/2$ なので $(X, Y)$ は 2 変量正規ではない"],
+    en: {
+      title: "Multivariate normal distribution",
+      paper: "The $p$-variate normal distribution $N_p(\\mu, \\Sigma)$ with mean vector $\\mu \\in \\mathbb{R}^p$ and positive definite covariance matrix $\\Sigma$ is the distribution on $\\mathbb{R}^p$ with density $(2\\pi)^{-p/2} |\\Sigma|^{-1/2} \\exp\\!\\left(-\\tfrac12 (x-\\mu)^\\top \\Sigma^{-1} (x-\\mu)\\right)$.",
+      explain: "The normal distribution extended to vectors. Its contours are ellipses determined by $\\Sigma$, and the projection $a^\\top x$ onto any direction $a$ is univariate normal. Note that a vector whose components are each normal need not be multivariate normal.",
+      examples: ["With $p = 2$, $\\mu = 0$, $\\Sigma = I$, the density at 0 is $1/(2\\pi) \\approx 0.159$, and the two components are independent standard normals", "If $\\Sigma$ is diagonal, the components are independent"],
+      nonExamples: ["Take $X \\sim N(0,1)$ and an independent $\\varepsilon$ equal to $\\pm 1$ with probability 1/2 each, and set $Y = \\varepsilon X$. Then $X$ and $Y$ are each standard normal, but $X + Y = 0$ with probability $1/2$, so $(X, Y)$ is not bivariate normal"],
+    },
     words: ["多変量正規", "N_p(", "multivariate normal"],
   },
   {
@@ -42,6 +56,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "二つの量が一緒に増えるか（正）、逆に動くか（負）を測る。共分散行列は対称で半正定値になり、どの向き $a$ についても $a^\\top \\Sigma a = \\operatorname{Var}(a^\\top X) \\ge 0$ と読める。共分散が 0 でも独立とは限らない。",
     examples: ["$\\operatorname{Var} X_1 = 1$、$\\operatorname{Var} X_2 = 4$、$\\operatorname{Cov}(X_1, X_2) = 1$ なら $\\Sigma = \\begin{pmatrix} 1 & 1 \\\\ 1 & 4 \\end{pmatrix}$（行列式 3）", "$\\operatorname{Cov}(X, 2X) = 2 \\operatorname{Var} X$"],
     nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 1 \\end{pmatrix}$ は共分散行列になれない（$a = (1, -1)$ で $a^\\top \\Sigma a = -2 < 0$）"],
+    en: {
+      title: "Covariance and covariance matrix",
+      paper: "The covariance of random variables $X, Y$ is $\\operatorname{Cov}(X, Y) = E[(X - E X)(Y - E Y)]$. The covariance matrix of a random vector $X \\in \\mathbb{R}^p$ is $\\Sigma = E[(X - E X)(X - E X)^\\top]$; its $(j, k)$ entry is $\\operatorname{Cov}(X_j, X_k)$, and its diagonal entries are the variances of the components.",
+      explain: "Measures whether two quantities tend to increase together (positive) or move in opposite directions (negative). A covariance matrix is symmetric and positive semidefinite: for every direction $a$, $a^\\top \\Sigma a = \\operatorname{Var}(a^\\top X) \\ge 0$. Zero covariance does not imply independence.",
+      examples: ["If $\\operatorname{Var} X_1 = 1$, $\\operatorname{Var} X_2 = 4$ and $\\operatorname{Cov}(X_1, X_2) = 1$, then $\\Sigma = \\begin{pmatrix} 1 & 1 \\\\ 1 & 4 \\end{pmatrix}$ (determinant 3)", "$\\operatorname{Cov}(X, 2X) = 2 \\operatorname{Var} X$"],
+      nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 1 \\end{pmatrix}$ cannot be a covariance matrix ($a = (1, -1)$ gives $a^\\top \\Sigma a = -2 < 0$)"],
+    },
     words: ["共分散行列", "共分散", "covariance"],
   },
   {
@@ -52,6 +73,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "確率で重みを付けた平均。和や定数倍と入れ替えられる（期待値の線形性 $E[aX + bY] = aE[X] + bE[Y]$）のが一番よく使う性質で、これは独立でなくても成り立つ。一方、積 $E[XY] = E[X]E[Y]$ は独立（または無相関）のときしか言えず、$E[1/X] \\ne 1/E[X]$ のように関数とは一般に入れ替えられない。",
     examples: ["さいころの目の期待値は $(1 + \\cdots + 6)/6 = 3.5$", "$X \\sim N(0, 1)$ なら $E[X^2] = 1$"],
     nonExamples: ["コーシー分布（密度 $1/(\\pi(1 + x^2))$）には期待値が無い（$\\int |x| f(x)\\, dx = \\infty$）"],
+    en: {
+      title: "Expected value",
+      paper: "The expected value of a random variable $X$ is $E[X] = \\sum_x x\\, P(X = x)$ in the discrete case and $E[X] = \\int x f(x)\\, dx$ if $X$ has density $f$ (defined when the sum or integral converges absolutely).",
+      explain: "A probability-weighted average. Its most used property is that it commutes with sums and constant multiples (linearity of expectation, $E[aX + bY] = aE[X] + bE[Y]$), which holds even without independence. The product rule $E[XY] = E[X]E[Y]$, by contrast, needs independence (or uncorrelatedness), and in general expectation does not commute with functions: $E[1/X] \\ne 1/E[X]$.",
+      examples: ["The expected roll of a die is $(1 + \\cdots + 6)/6 = 3.5$", "If $X \\sim N(0, 1)$, then $E[X^2] = 1$"],
+      nonExamples: ["The Cauchy distribution (density $1/(\\pi(1 + x^2))$) has no expected value ($\\int |x| f(x)\\, dx = \\infty$)"],
+    },
     words: ["期待値", "expected value", "expectation"],
   },
   {
@@ -62,6 +90,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "一方の値を知っても、もう一方の分布が変わらないこと。独立な点の同時密度は各点の密度の積になるので、尤度や密度の計算が積（対数をとれば和）に分かれる。無相関（共分散 0）は独立より弱く、無相関でも独立とは限らない。",
     examples: ["二つのさいころの目", "独立な $X_1, \\dots, X_n \\sim N(0, 1)$ の同時密度は $(2\\pi)^{-n/2} e^{-\\sum_i x_i^2/2}$"],
     nonExamples: ["$X$ が $\\{-1, 0, 1\\}$ の一様、$Y = X^2$：共分散は 0 だが、$P(X = 0, Y = 1) = 0 \\ne \\tfrac13 \\cdot \\tfrac23$ なので独立でない"],
+    en: {
+      title: "Independence (of random variables)",
+      paper: "Random variables $X, Y$ are independent if $P(X \\in A,\\ Y \\in B) = P(X \\in A)\\,P(Y \\in B)$ for all (measurable) sets $A, B$. When densities exist, this is the same as the joint density factoring as $f_{X,Y}(x, y) = f_X(x) f_Y(y)$.",
+      explain: "Knowing the value of one does not change the distribution of the other. The joint density of independent points is the product of their densities, so likelihood and density computations split into products (sums after taking logs). Uncorrelated (zero covariance) is weaker than independent: uncorrelated variables need not be independent.",
+      examples: ["The outcomes of two dice", "The joint density of independent $X_1, \\dots, X_n \\sim N(0, 1)$ is $(2\\pi)^{-n/2} e^{-\\sum_i x_i^2/2}$"],
+      nonExamples: ["$X$ uniform on $\\{-1, 0, 1\\}$ and $Y = X^2$: the covariance is 0, but $P(X = 0, Y = 1) = 0 \\ne \\tfrac13 \\cdot \\tfrac23$, so they are not independent"],
+    },
     words: ["独立に", "独立な", "互いに独立", "全部独立", "independently", "mutually independent", "independence"],
   },
   {
@@ -72,6 +107,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "確率そのものではなく「単位長さあたりの確率」。だから値は 1 を超えてもよく、一点の確率 $P(X = a)$ は 0 になる。変数を変えると、密度には体積の伸び縮み（ヤコビアン）の分の補正が掛かる。",
     examples: ["$[0, 2]$ 上の一様分布の密度は $1/2$", "$[0, 1/2]$ 上の一様分布の密度は 2（1 を超えてよい）", "指数分布の密度 $e^{-x}$（$x > 0$）"],
     nonExamples: ["$f(x) = x$（$0 \\le x \\le 1$）は積分が $1/2$ で 1 にならないので、そのままでは密度ではない"],
+    en: {
+      title: "Probability density",
+      paper: "A probability density of a real random variable $X$ is a function $f \\ge 0$ such that $P(a \\le X \\le b) = \\int_a^b f(x)\\, dx$ for every interval (its total integral is 1). The density (joint density) of a random vector is likewise a function whose integral over a region is a probability.",
+      explain: "Not a probability itself but \"probability per unit length\". So its values may exceed 1, and the probability of a single point, $P(X = a)$, is 0. When you change variables, the density picks up a correction for how volume stretches (the Jacobian).",
+      examples: ["The uniform distribution on $[0, 2]$ has density $1/2$", "The uniform distribution on $[0, 1/2]$ has density 2 (values above 1 are allowed)", "The exponential density $e^{-x}$ ($x > 0$)"],
+      nonExamples: ["$f(x) = x$ ($0 \\le x \\le 1$) integrates to $1/2$, not 1, so as it stands it is not a density"],
+    },
     words: ["確率密度", "密度関数", "同時密度", "probability density", "density function", "joint density"],
   },
   {
@@ -82,6 +124,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "平均からのずれの二乗の平均で、散らばりの大きさを測る。$\\operatorname{Var}(aX + b) = a^2 \\operatorname{Var} X$ のように、ずらしても変わらず、伸ばすと二乗で効く。和の分散が分散の和になるのは無相関（例えば独立）のときだけ。",
     examples: ["さいころの目の分散は $91/6 - 3.5^2 = 35/12 \\approx 2.92$", "$X \\sim N(\\mu, \\sigma^2)$ なら $\\operatorname{Var} X = \\sigma^2$"],
     nonExamples: [],
+    en: {
+      title: "Variance",
+      paper: "The variance of a random variable $X$ is $\\operatorname{Var} X = E[(X - E X)^2] = E[X^2] - (E X)^2$. Its square root is the standard deviation.",
+      explain: "The mean of the squared deviation from the mean; it measures spread. As $\\operatorname{Var}(aX + b) = a^2 \\operatorname{Var} X$ shows, shifting does not change it and scaling acts through the square. The variance of a sum is the sum of the variances only for uncorrelated (e.g. independent) variables.",
+      examples: ["The variance of a die roll is $91/6 - 3.5^2 = 35/12 \\approx 2.92$", "If $X \\sim N(\\mu, \\sigma^2)$, then $\\operatorname{Var} X = \\sigma^2$"],
+      nonExamples: [],
+    },
     words: ["分散", "variance"],
   },
   {
@@ -92,6 +141,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "二乗の和なので値は正で、平均は $k$、分散は $2k$。形 $k/2$・率 $1/2$ のガンマ分布と同じもの。正規の標本の二乗和や平方和のぶれを測るときに出てくる。",
     examples: ["$Z \\sim N(0,1)$ なら $Z^2 \\sim \\chi^2_1$", "$\\chi^2_2$ の密度は $\\tfrac12 e^{-x/2}$（平均 2 の指数分布）", "$x_i \\sim N(0, \\sigma^2)$ が独立なら $\\sum_{i=1}^n x_i^2 / \\sigma^2 \\sim \\chi^2_n$"],
     nonExamples: ["$\\sigma \\ne 1$ の正規の二乗和そのもの（$\\sigma^2$ で割ってはじめてカイ二乗になる）"],
+    en: {
+      title: "Chi-squared distribution",
+      paper: "The distribution of the sum of squares $Z_1^2 + \\cdots + Z_k^2$ of independent standard normals $Z_1, \\dots, Z_k$ is the chi-squared distribution $\\chi^2_k$ with $k$ degrees of freedom. Its density is $\\dfrac{x^{k/2-1} e^{-x/2}}{2^{k/2}\\Gamma(k/2)}$ ($x > 0$).",
+      explain: "Being a sum of squares, it takes positive values; its mean is $k$ and its variance $2k$. It is the gamma distribution with shape $k/2$ and rate $1/2$. It appears when measuring the variability of sums of squares of normal samples.",
+      examples: ["If $Z \\sim N(0,1)$, then $Z^2 \\sim \\chi^2_1$", "The density of $\\chi^2_2$ is $\\tfrac12 e^{-x/2}$ (the exponential distribution with mean 2)", "If the $x_i \\sim N(0, \\sigma^2)$ are independent, then $\\sum_{i=1}^n x_i^2 / \\sigma^2 \\sim \\chi^2_n$"],
+      nonExamples: ["The sum of squares of normals with $\\sigma \\ne 1$ as it stands (it becomes chi-squared only after dividing by $\\sigma^2$)"],
+    },
     words: ["カイ二乗", "χ²", "chi-squared", "chi-square"],
   },
   {
@@ -102,6 +158,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "正の値をとる量の分布の基本形で、$a = 1$ なら指数分布、$a = k/2$, $r = 1/2$ ならカイ二乗分布になる。率 $r$ が同じなら独立な和で形が足し算になる。「率」の代わりに「尺度」$\\theta = 1/r$ で書く流儀もあり、どちらで書かれているかを必ず確かめる。",
     examples: ["$a = 1$：密度 $r e^{-rx}$ の指数分布", "独立な $\\mathrm{Gamma}(a_1, r)$ と $\\mathrm{Gamma}(a_2, r)$ の和は $\\mathrm{Gamma}(a_1 + a_2, r)$"],
     nonExamples: ["正規分布（負の値もとる）"],
+    en: {
+      title: "Gamma distribution",
+      paper: "The gamma distribution with shape $a > 0$ and rate $r > 0$ has density $\\dfrac{r^a}{\\Gamma(a)} x^{a-1} e^{-rx}$ ($x > 0$). Its mean is $a/r$ and its variance $a/r^2$.",
+      explain: "The basic family for positive quantities: $a = 1$ gives the exponential distribution, and $a = k/2$, $r = 1/2$ gives the chi-squared distribution. For a common rate $r$, independent sums add the shapes. Some authors use the scale $\\theta = 1/r$ instead of the rate, so always check which one is meant.",
+      examples: ["$a = 1$: the exponential distribution with density $r e^{-rx}$", "The sum of independent $\\mathrm{Gamma}(a_1, r)$ and $\\mathrm{Gamma}(a_2, r)$ is $\\mathrm{Gamma}(a_1 + a_2, r)$"],
+      nonExamples: ["The normal distribution (it takes negative values)"],
+    },
     words: ["ガンマ分布", "gamma distribution"],
   },
   {
@@ -112,6 +175,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "階乗を実数へ広げたもので、自然数では $\\Gamma(n) = (n - 1)!$。ガンマ分布やカイ二乗分布の密度の分母に、全体の積分を 1 にする定数として出てくる。$\\Gamma(n)$ は $n!$ ではなく $(n-1)!$ である（一つずれる）ことに注意する。",
     examples: ["$\\Gamma(5) = 4! = 24$", "$\\Gamma(1/2) = \\sqrt{\\pi}$、$\\Gamma(3/2) = \\sqrt{\\pi}/2 \\approx 0.886$"],
     nonExamples: [],
+    en: {
+      title: "Gamma function",
+      paper: "For $s > 0$, $\\Gamma(s) = \\int_0^\\infty t^{s-1} e^{-t}\\, dt$. It satisfies $\\Gamma(s + 1) = s\\,\\Gamma(s)$ and $\\Gamma(1) = 1$.",
+      explain: "The extension of the factorial to real numbers: for natural numbers, $\\Gamma(n) = (n - 1)!$. It appears in the denominators of the gamma and chi-squared densities as the constant that makes the total integral 1. Note that $\\Gamma(n)$ is $(n-1)!$, not $n!$ (off by one).",
+      examples: ["$\\Gamma(5) = 4! = 24$", "$\\Gamma(1/2) = \\sqrt{\\pi}$, $\\Gamma(3/2) = \\sqrt{\\pi}/2 \\approx 0.886$"],
+      nonExamples: [],
+    },
     words: ["ガンマ関数", "gamma function", "Γ("],
   },
   {
@@ -122,6 +192,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "ガンマ関数の積分を、正の数の代わりに正定値行列の上でとったもの。ウィシャート分布の密度の分母に出てくる。$p = 1$ ならふつうのガンマ関数に戻る。",
     examples: ["$\\Gamma_1(a) = \\Gamma(a)$", "$\\Gamma_2(a) = \\sqrt{\\pi}\\,\\Gamma(a)\\,\\Gamma(a - \\tfrac12)$ で、$\\Gamma_2(3/2) = \\sqrt{\\pi} \\cdot \\tfrac{\\sqrt{\\pi}}{2} \\cdot 1 = \\pi/2$"],
     nonExamples: [],
+    en: {
+      title: "Multivariate gamma function",
+      paper: "For $a > (p - 1)/2$, $\\Gamma_p(a) = \\pi^{p(p-1)/4} \\prod_{j=1}^{p} \\Gamma\\!\\left(a - \\tfrac{j-1}{2}\\right)$. It equals the integral $\\int_{S > 0} e^{-\\operatorname{tr} S} |S|^{a - (p+1)/2}\\, dS$ over positive definite $p \\times p$ matrices $S$.",
+      explain: "The gamma function's integral taken over positive definite matrices instead of positive numbers. It appears in the denominator of the Wishart density. For $p = 1$ it reduces to the ordinary gamma function.",
+      examples: ["$\\Gamma_1(a) = \\Gamma(a)$", "$\\Gamma_2(a) = \\sqrt{\\pi}\\,\\Gamma(a)\\,\\Gamma(a - \\tfrac12)$, so $\\Gamma_2(3/2) = \\sqrt{\\pi} \\cdot \\tfrac{\\sqrt{\\pi}}{2} \\cdot 1 = \\pi/2$"],
+      nonExamples: [],
+    },
     words: ["多変量ガンマ関数", "multivariate gamma", "Γ_p", "\\Gamma_p"],
   },
   {
@@ -132,6 +209,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "カイ二乗分布の行列版で、散らばりの行列 $S$ がどうぶれるかを表す。$E[S] = n\\Sigma$ で、$p = 1$ なら $S/\\sigma^2 \\sim \\chi^2_n$ に戻る。$n < p$ では $S$ が正定値にならず、この密度は無い。",
     examples: ["$p = 1$：$W_1(n, \\sigma^2)$ は形 $n/2$・率 $1/(2\\sigma^2)$ のガンマ分布"],
     nonExamples: [],
+    en: {
+      title: "Wishart distribution",
+      paper: "If $x_1, \\dots, x_n$ are independent with distribution $N_p(0, \\Sigma)$, the distribution of $S = \\sum_{i=1}^n x_i x_i^\\top$ is denoted $W_p(n, \\Sigma)$. For $n \\ge p$ it has density $\\dfrac{|S|^{(n-p-1)/2} \\exp(-\\tfrac12 \\operatorname{tr}(\\Sigma^{-1} S))}{2^{np/2} |\\Sigma|^{n/2} \\Gamma_p(n/2)}$ on positive definite matrices.",
+      explain: "The matrix version of the chi-squared distribution: it describes how the scatter matrix $S$ varies. $E[S] = n\\Sigma$, and for $p = 1$ it reduces to $S/\\sigma^2 \\sim \\chi^2_n$. For $n < p$, $S$ is not positive definite and this density does not exist.",
+      examples: ["$p = 1$: $W_1(n, \\sigma^2)$ is the gamma distribution with shape $n/2$ and rate $1/(2\\sigma^2)$"],
+      nonExamples: [],
+    },
     words: ["ウィシャート", "Wishart"],
   },
   {
@@ -142,6 +226,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "「自由に動ける独立な成分の数」という気持ちの量。標本平均を引いた平方和 $\\sum_i (x_i - \\bar x)^2/\\sigma^2$ は、平均を推定した分だけ一つ減って自由度 $n - 1$ のカイ二乗に従う。データの個数と一致するとは限らない。",
     examples: ["$Z_1^2 + Z_2^2 + Z_3^2 \\sim \\chi^2_3$（自由度 3）", "独立な $N(\\mu, \\sigma^2)$ の標本 $n$ 個で、$\\sum_i (x_i - \\bar x)^2/\\sigma^2 \\sim \\chi^2_{n-1}$"],
     nonExamples: [],
+    en: {
+      title: "Degrees of freedom (chi-squared etc.)",
+      paper: "A parameter of distributions, such as $k$ in the chi-squared distribution $\\chi^2_k$ or $n$ in the Wishart distribution $W_p(n, \\Sigma)$. For chi-squared it is the number of squared independent standard normals being summed.",
+      explain: "Intuitively, the number of independent components that are free to vary. The sum of squares about the sample mean, $\\sum_i (x_i - \\bar x)^2/\\sigma^2$, loses one for the estimated mean and is chi-squared with $n - 1$ degrees of freedom. It need not equal the number of data points.",
+      examples: ["$Z_1^2 + Z_2^2 + Z_3^2 \\sim \\chi^2_3$ (3 degrees of freedom)", "For a sample of $n$ independent $N(\\mu, \\sigma^2)$ values, $\\sum_i (x_i - \\bar x)^2/\\sigma^2 \\sim \\chi^2_{n-1}$"],
+      nonExamples: [],
+    },
     words: ["自由度", "degrees of freedom"],
   },
   {
@@ -152,6 +243,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "「この $\\theta$ なら今のデータがどれだけ出やすいか」を測る。式は密度と同じでも、動かすのは $x$ ではなく $\\theta$ である。$\\theta$ について積分しても 1 になるとは限らず、$\\theta$ の確率分布ではない。",
     examples: ["10 回投げて表 7 回のコイン：$L(\\theta) = \\theta^7 (1 - \\theta)^3$（定数倍を除く）", "上の $L$ を $0 \\le \\theta \\le 1$ で積分すると $1/1320$ で、1 にならない"],
     nonExamples: [],
+    en: {
+      title: "Likelihood",
+      paper: "With the observation $x$ fixed, the model density (or probability) $p(x \\mid \\theta)$ viewed as a function of the parameter $\\theta$: $L(\\theta) = p(x \\mid \\theta)$. For independent observations $x_1, \\dots, x_n$, $L(\\theta) = \\prod_i p(x_i \\mid \\theta)$.",
+      explain: "Measures how likely the observed data are under a given $\\theta$. The formula is the same as the density, but what varies is $\\theta$, not $x$. Its integral over $\\theta$ need not be 1; it is not a probability distribution on $\\theta$.",
+      examples: ["A coin tossed 10 times with 7 heads: $L(\\theta) = \\theta^7 (1 - \\theta)^3$ (up to a constant factor)", "Integrating this $L$ over $0 \\le \\theta \\le 1$ gives $1/1320$, not 1"],
+      nonExamples: [],
+    },
     words: ["尤度", "likelihood"],
   },
   {
@@ -162,6 +260,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "対数は増加関数なので、$\\ell$ を最大にする $\\theta$ と $L$ を最大にする $\\theta$ は同じ。積が和になり、正規分布なら $\\exp$ が外れて二次式になるので、微分が楽になる。数値計算でも、小さな数の積によるアンダーフローを避けられる。",
     examples: ["コイン：$\\ell(\\theta) = 7 \\log \\theta + 3 \\log(1 - \\theta)$", "$N(\\mu, \\sigma^2)$ で $\\sigma$ 既知：$\\ell(\\mu) = -\\dfrac{1}{2\\sigma^2} \\sum_i (x_i - \\mu)^2 + (\\mu \\text{ によらない定数})$"],
     nonExamples: [],
+    en: {
+      title: "Log-likelihood",
+      paper: "The logarithm of the likelihood, $\\ell(\\theta) = \\log L(\\theta)$. For independent observations, $\\ell(\\theta) = \\sum_i \\log p(x_i \\mid \\theta)$.",
+      explain: "Since log is increasing, the $\\theta$ that maximizes $\\ell$ is the one that maximizes $L$. Products become sums, and for the normal distribution the $\\exp$ disappears and leaves a quadratic, which makes differentiation easy. Numerically, it also avoids the underflow of multiplying many small numbers.",
+      examples: ["Coin: $\\ell(\\theta) = 7 \\log \\theta + 3 \\log(1 - \\theta)$", "$N(\\mu, \\sigma^2)$ with $\\sigma$ known: $\\ell(\\mu) = -\\dfrac{1}{2\\sigma^2} \\sum_i (x_i - \\mu)^2 + (\\text{a constant not depending on } \\mu)$"],
+      nonExamples: [],
+    },
     words: ["対数尤度", "log-likelihood", "log likelihood"],
   },
   {
@@ -172,6 +277,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "データを一番出やすくするパラメータを選ぶ。なめらかなら $\\ell'(\\theta) = 0$ を解いて候補を出し、それが最大であることを確かめる。最尤推定量は偏りをもつことがあり（正規の分散では $n$ で割る）、存在しない・一つに決まらない場合もある。",
     examples: ["コインで表 7 回／10 回：$\\ell'(\\theta) = 7/\\theta - 3/(1 - \\theta) = 0$ から $\\hat\\theta = 0.7$", "正規の平均の最尤推定量は標本平均。データ 1, 2, 6 なら平均 3、分散の最尤推定は $(4 + 1 + 9)/3 = 14/3$（$n - 1$ で割る不偏推定なら 7）"],
     nonExamples: [],
+    en: {
+      title: "Maximum likelihood estimation",
+      paper: "The method of estimating a parameter by the $\\hat\\theta$ that maximizes the likelihood $L(\\theta)$ (equivalently, the log-likelihood $\\ell(\\theta)$). $\\hat\\theta$ is called the maximum likelihood estimator.",
+      explain: "Choose the parameter that makes the data most likely. For smooth models, solve $\\ell'(\\theta) = 0$ for candidates and then check that the candidate is a maximum. The maximum likelihood estimator can be biased (for the normal variance it divides by $n$), and it may fail to exist or to be unique.",
+      examples: ["A coin with 7 heads in 10 tosses: $\\ell'(\\theta) = 7/\\theta - 3/(1 - \\theta) = 0$ gives $\\hat\\theta = 0.7$", "The maximum likelihood estimator of a normal mean is the sample mean. For data 1, 2, 6 the mean is 3, and the maximum likelihood estimate of the variance is $(4 + 1 + 9)/3 = 14/3$ (the unbiased estimate, dividing by $n - 1$, is 7)"],
+      nonExamples: [],
+    },
     words: ["最尤推定", "最尤法", "maximum likelihood"],
   },
   {
@@ -182,6 +294,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "過去の道のりを覚えず、今いる場所だけを見て次へ進む確率的な歩み。分布の 1 歩の更新は $p_{n+1}(y) = \\sum_x p_n(x) P(x \\to y)$ で書ける。MCMC は、引きたい分布を定常分布にもつ連鎖を作って長く走らせる方法。",
     examples: ["晴れ・雨の 2 状態で、晴れの翌日は 0.9 で晴れ、雨の翌日は 0.5 で晴れ", "整数の上で、毎回 $\\pm 1$ を半々で動くランダムウォーク"],
     nonExamples: ["次の値が直前の 2 つの値で決まる列（状態を今の値だけとすると、マルコフ性が成り立たない）"],
+    en: {
+      title: "Markov chain",
+      paper: "A sequence of random variables $X_0, X_1, \\dots$ in which the distribution of the next state depends only on the current state: $P(X_{n+1} = y \\mid X_n = x, X_{n-1}, \\dots, X_0) = P(x \\to y)$. $P(x \\to y)$ is called the transition probability.",
+      explain: "A random walk that forgets the path it took and moves on by looking only at where it is now. One step of the distribution is $p_{n+1}(y) = \\sum_x p_n(x) P(x \\to y)$. MCMC builds a chain whose stationary distribution is the distribution you want to sample from, and runs it for a long time.",
+      examples: ["Two states, sunny and rainy: after a sunny day it is sunny with probability 0.9, after a rainy day with probability 0.5", "The random walk on the integers that moves $\\pm 1$ with probability 1/2 each"],
+      nonExamples: ["A sequence whose next value depends on the previous two values (with the current value alone as the state, the Markov property fails)"],
+    },
     words: ["マルコフ連鎖", "Markov chain"],
   },
   {
@@ -192,6 +311,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "今の分布が $\\pi$ なら、1 歩進んでも分布が $\\pi$ のまま変わらない分布。よい条件（既約・非周期など）のもとでは、どこから始めても分布が $\\pi$ に近づく。定常分布があっても、周期的な連鎖では分布が収束しないことがある。",
     examples: ["$P = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.5 & 0.5 \\end{pmatrix}$ の定常分布は $\\pi = (5/6, 1/6)$"],
     nonExamples: ["同じ $P$ で $(1/2, 1/2)$ は 1 歩で $(0.7, 0.3)$ に変わるので、定常分布ではない"],
+    en: {
+      title: "Stationary distribution",
+      paper: "For a Markov chain with transition probabilities $P$, a probability distribution $\\pi$ is stationary if $\\sum_x \\pi(x) P(x \\to y) = \\pi(y)$ for all $y$.",
+      explain: "A distribution that is still $\\pi$ after one step if it starts as $\\pi$. Under good conditions (irreducible, aperiodic, etc.), the distribution approaches $\\pi$ from any starting point. Even when a stationary distribution exists, the distribution of a periodic chain may fail to converge.",
+      examples: ["The stationary distribution of $P = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.5 & 0.5 \\end{pmatrix}$ is $\\pi = (5/6, 1/6)$"],
+      nonExamples: ["For the same $P$, $(1/2, 1/2)$ becomes $(0.7, 0.3)$ after one step, so it is not stationary"],
+    },
     words: ["定常分布", "stationary distribution"],
   },
   {
@@ -202,6 +328,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "どの二つの状態の間でも、行きの流れと帰りの流れが等しいという条件。両辺を $x$ について足すと $\\sum_x \\pi(x) P(x \\to y) = \\pi(y)$ になるので、詳細釣り合いから定常性が出る。逆は成り立たず、定常でも詳細釣り合いを満たさない連鎖がある（十分条件であって必要条件ではない）。",
     examples: ["$P = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.5 & 0.5 \\end{pmatrix}$、$\\pi = (5/6, 1/6)$：$\\tfrac56 \\cdot 0.1 = \\tfrac16 \\cdot 0.5 = \\tfrac1{12}$"],
     nonExamples: ["3 状態を $0 \\to 1 \\to 2 \\to 0$ と必ず回る連鎖：一様分布は定常だが、$\\pi(0) P(0 \\to 1) = 1/3$、$\\pi(1) P(1 \\to 0) = 0$ で釣り合わない"],
+    en: {
+      title: "Detailed balance",
+      paper: "A distribution $\\pi$ and transition probabilities $P$ satisfy detailed balance if $\\pi(x) P(x \\to y) = \\pi(y) P(y \\to x)$ for all $x, y$.",
+      explain: "The condition that between any two states the flow one way equals the flow back. Summing both sides over $x$ gives $\\sum_x \\pi(x) P(x \\to y) = \\pi(y)$, so detailed balance implies stationarity. The converse fails: some chains are stationary without satisfying detailed balance (it is sufficient, not necessary).",
+      examples: ["$P = \\begin{pmatrix} 0.9 & 0.1 \\\\ 0.5 & 0.5 \\end{pmatrix}$, $\\pi = (5/6, 1/6)$: $\\tfrac56 \\cdot 0.1 = \\tfrac16 \\cdot 0.5 = \\tfrac1{12}$"],
+      nonExamples: ["The chain on 3 states that always cycles $0 \\to 1 \\to 2 \\to 0$: the uniform distribution is stationary, but $\\pi(0) P(0 \\to 1) = 1/3$ while $\\pi(1) P(1 \\to 0) = 0$, so it is not balanced"],
+    },
     words: ["詳細釣り合い", "詳細つり合い", "detailed balance"],
   },
   {
@@ -212,6 +345,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "分布の「形」は $w$ で決まり、$Z$ は大きさをそろえるだけの数。比 $p(y)/p(x) = w(y)/w(x)$ では $Z$ が約分で消えるので、$Z$ が計算できなくても比だけで動く方法（メトロポリス・ヘイスティングス法など）が使える。",
     examples: ["$w(x) = e^{-x^2/2}$ なら $Z = \\sqrt{2\\pi}$", "$w(x) = x^{a-1} e^{-rx}$（$x > 0$）なら $Z = \\Gamma(a)/r^a$"],
     nonExamples: [],
+    en: {
+      title: "Normalizing constant",
+      paper: "When a probability density is built from a nonnegative function $w$ as $p(x) = w(x)/Z$, the constant $Z = \\int w(x)\\, dx$ (a sum in the discrete case). It is the number that makes the total integral 1.",
+      explain: "The shape of the distribution is fixed by $w$; $Z$ only sets the scale. In a ratio $p(y)/p(x) = w(y)/w(x)$ it cancels, so methods that use only ratios (such as Metropolis–Hastings) work even when $Z$ cannot be computed.",
+      examples: ["$w(x) = e^{-x^2/2}$ gives $Z = \\sqrt{2\\pi}$", "$w(x) = x^{a-1} e^{-rx}$ ($x > 0$) gives $Z = \\Gamma(a)/r^a$"],
+      nonExamples: [],
+    },
     words: ["正規化定数", "normalising constant", "normalizing constant"],
   },
   {
@@ -222,6 +362,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "引きやすい分布で候補を出し、目標の分布に合わせる調整は受理確率に任せる、という役割分担。$x$ に正規乱数を足すような対称な $q$ なら、受理確率の中の $q$ の比が 1 になる。歩幅が小さすぎると進みが遅く、大きすぎると断られてばかりになる。",
     examples: ["ランダムウォーク提案：$y = x + \\varepsilon$、$\\varepsilon \\sim N(0, s^2)$（$q(x \\to y) = q(y \\to x)$）"],
     nonExamples: [],
+    en: {
+      title: "Proposal distribution",
+      paper: "In the Metropolis–Hastings method, the distribution $q(x \\to y)$ used to draw the next candidate $y$ from the current state $x$. Whether the candidate is accepted or rejected is decided by the acceptance probability.",
+      explain: "A division of labor: draw candidates from an easy distribution, and leave the adjustment to the target distribution to the acceptance probability. For a symmetric $q$, such as adding a normal random number to $x$, the ratio of $q$'s in the acceptance probability is 1. Too small a step makes progress slow; too large a step gets almost everything rejected.",
+      examples: ["Random-walk proposal: $y = x + \\varepsilon$, $\\varepsilon \\sim N(0, s^2)$ ($q(x \\to y) = q(y \\to x)$)"],
+      nonExamples: [],
+    },
     words: ["提案分布", "proposal distribution", "proposal"],
   },
   {
@@ -232,6 +379,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "詳細釣り合いを保つように決めた確率で、そのうち一番大きいものを選んでいる。$\\pi$ は比でしか出てこないので正規化定数は要らない。断ったときも「$x$ にとどまった」1 歩として数え、標本に同じ値をもう一度入れる。",
     examples: ["$q$ が対称で $\\pi(y)/\\pi(x) = 0.5$ なら $\\alpha = 0.5$", "$\\pi(y) \\ge \\pi(x)$（$q$ 対称）なら必ず受け入れる"],
     nonExamples: [],
+    en: {
+      title: "Acceptance probability (MH method)",
+      paper: "In the Metropolis–Hastings method, the probability of accepting a proposal $x \\to y$, $\\alpha(x, y) = \\min\\!\\left(1, \\dfrac{\\pi(y)\\, q(y \\to x)}{\\pi(x)\\, q(x \\to y)}\\right)$. On rejection the chain stays at $x$.",
+      explain: "Chosen to preserve detailed balance, as the largest such probability. $\\pi$ appears only in a ratio, so no normalizing constant is needed. A rejection still counts as a step that \"stayed at $x$\": the same value goes into the sample again.",
+      examples: ["With $q$ symmetric and $\\pi(y)/\\pi(x) = 0.5$, $\\alpha = 0.5$", "If $\\pi(y) \\ge \\pi(x)$ ($q$ symmetric), the proposal is always accepted"],
+      nonExamples: [],
+    },
     words: ["受理確率", "受け入れの確率", "acceptance probability"],
   },
   {
@@ -242,6 +396,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "散らばりの大きい向きのずれは割り引き、小さい向きのずれは重く数える距離。$\\Sigma = I$ ならふつうのユークリッド距離になる。多変量正規の密度の $\\exp$ の中身は、平均からのマハラノビス距離の二乗の $-1/2$ 倍。",
     examples: ["$\\Sigma = \\operatorname{diag}(4, 1)$、$x - y = (2, 1)$ なら距離の二乗は $4/4 + 1 = 2$（ユークリッドでは 5）"],
     nonExamples: [],
+    en: {
+      title: "Mahalanobis distance",
+      paper: "For a positive definite matrix $\\Sigma$, the Mahalanobis distance between $x, y \\in \\mathbb{R}^p$ is $\\sqrt{(x - y)^\\top \\Sigma^{-1} (x - y)}$.",
+      explain: "A distance that discounts deviations in directions of large spread and counts deviations in directions of small spread more heavily. With $\\Sigma = I$ it is the ordinary Euclidean distance. The exponent in the multivariate normal density is $-1/2$ times the squared Mahalanobis distance from the mean.",
+      examples: ["With $\\Sigma = \\operatorname{diag}(4, 1)$ and $x - y = (2, 1)$, the squared distance is $4/4 + 1 = 2$ (Euclidean: 5)"],
+      nonExamples: [],
+    },
     words: ["マハラノビス", "Mahalanobis"],
   },
 
@@ -254,6 +415,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "線形で、積の順を巡回させても変わらない：$\\operatorname{tr}(AB) = \\operatorname{tr}(BA)$。これから二次形式が $x^\\top A x = \\operatorname{tr}(A\\, x x^\\top)$ と書け、点ごとの二次形式の和を一つの行列の式にまとめられる。$\\operatorname{tr}(AB) \\ne \\operatorname{tr} A \\cdot \\operatorname{tr} B$ で、三つ以上の積は巡回だけが許され、勝手な並べ替えはできない。",
     examples: ["$\\operatorname{tr} \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} = 5$", "$A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$, $B = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}$ では $AB \\ne BA$ だが、どちらのトレースも 5", "$\\operatorname{tr}(x x^\\top) = \\|x\\|^2$"],
     nonExamples: ["上の $A, B$ で $\\operatorname{tr} A \\cdot \\operatorname{tr} B = 5 \\cdot 0 = 0 \\ne 5 = \\operatorname{tr}(AB)$"],
+    en: {
+      title: "Trace",
+      paper: "The trace of a square matrix $A = (a_{ij})$ is the sum of its diagonal entries, $\\operatorname{tr} A = \\sum_i a_{ii}$.",
+      explain: "It is linear and unchanged by cyclically permuting a product: $\\operatorname{tr}(AB) = \\operatorname{tr}(BA)$. Hence a quadratic form can be written $x^\\top A x = \\operatorname{tr}(A\\, x x^\\top)$, which collects a sum of pointwise quadratic forms into a single matrix expression. $\\operatorname{tr}(AB) \\ne \\operatorname{tr} A \\cdot \\operatorname{tr} B$, and for products of three or more only cyclic shifts are allowed, not arbitrary reorderings.",
+      examples: ["$\\operatorname{tr} \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} = 5$", "For $A = \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$, $B = \\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}$, $AB \\ne BA$, but both have trace 5", "$\\operatorname{tr}(x x^\\top) = \\|x\\|^2$"],
+      nonExamples: ["For the $A, B$ above, $\\operatorname{tr} A \\cdot \\operatorname{tr} B = 5 \\cdot 0 = 0 \\ne 5 = \\operatorname{tr}(AB)$"],
+    },
     words: ["トレース", "tr(", "\\operatorname{tr}", "trace of", "the trace"],
   },
   {
@@ -264,6 +432,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "線形写像が体積を何倍にするか（符号付き）を表す数。$\\det(AB) = \\det A \\det B$、三角行列なら対角成分の積で、$\\det A \\ne 0$ と逆行列があることは同じ。$\\det(A + B) \\ne \\det A + \\det B$、$\\det(cA) = c^n \\det A$ に注意する。",
     examples: ["$\\det \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} = 4 - 6 = -2$", "$\\det \\begin{pmatrix} 1 & 2 \\\\ 0 & 3 \\end{pmatrix} = 3$（対角の積）"],
     nonExamples: [],
+    en: {
+      title: "Determinant",
+      paper: "The determinant of an $n \\times n$ matrix $A$ is $\\det A = \\sum_{\\sigma} \\operatorname{sgn}(\\sigma) \\prod_{i} a_{i\\sigma(i)}$ (summing over all permutations $\\sigma$ of $\\{1, \\dots, n\\}$). For $2 \\times 2$, $\\det \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} = ad - bc$. Also written $|A|$.",
+      explain: "The (signed) factor by which a linear map scales volume. $\\det(AB) = \\det A \\det B$, a triangular matrix has determinant equal to the product of its diagonal entries, and $\\det A \\ne 0$ is equivalent to $A$ being invertible. Beware that $\\det(A + B) \\ne \\det A + \\det B$ and $\\det(cA) = c^n \\det A$.",
+      examples: ["$\\det \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} = 4 - 6 = -2$", "$\\det \\begin{pmatrix} 1 & 2 \\\\ 0 & 3 \\end{pmatrix} = 3$ (the product of the diagonal)"],
+      nonExamples: [],
+    },
     words: ["行列式", "determinant", "\\det", "det("],
   },
   {
@@ -274,6 +449,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "写像を「元に戻す」行列。正定値行列はいつも逆行列をもち、その逆行列も正定値。積の逆は順が入れ替わり $(AB)^{-1} = B^{-1} A^{-1}$ になる。",
     examples: ["$\\begin{pmatrix} 2 & 1 \\\\ 1 & 1 \\end{pmatrix}^{-1} = \\begin{pmatrix} 1 & -1 \\\\ -1 & 2 \\end{pmatrix}$"],
     nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 4 \\end{pmatrix}$（行列式 0 で、逆行列が無い）"],
+    en: {
+      title: "Inverse matrix",
+      paper: "For a square matrix $A$, a matrix $B$ with $AB = BA = I$ is called the inverse of $A$, written $A^{-1}$. It exists exactly when $\\det A \\ne 0$. For $2 \\times 2$, $\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}^{-1} = \\dfrac{1}{ad - bc} \\begin{pmatrix} d & -b \\\\ -c & a \\end{pmatrix}$.",
+      explain: "The matrix that undoes the map. A positive definite matrix always has an inverse, and the inverse is again positive definite. The inverse of a product reverses the order: $(AB)^{-1} = B^{-1} A^{-1}$.",
+      examples: ["$\\begin{pmatrix} 2 & 1 \\\\ 1 & 1 \\end{pmatrix}^{-1} = \\begin{pmatrix} 1 & -1 \\\\ -1 & 2 \\end{pmatrix}$"],
+      nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 4 \\end{pmatrix}$ (determinant 0, so no inverse)"],
+    },
     words: ["逆行列", "inverse matrix", "matrix inverse"],
   },
   {
@@ -284,6 +466,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "対角線で折り返しても同じ行列。実対称行列の固有値はすべて実数で、正規直交な固有ベクトルで $A = U \\Lambda U^\\top$ と対角化できる。$p \\times p$ の対称行列で自由に動く成分は $p(p+1)/2$ 個。",
     examples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 3 \\end{pmatrix}$", "どんな行列 $X$ でも $X^\\top X$ は対称（$(X^\\top X)^\\top = X^\\top X$）"],
     nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$"],
+    en: {
+      title: "Symmetric matrix",
+      paper: "A square matrix $A$ is symmetric if $A^\\top = A$, that is, $a_{ij} = a_{ji}$ for all $i, j$.",
+      explain: "A matrix unchanged by reflection across the diagonal. A real symmetric matrix has only real eigenvalues and can be diagonalized as $A = U \\Lambda U^\\top$ with orthonormal eigenvectors. A $p \\times p$ symmetric matrix has $p(p+1)/2$ free entries.",
+      examples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 3 \\end{pmatrix}$", "For any matrix $X$, $X^\\top X$ is symmetric ($(X^\\top X)^\\top = X^\\top X$)"],
+      nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$"],
+    },
     words: ["対称行列", "対称な正定値", "は対称", "symmetric matrix", "is symmetric"],
   },
   {
@@ -294,6 +483,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "どの向きに測っても正になる「正の数の行列版」。固有値がすべて正であることと同じで、逆行列をもち、$A = R^\\top R$ と分解できる（コレスキー分解）。成分が全部正でも正定値とは限らない。",
     examples: ["$\\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$：$x^\\top A x = x_1^2 + x_2^2 + (x_1 + x_2)^2 > 0$（固有値 1 と 3）", "単位行列 $I$"],
     nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 1 \\end{pmatrix}$：$x = (1, -1)$ で $x^\\top A x = -2$", "$\\begin{pmatrix} 1 & 0 \\\\ 0 & 0 \\end{pmatrix}$（半正定値だが、$x = (0, 1)$ で 0）"],
+    en: {
+      title: "Positive definite matrix",
+      paper: "A symmetric matrix $A$ is positive definite if $x^\\top A x > 0$ for every nonzero vector $x$. If only $\\ge 0$ holds, it is positive semidefinite.",
+      explain: "The matrix analogue of a positive number: positive in whichever direction you measure. It is equivalent to all eigenvalues being positive; such a matrix is invertible and factors as $A = R^\\top R$ (the Cholesky decomposition). A matrix with all entries positive need not be positive definite.",
+      examples: ["$\\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$: $x^\\top A x = x_1^2 + x_2^2 + (x_1 + x_2)^2 > 0$ (eigenvalues 1 and 3)", "The identity matrix $I$"],
+      nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 1 \\end{pmatrix}$: $x = (1, -1)$ gives $x^\\top A x = -2$", "$\\begin{pmatrix} 1 & 0 \\\\ 0 & 0 \\end{pmatrix}$ (positive semidefinite, but $x = (0, 1)$ gives 0)"],
+    },
     words: ["正定値", "positive definite", "positive-definite"],
   },
   {
@@ -304,6 +500,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "行列式は対角成分の積になり、連立方程式は下の行から順に解ける。上三角どうしの積もまた上三角。転置すると下三角になる。",
     examples: ["$\\begin{pmatrix} 1 & 2 \\\\ 0 & 3 \\end{pmatrix}$（行列式 3）", "QR 分解の $R$"],
     nonExamples: ["$\\begin{pmatrix} 1 & 0 \\\\ 2 & 3 \\end{pmatrix}$（下三角）"],
+    en: {
+      title: "Upper triangular matrix",
+      paper: "A square matrix $R = (r_{ij})$ is upper triangular if all entries below the diagonal are 0, that is, $r_{ij} = 0$ whenever $i > j$.",
+      explain: "Its determinant is the product of the diagonal entries, and a linear system with it can be solved row by row from the bottom. A product of upper triangular matrices is again upper triangular. The transpose is lower triangular.",
+      examples: ["$\\begin{pmatrix} 1 & 2 \\\\ 0 & 3 \\end{pmatrix}$ (determinant 3)", "The $R$ of a QR decomposition"],
+      nonExamples: ["$\\begin{pmatrix} 1 & 0 \\\\ 2 & 3 \\end{pmatrix}$ (lower triangular)"],
+    },
     words: ["上三角", "upper triangular", "upper-triangular"],
   },
   {
@@ -314,6 +517,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "長さ $\\|x\\| = \\sqrt{\\langle x, x \\rangle}$ と角度（$\\langle x, y \\rangle = \\|x\\|\\|y\\|\\cos\\theta$）を決めるもの。内積が 0 なら直交という。$\\langle x, y \\rangle = 0$ でも、どちらかが 0 とは限らない。",
     examples: ["$\\langle (1, 2, 3), (4, -5, 6) \\rangle = 4 - 10 + 18 = 12$", "$\\langle (1, 1), (1, -1) \\rangle = 0$（直交）"],
     nonExamples: ["$\\langle x, y \\rangle = x_1 y_1 - x_2 y_2$（$x = (0, 1)$ で $\\langle x, x \\rangle = -1 < 0$）"],
+    en: {
+      title: "Inner product",
+      paper: "The standard inner product on $\\mathbb{R}^n$ is $\\langle x, y \\rangle = x^\\top y = \\sum_i x_i y_i$. In general, an inner product is a symmetric bilinear function with $\\langle x, x \\rangle > 0$ for $x \\ne 0$.",
+      explain: "It determines length, $\\|x\\| = \\sqrt{\\langle x, x \\rangle}$, and angle, $\\langle x, y \\rangle = \\|x\\|\\|y\\|\\cos\\theta$. Vectors with inner product 0 are called orthogonal. $\\langle x, y \\rangle = 0$ does not mean that either vector is 0.",
+      examples: ["$\\langle (1, 2, 3), (4, -5, 6) \\rangle = 4 - 10 + 18 = 12$", "$\\langle (1, 1), (1, -1) \\rangle = 0$ (orthogonal)"],
+      nonExamples: ["$\\langle x, y \\rangle = x_1 y_1 - x_2 y_2$ ($x = (0, 1)$ gives $\\langle x, x \\rangle = -1 < 0$)"],
+    },
     words: ["内積", "inner product", "dot product"],
   },
   {
@@ -324,6 +534,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "内積は長さの積を超えない、という不等式。$\\langle w, d \\rangle^2 / \\langle w, w \\rangle \\le \\langle d, d \\rangle$ と読めば、比の最大値が $\\langle d, d \\rangle$ で、$w$ が $d$ の定数倍のときにとれると一度に分かる（微分して 0 と置くより強い）。等号の条件まで使うのが要点。",
     examples: ["$x = (1, 2)$, $y = (3, 4)$：$11^2 = 121 \\le 5 \\cdot 25 = 125$", "$y = 2x = (2, 4)$ なら $10^2 = 5 \\cdot 20$ で等号"],
     nonExamples: [],
+    en: {
+      title: "Cauchy–Schwarz inequality",
+      paper: "For all $x, y$ in an inner product space, $\\langle x, y \\rangle^2 \\le \\langle x, x \\rangle \\langle y, y \\rangle$ ($|\\langle x, y \\rangle| \\le \\|x\\|\\|y\\|$). Equality holds exactly when $x, y$ are linearly dependent (one is a scalar multiple of the other).",
+      explain: "An inner product never exceeds the product of the lengths. Read as $\\langle w, d \\rangle^2 / \\langle w, w \\rangle \\le \\langle d, d \\rangle$, it shows at once that the maximum of the ratio is $\\langle d, d \\rangle$, attained when $w$ is a multiple of $d$ (stronger than setting a derivative to 0). The point is to use the equality condition as well.",
+      examples: ["$x = (1, 2)$, $y = (3, 4)$: $11^2 = 121 \\le 5 \\cdot 25 = 125$", "With $y = 2x = (2, 4)$, $10^2 = 5 \\cdot 20$: equality"],
+      nonExamples: [],
+    },
     words: ["コーシー＝シュワルツ", "コーシー・シュワルツ", "シュワルツの不等式", "Cauchy–Schwarz", "Cauchy-Schwarz"],
   },
   {
@@ -334,6 +551,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "「足してから写す」と「写してから足す」が同じ、伸ばすのも同じ、という写像。基底を決めると行列 $A$ で $f(x) = Ax$ と書ける。必ず $f(0) = 0$ になるので、$f(x) = ax + b$（$b \\ne 0$）は高校で「一次関数」と呼んでも線形写像ではない。",
     examples: ["$f(x) = Ax$（$A$ は行列）", "関数をその導関数に送る写像 $f \\mapsto f'$"],
     nonExamples: ["$f(x) = x + 1$（$f(0) = 1 \\ne 0$）", "$f(x) = x^2$（$f(2x) = 4x^2 \\ne 2f(x)$）"],
+    en: {
+      title: "Linear map",
+      paper: "A map $f$ between vector spaces is linear if $f(x + y) = f(x) + f(y)$ and $f(cx) = c f(x)$ for all $x, y$ and all scalars $c$.",
+      explain: "Adding and then mapping gives the same as mapping and then adding, and likewise for scaling. Once bases are chosen it can be written with a matrix $A$ as $f(x) = Ax$. It always satisfies $f(0) = 0$, so $f(x) = ax + b$ with $b \\ne 0$ is not a linear map, even though school mathematics calls it a linear function.",
+      examples: ["$f(x) = Ax$ ($A$ a matrix)", "The map $f \\mapsto f'$ sending a function to its derivative"],
+      nonExamples: ["$f(x) = x + 1$ ($f(0) = 1 \\ne 0$)", "$f(x) = x^2$ ($f(2x) = 4x^2 \\ne 2f(x)$)"],
+    },
     words: ["線形写像", "線形変換", "linear map", "linear transformation"],
   },
   {
@@ -344,6 +568,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "$f$ で 0 につぶれるベクトルを全部集めたもの。和とスカラー倍で閉じる。$f$ が単射であることと $\\ker f = \\{0\\}$ は同じで、$f(x) = f(y)$ は $x - y \\in \\ker f$ と言い換えられる。",
     examples: ["$f(x, y) = x + y$ の核は $\\{(t, -t) \\mid t \\in \\mathbb{R}\\}$", "$A = \\begin{pmatrix} 1 & 2 \\\\ 2 & 4 \\end{pmatrix}$ の核は $(2, -1)$ の定数倍全体"],
     nonExamples: [],
+    en: {
+      title: "Kernel (of a linear map)",
+      paper: "The kernel of a linear map $f : V \\to W$ is $\\ker f = \\{\\, x \\in V \\mid f(x) = 0 \\,\\}$. It is a subspace of $V$.",
+      explain: "All the vectors that $f$ collapses to 0. It is closed under addition and scalar multiplication. $f$ is injective exactly when $\\ker f = \\{0\\}$, and $f(x) = f(y)$ can be restated as $x - y \\in \\ker f$.",
+      examples: ["The kernel of $f(x, y) = x + y$ is $\\{(t, -t) \\mid t \\in \\mathbb{R}\\}$", "The kernel of $A = \\begin{pmatrix} 1 & 2 \\\\ 2 & 4 \\end{pmatrix}$ consists of the multiples of $(2, -1)$"],
+      nonExamples: [],
+    },
     words: ["核が", "核は", "核の", "核に", "核（", "kernel", "\\ker"],
   },
   {
@@ -354,6 +585,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "どのベクトルも、残りの組み合わせでは作れないこと。行列の列が線形独立なら $X^\\top X$ は正定値になる。どの二つも平行でないだけでは足りない（三つ以上では組み合わせで作れることがある）。",
     examples: ["$(1, 0)$, $(1, 1)$"],
     nonExamples: ["$(1, 2)$, $(2, 4)$：$2v_1 - v_2 = 0$", "$\\mathbb{R}^2$ の $(1, 0)$, $(0, 1)$, $(1, 1)$（どの二つも平行でないが、和で三つ目が作れる）"],
+    en: {
+      title: "Linear independence",
+      paper: "Vectors $v_1, \\dots, v_k$ are linearly independent if $c_1 v_1 + \\cdots + c_k v_k = 0$ implies $c_1 = \\cdots = c_k = 0$. Otherwise they are linearly dependent.",
+      explain: "None of the vectors can be built as a combination of the others. If the columns of a matrix $X$ are linearly independent, $X^\\top X$ is positive definite. It is not enough that no two of them are parallel (with three or more, one may be a combination of the others).",
+      examples: ["$(1, 0)$, $(1, 1)$"],
+      nonExamples: ["$(1, 2)$, $(2, 4)$: $2v_1 - v_2 = 0$", "$(1, 0)$, $(0, 1)$, $(1, 1)$ in $\\mathbb{R}^2$ (no two are parallel, but the third is the sum of the other two)"],
+    },
     words: ["線形独立", "一次独立", "linearly independent", "linear independence"],
   },
   {
@@ -364,6 +602,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "どのベクトルも $x = x_1 e_1 + \\cdots + x_n e_n$ とただ一通りに書ける「座標の物差し」。線形写像は基底の行き先 $f(e_j)$ だけで決まり、それを列に並べたものが表現行列になる。基底の取り方は一つではない。",
     examples: ["$\\mathbb{R}^2$ の $e_1 = (1, 0)$, $e_2 = (0, 1)$", "$(1, 1)$, $(1, -1)$ も $\\mathbb{R}^2$ の基底で、$(3, 1) = 2(1, 1) + 1 \\cdot (1, -1)$"],
     nonExamples: ["$(1, 2)$, $(2, 4)$（線形独立でない）", "$(1, 0)$ だけ（$\\mathbb{R}^2$ を張らない）"],
+    en: {
+      title: "Basis",
+      paper: "A family of vectors $(e_1, \\dots, e_n)$ in a vector space $V$ is a basis if it is linearly independent and spans $V$ (every vector of $V$ is a linear combination of them).",
+      explain: "A ruler for coordinates: every vector can be written in exactly one way as $x = x_1 e_1 + \\cdots + x_n e_n$. A linear map is determined by the images $f(e_j)$ of the basis vectors, and arranging these as columns gives its matrix. A basis is not unique.",
+      examples: ["$e_1 = (1, 0)$, $e_2 = (0, 1)$ in $\\mathbb{R}^2$", "$(1, 1)$, $(1, -1)$ is also a basis of $\\mathbb{R}^2$, and $(3, 1) = 2(1, 1) + 1 \\cdot (1, -1)$"],
+      nonExamples: ["$(1, 2)$, $(2, 4)$ (not linearly independent)", "$(1, 0)$ alone (does not span $\\mathbb{R}^2$)"],
+    },
     words: ["基底", "basis of", "a basis", "the basis", "orthonormal basis", "basis vector"],
   },
   {
@@ -374,6 +619,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "互いに直交し、長さがどれも 1 の組。座標が内積 $\\langle x, q_j \\rangle$ でそのまま読め、長さや内積を変えない。$Q$ が正方でなければ $Q^\\top Q = I$ でも $Q Q^\\top \\ne I$ になる。",
     examples: ["$\\tfrac{1}{\\sqrt2}(1, 1)$, $\\tfrac{1}{\\sqrt2}(1, -1)$"],
     nonExamples: ["$(1, 1)$, $(1, -1)$（直交するが長さが $\\sqrt2$）"],
+    en: {
+      title: "Orthonormal",
+      paper: "Vectors $q_1, \\dots, q_k$ are orthonormal if $\\langle q_i, q_j \\rangle = 1$ for $i = j$ and $0$ for $i \\ne j$. The matrix $Q$ with these as columns satisfies $Q^\\top Q = I$.",
+      explain: "Mutually orthogonal vectors, each of length 1. Coordinates can be read off directly as inner products $\\langle x, q_j \\rangle$, and lengths and inner products are preserved. If $Q$ is not square, $Q^\\top Q = I$ but $Q Q^\\top \\ne I$.",
+      examples: ["$\\tfrac{1}{\\sqrt2}(1, 1)$, $\\tfrac{1}{\\sqrt2}(1, -1)$"],
+      nonExamples: ["$(1, 1)$, $(1, -1)$ (orthogonal, but of length $\\sqrt2$)"],
+    },
     words: ["正規直交", "orthonormal"],
   },
   {
@@ -384,6 +636,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "それまでの向きの成分を引いて残りを長さ 1 にそろえる、を繰り返す手順。引いた係数と $\\|u_j\\|$ を並べると上三角行列 $R$ になり、これがそのまま QR 分解になる。線形独立でないと途中で $u_j = 0$ になって割れない。",
     examples: ["$v_1 = (1, 1)$, $v_2 = (1, 0)$：$q_1 = \\tfrac{1}{\\sqrt2}(1, 1)$、$u_2 = (1, 0) - \\tfrac12(1, 1) = (\\tfrac12, -\\tfrac12)$、$q_2 = \\tfrac{1}{\\sqrt2}(1, -1)$"],
     nonExamples: [],
+    en: {
+      title: "Gram–Schmidt orthogonalization",
+      paper: "From linearly independent $v_1, \\dots, v_k$, define in turn $u_j = v_j - \\sum_{i<j} \\langle v_j, q_i \\rangle q_i$ and $q_j = u_j / \\|u_j\\|$. Then $q_1, \\dots, q_k$ are orthonormal, and for each $j$, $q_1, \\dots, q_j$ span the same space as $v_1, \\dots, v_j$.",
+      explain: "Repeatedly subtract the components along the earlier directions and rescale what remains to length 1. Arranging the subtracted coefficients and the $\\|u_j\\|$ gives an upper triangular matrix $R$, and this is exactly the QR decomposition. Without linear independence some $u_j$ becomes 0 and the division fails.",
+      examples: ["$v_1 = (1, 1)$, $v_2 = (1, 0)$: $q_1 = \\tfrac{1}{\\sqrt2}(1, 1)$, $u_2 = (1, 0) - \\tfrac12(1, 1) = (\\tfrac12, -\\tfrac12)$, $q_2 = \\tfrac{1}{\\sqrt2}(1, -1)$"],
+      nonExamples: [],
+    },
     words: ["グラム＝シュミット", "グラム・シュミット", "Gram-Schmidt", "Gram–Schmidt"],
   },
   {
@@ -394,6 +653,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "$A$ の列にグラム＝シュミットをかけた結果を行列で書いたもの。$A^\\top A = R^\\top Q^\\top Q R = R^\\top R$ なので、$A^\\top A$ の情報は全部 $R$ に入る。$r_{jj}$ は第 $j$ 列の、それまでの列が張る空間からの距離になる。",
     examples: ["$\\begin{pmatrix} 1 & 1 \\\\ 1 & 0 \\end{pmatrix} = \\dfrac{1}{\\sqrt2}\\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix} \\begin{pmatrix} \\sqrt2 & 1/\\sqrt2 \\\\ 0 & 1/\\sqrt2 \\end{pmatrix}$"],
     nonExamples: [],
+    en: {
+      title: "QR decomposition",
+      paper: "Factoring an $n \\times p$ matrix $A$ ($n \\ge p$) with linearly independent columns as $A = QR$, where $Q$ is $n \\times p$ with $Q^\\top Q = I$ and $R$ is $p \\times p$ upper triangular with positive diagonal entries. Under these conditions $Q$ and $R$ are unique.",
+      explain: "Gram–Schmidt applied to the columns of $A$, written in matrix form. Since $A^\\top A = R^\\top Q^\\top Q R = R^\\top R$, all the information in $A^\\top A$ is contained in $R$. $r_{jj}$ is the distance of column $j$ from the space spanned by the earlier columns.",
+      examples: ["$\\begin{pmatrix} 1 & 1 \\\\ 1 & 0 \\end{pmatrix} = \\dfrac{1}{\\sqrt2}\\begin{pmatrix} 1 & 1 \\\\ 1 & -1 \\end{pmatrix} \\begin{pmatrix} \\sqrt2 & 1/\\sqrt2 \\\\ 0 & 1/\\sqrt2 \\end{pmatrix}$"],
+      nonExamples: [],
+    },
     words: ["QR 分解", "QR分解", "QR decomposition", "QR factorization", "QR factorisation"],
   },
   {
@@ -404,6 +670,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "正の数の平方根の行列版。正定値なら必ずでき、連立方程式や乱数生成（$N(0, \\Sigma)$ を $L z$ で作る）に使う。$Z$ の QR 分解 $Z = QR$ の $R$ は、$Z^\\top Z$ のコレスキー分解の上三角の因子になっている。",
     examples: ["$\\begin{pmatrix} 4 & 2 \\\\ 2 & 3 \\end{pmatrix} = \\begin{pmatrix} 2 & 0 \\\\ 1 & \\sqrt2 \\end{pmatrix} \\begin{pmatrix} 2 & 1 \\\\ 0 & \\sqrt2 \\end{pmatrix}$"],
     nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 1 \\end{pmatrix}$（正定値でないので、実数の範囲ではできない）"],
+    en: {
+      title: "Cholesky decomposition",
+      paper: "Writing a positive definite matrix $A$ as $A = L L^\\top$ with $L$ lower triangular with positive diagonal entries (setting $R = L^\\top$ gives $A = R^\\top R$ with $R$ upper triangular). This $L$ is unique.",
+      explain: "The matrix analogue of the square root of a positive number. It always exists for a positive definite matrix and is used for solving linear systems and for generating random vectors ($N(0, \\Sigma)$ as $L z$). In the QR decomposition $Z = QR$, $R$ is the upper triangular Cholesky factor of $Z^\\top Z$.",
+      examples: ["$\\begin{pmatrix} 4 & 2 \\\\ 2 & 3 \\end{pmatrix} = \\begin{pmatrix} 2 & 0 \\\\ 1 & \\sqrt2 \\end{pmatrix} \\begin{pmatrix} 2 & 1 \\\\ 0 & \\sqrt2 \\end{pmatrix}$"],
+      nonExamples: ["$\\begin{pmatrix} 1 & 2 \\\\ 2 & 1 \\end{pmatrix}$ (not positive definite, so it has no real Cholesky decomposition)"],
+    },
     words: ["コレスキー", "Cholesky"],
   },
   {
@@ -414,6 +687,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "縦×横で行列になる積（横×縦の $x^\\top y$ は数になる内積）。$x \\ne 0, y \\ne 0$ なら階数 1 の行列で、$w^\\top (x x^\\top) w = (w^\\top x)^2$、$\\operatorname{tr}(x x^\\top) = \\|x\\|^2$ が成り立つ。ここでの外積は、3 次元の「ベクトル積」$x \\times y$ や微分形式の $\\wedge$ とは別物。",
     examples: ["$(1, 2)^\\top (3, 4) = \\begin{pmatrix} 3 & 4 \\\\ 6 & 8 \\end{pmatrix}$（行列式 0、階数 1）", "点の外積の和 $\\sum_i x_i x_i^\\top = X^\\top X$"],
     nonExamples: ["$x^\\top y$（数で、内積）"],
+    en: {
+      title: "Outer product (column × row)",
+      paper: "For column vectors $x \\in \\mathbb{R}^m$, $y \\in \\mathbb{R}^n$, $x y^\\top$ is the $m \\times n$ matrix with $(i, j)$ entry $x_i y_j$.",
+      explain: "A column times a row gives a matrix (a row times a column, $x^\\top y$, gives a number: the inner product). For $x \\ne 0, y \\ne 0$ it has rank 1, and $w^\\top (x x^\\top) w = (w^\\top x)^2$ and $\\operatorname{tr}(x x^\\top) = \\|x\\|^2$. This is not the 3D cross product $x \\times y$, nor the wedge product $\\wedge$ of differential forms.",
+      examples: ["$(1, 2)^\\top (3, 4) = \\begin{pmatrix} 3 & 4 \\\\ 6 & 8 \\end{pmatrix}$ (determinant 0, rank 1)", "The sum of the outer products of the points, $\\sum_i x_i x_i^\\top = X^\\top X$"],
+      nonExamples: ["$x^\\top y$ (a number: the inner product)"],
+    },
     words: ["外積", "outer product"],
   },
   {
@@ -424,6 +704,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "$x$ を $w$ の向きの成分と、それに直交する成分に分けたときの前者。残り $x - (\\text{射影})$ は $w$ と直交する。$w^\\top x$ を射影した値と呼ぶときは $w$ の長さで値の大きさが変わるので、比をとって長さによらない量にすることが多い。",
     examples: ["$x = (2, 1)$ の $w = (1, 1)$ への射影は $\\tfrac32 (1, 1)$。残り $(\\tfrac12, -\\tfrac12)$ は $w$ と直交"],
     nonExamples: [],
+    en: {
+      title: "Orthogonal projection",
+      paper: "The orthogonal projection of a vector $x$ onto a direction $w \\ne 0$ is $\\dfrac{\\langle x, w \\rangle}{\\langle w, w \\rangle} w$. If $\\|w\\| = 1$ it is $\\langle x, w \\rangle w$, and the coordinate along that direction, $w^\\top x$, is often called the projected value.",
+      explain: "Split $x$ into a component along $w$ and a component orthogonal to it; the projection is the former. The remainder $x - (\\text{projection})$ is orthogonal to $w$. When $w^\\top x$ is called the projected value, its size depends on the length of $w$, so one often takes a ratio to get a quantity that does not depend on the length.",
+      examples: ["The projection of $x = (2, 1)$ onto $w = (1, 1)$ is $\\tfrac32 (1, 1)$. The remainder $(\\tfrac12, -\\tfrac12)$ is orthogonal to $w$"],
+      nonExamples: [],
+    },
     words: ["射影", "projection", "project onto"],
   },
   {
@@ -434,6 +721,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "各成分の二乗と二つずつの積だけからなる式。$x^\\top A x = x^\\top \\tfrac{A + A^\\top}{2} x$ なので、$A$ はいつも対称にとれる。$1 \\times 1$ 行列とみて $x^\\top A x = \\operatorname{tr}(A\\, x x^\\top)$ と書けるのがトレースの技の出発点。",
     examples: ["$A = \\begin{pmatrix} 2 & 1 \\\\ 1 & 3 \\end{pmatrix}$ なら $x^\\top A x = 2x_1^2 + 2x_1 x_2 + 3x_2^2$", "$\\begin{pmatrix} 0 & 1 \\\\ 0 & 0 \\end{pmatrix}$ と $\\begin{pmatrix} 0 & 1/2 \\\\ 1/2 & 0 \\end{pmatrix}$ は同じ二次形式 $x_1 x_2$ を与える"],
     nonExamples: ["$x_1^2 + x_2$（一次の項がある）"],
+    en: {
+      title: "Quadratic form",
+      paper: "For a symmetric matrix $A$, $Q(x) = x^\\top A x = \\sum_{i,j} a_{ij} x_i x_j$. Its value is a single number (a $1 \\times 1$ matrix).",
+      explain: "An expression made only of squares of the components and products of pairs of them. Since $x^\\top A x = x^\\top \\tfrac{A + A^\\top}{2} x$, $A$ can always be taken symmetric. Viewing it as a $1 \\times 1$ matrix and writing $x^\\top A x = \\operatorname{tr}(A\\, x x^\\top)$ is the starting point of the trace trick.",
+      examples: ["For $A = \\begin{pmatrix} 2 & 1 \\\\ 1 & 3 \\end{pmatrix}$, $x^\\top A x = 2x_1^2 + 2x_1 x_2 + 3x_2^2$", "$\\begin{pmatrix} 0 & 1 \\\\ 0 & 0 \\end{pmatrix}$ and $\\begin{pmatrix} 0 & 1/2 \\\\ 1/2 & 0 \\end{pmatrix}$ give the same quadratic form $x_1 x_2$"],
+      nonExamples: ["$x_1^2 + x_2$ (has a linear term)"],
+    },
     words: ["二次形式", "quadratic form"],
   },
   {
@@ -444,6 +738,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "$A$ をかけても向きが変わらず、$\\lambda$ 倍に伸びるだけの向き。固有値の和はトレース、積は行列式に等しい。実対称行列なら固有値は実数で、正定値であることは固有値が全部正であることと同じ。",
     examples: ["$\\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$：$(1, 1)$ で $\\lambda = 3$、$(1, -1)$ で $\\lambda = 1$（和 4 = トレース、積 3 = 行列式）"],
     nonExamples: ["90° 回転 $\\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$ には実数の固有値が無い"],
+    en: {
+      title: "Eigenvalues and eigenvectors",
+      paper: "For a square matrix $A$, if $Av = \\lambda v$ for some $v \\ne 0$, then $\\lambda$ is an eigenvalue and $v$ an eigenvector. The eigenvalues are the solutions of $\\det(A - \\lambda I) = 0$.",
+      explain: "Directions that multiplying by $A$ does not turn, only stretches by the factor $\\lambda$. The sum of the eigenvalues is the trace and their product is the determinant. A real symmetric matrix has real eigenvalues, and it is positive definite exactly when they are all positive.",
+      examples: ["$\\begin{pmatrix} 2 & 1 \\\\ 1 & 2 \\end{pmatrix}$: $\\lambda = 3$ for $(1, 1)$ and $\\lambda = 1$ for $(1, -1)$ (sum 4 = trace, product 3 = determinant)"],
+      nonExamples: ["The 90° rotation $\\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$ has no real eigenvalues"],
+    },
     words: ["固有値", "固有ベクトル", "eigenvalue", "eigenvector", "eigendecomposition"],
   },
   {
@@ -454,6 +755,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "変数を変えたときに、小さな体積が何倍に伸び縮みするかを表す数。密度は「体積あたり」なので、変数を変えると $p_Y(y) = p_X(x) / |\\det D\\varphi(x)|$ と、伸びた分だけ薄まる。絶対値を付けること、掛けるか割るかの向きを取り違えないことが要点。",
     examples: ["$y = 2x$（1 次元）：$p_Y(y) = p_X(y/2)/2$", "極座標：$dx\\, dy = r\\, dr\\, d\\theta$", "$A = R^\\top R$（$2 \\times 2$、$R$ は上三角）：$(r_{11}, r_{12}, r_{22}) \\mapsto (a_{11}, a_{12}, a_{22})$ のヤコビアンは $4 r_{11}^2 r_{22}$"],
     nonExamples: [],
+    en: {
+      title: "Jacobian of a change of variables",
+      paper: "For a smooth one-to-one transformation $y = \\varphi(x)$ ($\\mathbb{R}^n \\to \\mathbb{R}^n$), the determinant $\\det D\\varphi$ of the Jacobian matrix $D\\varphi = (\\partial y_i / \\partial x_j)$ is called the Jacobian. Integrals transform as $\\int f(y)\\, dy = \\int f(\\varphi(x))\\, |\\det D\\varphi(x)|\\, dx$.",
+      explain: "The factor by which a small volume stretches or shrinks under a change of variables. A density is \"per unit volume\", so after a change of variables it thins out by the amount of stretching: $p_Y(y) = p_X(x) / |\\det D\\varphi(x)|$. The points to watch are taking the absolute value and not mixing up whether to multiply or divide.",
+      examples: ["$y = 2x$ (one dimension): $p_Y(y) = p_X(y/2)/2$", "Polar coordinates: $dx\\, dy = r\\, dr\\, d\\theta$", "$A = R^\\top R$ ($2 \\times 2$, $R$ upper triangular): the Jacobian of $(r_{11}, r_{12}, r_{22}) \\mapsto (a_{11}, a_{12}, a_{22})$ is $4 r_{11}^2 r_{22}$"],
+      nonExamples: [],
+    },
     words: ["ヤコビアン", "ヤコビ行列式", "体積の伸び縮み", "Jacobian", "stretching of volume"],
   },
 
@@ -466,6 +774,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "微分係数は、差分商の $h \\to 0$ の極限として定める。$h = 0$ をそのまま入れると $0/0$ で値が決まらないので、先に約分してから $h$ を 0 に近づける。",
     examples: ["$f(x) = x^2$：$\\dfrac{(x + h)^2 - x^2}{h} = 2x + h$", "$x = 1$, $h = 0.1$ なら $(1.21 - 1)/0.1 = 2.1$"],
     nonExamples: [],
+    en: {
+      title: "Difference quotient",
+      paper: "For a function $f$ and $h \\ne 0$, $\\dfrac{f(x + h) - f(x)}{h}$: the average rate of change from $x$ to $x + h$, and the slope of the secant line.",
+      explain: "The derivative is defined as the limit of the difference quotient as $h \\to 0$. Substituting $h = 0$ directly gives $0/0$, which has no value, so simplify first and then let $h$ approach 0.",
+      examples: ["$f(x) = x^2$: $\\dfrac{(x + h)^2 - x^2}{h} = 2x + h$", "With $x = 1$, $h = 0.1$: $(1.21 - 1)/0.1 = 2.1$"],
+      nonExamples: [],
+    },
     words: ["差分商", "difference quotient"],
   },
   {
@@ -476,6 +791,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "$h$ を 0 に近づけると、割線は接線に近づき、傾きは微分係数に近づく。$f(x) = x^2$ なら割線の傾き $2x + h$ と接線の傾き $2x$ のずれはちょうど $h$。",
     examples: ["$f(x) = x^2$ の $(1, 1)$ と $(2, 4)$ を通る割線は傾き 3"],
     nonExamples: [],
+    en: {
+      title: "Secant line",
+      paper: "The line through two points $(x, f(x))$ and $(x + h, f(x + h))$ of the curve $y = f(x)$. Its slope is the difference quotient $\\dfrac{f(x + h) - f(x)}{h}$.",
+      explain: "As $h$ approaches 0, the secant line approaches the tangent line and its slope approaches the derivative. For $f(x) = x^2$, the secant slope $2x + h$ differs from the tangent slope $2x$ by exactly $h$.",
+      examples: ["The secant line of $f(x) = x^2$ through $(1, 1)$ and $(2, 4)$ has slope 3"],
+      nonExamples: [],
+    },
     words: ["割線", "secant"],
   },
   {
@@ -486,6 +808,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "その点の近くで曲線に一番よく沿う直線で、傾きは微分係数。接線は曲線と一点だけで交わるとは限らず、曲線を横切ることもある。",
     examples: ["$f(x) = x^2$ の $x = 1$ での接線は $y = 2x - 1$"],
     nonExamples: ["$f(x) = |x|$ の $x = 0$（微分可能でないので接線が無い）"],
+    en: {
+      title: "Tangent line",
+      paper: "If $f$ is differentiable at $a$, the line $y = f(a) + f'(a)(x - a)$ is called the tangent line at $x = a$.",
+      explain: "The line that follows the curve best near that point; its slope is the derivative. A tangent line need not meet the curve at only one point, and it may even cross the curve.",
+      examples: ["The tangent line of $f(x) = x^2$ at $x = 1$ is $y = 2x - 1$"],
+      nonExamples: ["$f(x) = |x|$ at $x = 0$ (not differentiable, so there is no tangent line)"],
+    },
     words: ["接線", "tangent line", "tangent"],
   },
   {
@@ -496,6 +825,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "点 $a$ での瞬間の変化率で、接線の傾き。$a$ ごとに $f'(a)$ を対応させた関数が導関数 $f'$ で、微分係数はその一点での値。Mathlib では「$f$ は $a$ で微分係数 $f'$ をもつ」を `HasDerivAt f f' a` と書く。",
     examples: ["$f(x) = x^2$ の $x = 3$ での微分係数は 6", "$f(x) = ax + b$ ならどこでも $a$"],
     nonExamples: ["$f(x) = |x|$ の $x = 0$：右からは 1、左からは $-1$ に近づき、極限が無い"],
+    en: {
+      title: "Derivative at a point",
+      paper: "$f'(a) = \\lim_{h \\to 0} \\dfrac{f(a + h) - f(a)}{h}$ (when this limit exists, $f$ is said to be differentiable at $a$).",
+      explain: "The instantaneous rate of change at $a$, and the slope of the tangent line. The function that assigns $f'(a)$ to each $a$ is the derivative $f'$; the derivative at a point is its value there. In Mathlib, \"$f$ has derivative $f'$ at $a$\" is written `HasDerivAt f f' a`.",
+      examples: ["The derivative of $f(x) = x^2$ at $x = 3$ is 6", "For $f(x) = ax + b$ it is $a$ everywhere"],
+      nonExamples: ["$f(x) = |x|$ at $x = 0$: the quotient tends to 1 from the right and to $-1$ from the left, so there is no limit"],
+    },
     words: ["微分係数", "導関数", "derivative"],
   },
   {
@@ -506,6 +842,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "$x$ を $a$ に十分近づければ、$f(x)$ を $L$ にいくらでも近くできること。$x = a$ そのものでの値は関係なく、定義されていなくてもよい（だから $0/0$ になる差分商の極限が考えられる）。極限は和・定数倍・積と入れ替えられる。",
     examples: ["$\\lim_{h \\to 0} (2x + h) = 2x$", "$\\lim_{x \\to 0} \\dfrac{\\sin x}{x} = 1$"],
     nonExamples: ["$\\sin(1/x)$ は $x \\to 0$ で $-1$ と $1$ の間を振れ続け、極限が無い"],
+    en: {
+      title: "Limit",
+      paper: "$\\lim_{x \\to a} f(x) = L$ means that for every $\\varepsilon > 0$ there is a $\\delta > 0$ such that $0 < |x - a| < \\delta$ implies $|f(x) - L| < \\varepsilon$.",
+      explain: "$f(x)$ can be made as close to $L$ as you like by taking $x$ close enough to $a$. The value at $x = a$ itself plays no role and need not even be defined (which is why the limit of a difference quotient, $0/0$ at $h = 0$, makes sense). Limits commute with sums, constant multiples and products.",
+      examples: ["$\\lim_{h \\to 0} (2x + h) = 2x$", "$\\lim_{x \\to 0} \\dfrac{\\sin x}{x} = 1$"],
+      nonExamples: ["$\\sin(1/x)$ keeps oscillating between $-1$ and $1$ as $x \\to 0$ and has no limit"],
+    },
     words: ["極限", "\\lim", "limit"],
   },
   {
@@ -516,6 +859,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "一つの変数だけを動かしたときの変化率。全部並べると勾配になる。偏微分が全部あっても、その点で微分可能とも連続とも限らない。",
     examples: ["$f(x, y) = x^2 y$：$\\partial f/\\partial x = 2xy$、$\\partial f/\\partial y = x^2$"],
     nonExamples: ["$f(x, y) = xy/(x^2 + y^2)$、$f(0, 0) = 0$：原点で偏微分はどちらも 0 だが、$y = x$ に沿うと $1/2$ なので連続でない"],
+    en: {
+      title: "Partial derivative",
+      paper: "The partial derivative of a function $f$ of several variables with respect to $x_i$ is $\\dfrac{\\partial f}{\\partial x_i}(a) = \\lim_{h \\to 0} \\dfrac{f(a + h e_i) - f(a)}{h}$ (the other variables held fixed).",
+      explain: "The rate of change when only one variable moves. Collecting all of them gives the gradient. Even if all the partial derivatives exist at a point, the function need not be differentiable, or even continuous, there.",
+      examples: ["$f(x, y) = x^2 y$: $\\partial f/\\partial x = 2xy$, $\\partial f/\\partial y = x^2$"],
+      nonExamples: ["$f(x, y) = xy/(x^2 + y^2)$, $f(0, 0) = 0$: both partial derivatives at the origin are 0, but along $y = x$ the value is $1/2$, so $f$ is not continuous there"],
+    },
     words: ["偏微分", "partial derivative", "\\partial"],
   },
   {
@@ -526,6 +876,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "$f(x + \\Delta) \\approx f(x) + \\langle \\nabla f(x), \\Delta \\rangle$ となるベクトルで、$f$ が一番急に増える向きを指し、等高線とは直交する。日本語の「勾配」は直線の傾きの意味にも使うが、多変数ではベクトルである。",
     examples: ["$f(x, y) = x^2 + 3xy$：$\\nabla f = (2x + 3y, 3x)$、点 $(1, 1)$ で $(5, 3)$"],
     nonExamples: [],
+    en: {
+      title: "Gradient (several variables)",
+      paper: "The gradient of a differentiable $f : \\mathbb{R}^n \\to \\mathbb{R}$ is the vector of its partial derivatives, $\\nabla f(x) = \\left(\\dfrac{\\partial f}{\\partial x_1}, \\dots, \\dfrac{\\partial f}{\\partial x_n}\\right)$.",
+      explain: "The vector for which $f(x + \\Delta) \\approx f(x) + \\langle \\nabla f(x), \\Delta \\rangle$. It points in the direction in which $f$ increases fastest and is orthogonal to the level sets. The word is also used loosely for the slope of a line, but in several variables the gradient is a vector.",
+      examples: ["$f(x, y) = x^2 + 3xy$: $\\nabla f = (2x + 3y, 3x)$, which is $(5, 3)$ at $(1, 1)$"],
+      nonExamples: [],
+    },
     words: ["勾配", "gradient", "\\nabla"],
   },
   {
@@ -536,6 +893,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "一番急に下る向きに少しずつ進む。歩幅を自分で選ぶ必要があり、小さいと遅く、大きいと行き過ぎて発散する。二次の情報（$f''$）で歩幅を決めるのがニュートン法。",
     examples: ["$f(x) = x^2$、$\\eta = 0.2$：$x_{k+1} = x_k - 0.4 x_k = 0.6 x_k$ で 0 に近づく"],
     nonExamples: [],
+    en: {
+      title: "Gradient descent (steepest descent)",
+      paper: "A method that searches for a minimum of $f$ by fixing a step size $\\eta > 0$ and iterating $x_{k+1} = x_k - \\eta \\nabla f(x_k)$, moving against the gradient.",
+      explain: "Take small steps in the direction of steepest descent. You must choose the step size yourself: too small is slow, too large overshoots and diverges. Choosing the step from second-order information ($f''$) gives Newton's method.",
+      examples: ["$f(x) = x^2$, $\\eta = 0.2$: $x_{k+1} = x_k - 0.4 x_k = 0.6 x_k$, which approaches 0"],
+      nonExamples: [],
+    },
     words: ["勾配法", "最急降下法", "gradient descent"],
   },
   {
@@ -546,6 +910,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "点の近くで関数を多項式で近似する道具。2 次で切ると放物線になり、その頂点を次の点にするのがニュートン法。近似が良いのは $a$ の近くだけで、項を増やしても $f$ に収束するとは限らない。2 次式なら 2 次で切った式が $f$ そのものになる。",
     examples: ["$e^{x} \\approx 1 + x + x^2/2$：$x = 0.1$ で $1.105$（真の値 $1.10517\\ldots$）", "$f(x) = ax^2 + bx + c$ は 2 次で展開が終わり、近似が厳密になる"],
     nonExamples: [],
+    en: {
+      title: "Taylor expansion",
+      paper: "If $f$ is sufficiently smooth around $a$, $f(a + h) = f(a) + f'(a) h + \\dfrac{f''(a)}{2} h^2 + \\cdots + \\dfrac{f^{(n)}(a)}{n!} h^n + R_n$ ($R_n$ is the remainder). In several variables, to second order, $f(x + \\Delta) \\approx f(x) + \\nabla f(x)^\\top \\Delta + \\tfrac12 \\Delta^\\top H \\Delta$ ($H$ is the matrix of second partial derivatives).",
+      explain: "A tool for approximating a function near a point by a polynomial. Truncating at second order gives a parabola, and jumping to its vertex is Newton's method. The approximation is good only near $a$, and adding more terms need not converge to $f$. For a quadratic, the second-order truncation is $f$ itself.",
+      examples: ["$e^{x} \\approx 1 + x + x^2/2$: $1.105$ at $x = 0.1$ (true value $1.10517\\ldots$)", "$f(x) = ax^2 + bx + c$ stops at second order, so the approximation is exact"],
+      nonExamples: [],
+    },
     words: ["テイラー展開", "テイラーの定理", "Taylor expansion", "Taylor's theorem", "Taylor series"],
   },
   {
@@ -556,6 +927,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "グラフ上の 2 点を結ぶ線分が、グラフより上にある関数。凸関数では停留点がそのまま最小点になる。日本語の「下に凸」がこの凸（convex）で、「上に凸」は凹（concave）にあたる。",
     examples: ["$x^2$、$e^x$、$|x|$（$|x|$ は微分できない点があっても凸）"],
     nonExamples: ["$x^3$（$\\mathbb{R}$ 全体では凸でない）", "$\\sin x$"],
+    en: {
+      title: "Convex function",
+      paper: "A function $f$ on an interval (or a convex set) is convex if $f(tx + (1 - t)y) \\le t f(x) + (1 - t) f(y)$ for all $x, y$ and $0 \\le t \\le 1$. If $f$ is twice differentiable, this is the same as $f'' \\ge 0$.",
+      explain: "A function for which the chord between any two points of the graph lies above the graph. For a convex function, every stationary point is a minimum. Some calculus texts say \"concave up\" for convex and \"concave down\" for concave.",
+      examples: ["$x^2$, $e^x$, $|x|$ ($|x|$ is convex even though it is not differentiable at 0)"],
+      nonExamples: ["$x^3$ (not convex on all of $\\mathbb{R}$)", "$\\sin x$"],
+    },
     words: ["下に凸", "上に凸", "凸関数", "convex"],
   },
   {
@@ -566,6 +944,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "内側の点で極値をとれば、そこは停留点になる（フェルマーの定理）。逆は成り立たず、停留点は極値の「候補」にすぎない。最大か最小かは、2 階微分や不等式で別に確かめる。",
     examples: ["$x^2 - 6x + 5$ の停留点は $x = 3$（最小点）"],
     nonExamples: ["$x^3$ の $x = 0$ は停留点だが、極値ではない"],
+    en: {
+      title: "Stationary point",
+      paper: "For a differentiable $f$, a point $x$ with $f'(x) = 0$ ($\\nabla f(x) = 0$ in several variables).",
+      explain: "An extremum at an interior point is a stationary point (Fermat's theorem). The converse fails: a stationary point is only a candidate for an extremum. Whether it is a maximum or a minimum must be checked separately, with the second derivative or an inequality.",
+      examples: ["The stationary point of $x^2 - 6x + 5$ is $x = 3$ (a minimum)"],
+      nonExamples: ["$x = 0$ is a stationary point of $x^3$ but not an extremum"],
+    },
     words: ["停留点", "臨界点", "stationary point", "critical point"],
   },
   {
@@ -576,6 +961,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "二次式を「二乗＋定数」に直すと、最小（$a > 0$）の点と値が微分なしで読める。二乗の部分は 0 以上なので、等号の条件から最小点がそのまま分かる。正規分布の密度の計算や最小二乗でよく使う。",
     examples: ["$x^2 - 6x + 5 = (x - 3)^2 - 4$：最小値 $-4$（$x = 3$）"],
     nonExamples: [],
+    en: {
+      title: "Completing the square",
+      paper: "For $a \\ne 0$, rewriting $ax^2 + bx + c = a\\left(x + \\dfrac{b}{2a}\\right)^2 + c - \\dfrac{b^2}{4a}$. The matrix version: for a positive definite symmetric $A$ and $m = A^{-1}b$, $x^\\top A x - 2b^\\top x = (x - m)^\\top A (x - m) - b^\\top A^{-1} b$.",
+      explain: "Rewriting a quadratic as \"square + constant\" lets you read off the minimizer and the minimum (for $a > 0$) without derivatives. The square is nonnegative, so the equality condition gives the minimizer directly. Common in computations with normal densities and in least squares.",
+      examples: ["$x^2 - 6x + 5 = (x - 3)^2 - 4$: minimum $-4$ (at $x = 3$)"],
+      nonExamples: [],
+    },
     words: ["平方完成", "completing the square", "complete the square"],
   },
   {
@@ -586,6 +978,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "極値の点では、$f$ の勾配が制約の曲線（曲面）に垂直、つまり $g$ の勾配と平行になる。$L = f - \\lambda g$ を全変数で微分して 0 と置けばよい。これは必要条件で、出てきた点が本当に最大・最小かは別に確かめる。",
     examples: ["$x + y = 2$ のもとで $xy$ を最大に：$(y, x) = \\lambda(1, 1)$ から $x = y = 1$、最大値 1"],
     nonExamples: [],
+    en: {
+      title: "Method of Lagrange multipliers",
+      paper: "If $f$ has an extremum at $x$ subject to the constraint $g(x) = 0$ and $\\nabla g(x) \\ne 0$, then there is a number $\\lambda$ with $\\nabla f(x) = \\lambda \\nabla g(x)$. $\\lambda$ is called a Lagrange multiplier.",
+      explain: "At an extremum, the gradient of $f$ is perpendicular to the constraint curve (or surface), that is, parallel to the gradient of $g$. Differentiate $L = f - \\lambda g$ in all variables and set the result to 0. This is a necessary condition; whether the points found are really maxima or minima must be checked separately.",
+      examples: ["Maximize $xy$ subject to $x + y = 2$: $(y, x) = \\lambda(1, 1)$ gives $x = y = 1$, with maximum 1"],
+      nonExamples: [],
+    },
     words: ["ラグランジュの未定乗数", "ラグランジュ乗数", "Lagrange multiplier"],
   },
   {
@@ -596,6 +995,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "今の点で 2 次のテイラー展開をとり、その放物線の頂点へ一歩で跳ぶ。解の近くでは正しい桁数がおよそ倍々に増える。$f'' < 0$ なら最大点の方へ向かい、出発点が遠いと発散することもある。2 次関数なら一歩で着く。",
     examples: ["$g(x) = x^2 - 2$、$x_0 = 1$：$x_1 = 1.5$、$x_2 = 1.41667$、$x_3 = 1.414216$（$\\sqrt2 = 1.414214\\ldots$）"],
     nonExamples: [],
+    en: {
+      title: "Newton's method",
+      paper: "In optimization, the iteration $x_{k+1} = x_k - \\dfrac{f'(x_k)}{f''(x_k)}$ ($x_{k+1} = x_k - H^{-1} \\nabla f(x_k)$ in several variables) for finding a stationary point. For solving an equation $g(x) = 0$, $x_{k+1} = x_k - g(x_k)/g'(x_k)$.",
+      explain: "Take the second-order Taylor expansion at the current point and jump in one step to the vertex of that parabola. Near a solution, the number of correct digits roughly doubles at each step. If $f'' < 0$ it heads toward a maximum, and from a distant starting point it can diverge. For a quadratic it arrives in one step.",
+      examples: ["$g(x) = x^2 - 2$, $x_0 = 1$: $x_1 = 1.5$, $x_2 = 1.41667$, $x_3 = 1.414216$ ($\\sqrt2 = 1.414214\\ldots$)"],
+      nonExamples: [],
+    },
     words: ["ニュートン法", "Newton's method", "Newton method", "Newton–Raphson"],
   },
   {
@@ -606,6 +1012,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "点がモデルからどれだけ外れているかの量で、最小二乗法は残差の二乗和を最小にする。正なら点は直線より上、負なら下。観測できない真のずれ（誤差）とは別もので、残差は推定した後に計算できる値。",
     examples: ["点 $(1, 2), (2, 3), (3, 5)$ に $y = ax$ を当てはめると $a = 23/14$、残差は $5/14, -4/14, 1/14$"],
     nonExamples: [],
+    en: {
+      title: "Residual",
+      paper: "The difference $r_i = y_i - \\hat y_i$ between an observed value $y_i$ and the prediction $\\hat y_i$ of the fitted model.",
+      explain: "How far a point lies from the model; least squares minimizes the sum of squared residuals. A positive residual means the point is above the line, a negative one below. It is distinct from the unobservable true deviation (the error): a residual is a value you can compute after fitting.",
+      examples: ["Fitting $y = ax$ to the points $(1, 2), (2, 3), (3, 5)$ gives $a = 23/14$ and residuals $5/14, -4/14, 1/14$"],
+      nonExamples: [],
+    },
     words: ["残差", "residual"],
   },
   {
@@ -616,6 +1029,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "二乗和を微分して 0 と置いた式で、残差 $y - X\\beta$ が $X$ のどの列とも直交する、という条件と同じ。$X$ の列が線形独立なら $X^\\top X$ は正定値で、解はただ一つ。ここでの「正規」は正規分布とは関係なく、直交（normal）の意味。",
     examples: ["点 $(1, 2), (2, 3), (3, 5)$：$\\sum x_i^2 = 14$、$\\sum x_i y_i = 23$ から $a = 23/14 \\approx 1.643$。残差と $x$ の内積は $(5 - 8 + 3)/14 = 0$"],
     nonExamples: [],
+    en: {
+      title: "Normal equations",
+      paper: "The system of linear equations $X^\\top X \\beta = X^\\top y$ satisfied by the solution of the least squares problem $\\min_\\beta \\|y - X\\beta\\|^2$. For a line $y = ax$, $a \\sum_i x_i^2 = \\sum_i x_i y_i$.",
+      explain: "Obtained by differentiating the sum of squares and setting it to 0; equivalent to the residual $y - X\\beta$ being orthogonal to every column of $X$. If the columns of $X$ are linearly independent, $X^\\top X$ is positive definite and the solution is unique. \"Normal\" here has nothing to do with the normal distribution; it means orthogonal.",
+      examples: ["Points $(1, 2), (2, 3), (3, 5)$: $\\sum x_i^2 = 14$ and $\\sum x_i y_i = 23$ give $a = 23/14 \\approx 1.643$. The inner product of the residuals with $x$ is $(5 - 8 + 3)/14 = 0$"],
+      nonExamples: [],
+    },
     words: ["正規方程式", "normal equation"],
   },
   {
@@ -626,6 +1046,13 @@ export const MATH_TERMS: MathTerm[] = [
     explain: "区切り $b_0 < b_1 < \\cdots$ で $[b_k, b_{k+1})$ と並べると、境界の値がちょうど一つの区間に入り、数え漏れも二重数えも起きない。どちらの端を含むかの約束を、全部の区間でそろえることが大事。",
     examples: ["$[0, 5)$, $[5, 10)$ に分けると、5 は後ろの区間だけに入る"],
     nonExamples: ["$[0, 5]$ と $[5, 10]$（5 が両方に入り二重に数える）", "$(0, 5)$ と $(5, 10)$（5 がどちらにも入らない）"],
+    en: {
+      title: "Half-open interval",
+      paper: "$[a, b) = \\{\\, x \\mid a \\le x < b \\,\\}$ (contains the left endpoint but not the right). $(a, b] = \\{\\, x \\mid a < x \\le b \\,\\}$ is also called half-open.",
+      explain: "Splitting at points $b_0 < b_1 < \\cdots$ into intervals $[b_k, b_{k+1})$ puts each boundary value in exactly one interval, so nothing is missed or counted twice. What matters is using the same endpoint convention for every interval.",
+      examples: ["Splitting into $[0, 5)$ and $[5, 10)$ puts 5 only in the second interval"],
+      nonExamples: ["$[0, 5]$ and $[5, 10]$ (5 is in both and is counted twice)", "$(0, 5)$ and $(5, 10)$ (5 is in neither)"],
+    },
     words: ["半開区間", "half-open"],
   },
 ];
