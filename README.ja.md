@@ -20,6 +20,7 @@ Mathlib の証明は簡潔で、紙の証明は行間を飛ばす。Lean Proof L
 
 - **証明のレンズ**：Lean の一手の隣に、紙の証明のその一文。手・補題・定義・仮定を、その場で好きなだけ深く開ける。
 - **式のページ**：意味を理解したい式（統計・線形代数・微積・最適化）は、導出を一段ずつ追う。「なぜ」の問いがあり、段ごとに確かさの印（Lean で証明・数値で確認・説明のみ）が付く。
+- **端末の中で綺麗な数式**：[terminal-math](https://github.com/sodeyama/terminal-math) があれば、数式は TeX から組版し、グラフや図は画像として、端末の中にくっきり描く（Ghostty・kitty）。対応していない端末では Unicode の文字で出す。
 - **正しさは Lean が決める**：ゴールと仮定は Lean 4 と Mathlib の出力。AI の言葉ではない。
 - **声のチューター**：Gemini Live とリアルタイムに話す。答える前に画面を読み、教材を検索する。話しかければ止まる。
 - **自分で書く**：練習の画面を、常駐の Lean がその場で検査する。
@@ -27,7 +28,7 @@ Mathlib の証明は簡潔で、紙の証明は行間を飛ばす。Lean Proof L
 - **キーボードで**：vim のキー（`hjkl`・`gg`・`G`）と `Ctrl` の操作。マウスも使える。
 
 <div align="center">
-<img src="docs/assets/follow-a-derivation.gif" alt="式のページ：ウィシャート分布の密度を一段ずつ導き、変数変換の段と用語を開く" width="880">
+<img src="docs/assets/follow-a-derivation.gif" alt="式のページ：x² の導関数を差分商から導く。割線のグラフ・数表・接線" width="880">
 </div>
 
 ## すぐ始める
@@ -44,7 +45,7 @@ plens de-morgan               # 教材を指定して開く
 | | |
 | --- | --- |
 | Lean 4 + Mathlib | 練習と検証：`npm run lean:build` |
-| [terminal-math](https://github.com/sodeyama/terminal-math) | 数式を画像で（Ghostty・kitty） |
+| [terminal-math](https://github.com/sodeyama/terminal-math) | 数式を TeX から組版し、グラフを画像で（Ghostty・kitty） |
 | AI のチューター | `claude` か `codex` が PATH にあること |
 | 声 | 1Password に Gemini の API キー：`plens --gemini` |
 

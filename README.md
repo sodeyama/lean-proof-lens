@@ -20,6 +20,7 @@ Mathlib proofs are terse, and paper proofs skip steps. Lean Proof Lens puts the 
 
 - **Proof lens** — each Lean step sits next to its sentence of the paper proof. Open any step, lemma, definition or hypothesis in place, as deep as you like.
 - **Formula pages** — for formulas you want to *understand* (statistics, linear algebra, calculus, optimization): the derivation step by step, "why" questions, and a mark on every step that says how sure it is: proved in Lean, checked numerically, or explanation only.
+- **Beautiful math in the terminal** — with [terminal-math](https://github.com/sodeyama/terminal-math), every formula is typeset from its TeX and every graph or diagram is drawn as a crisp image, right in the terminal (Ghostty, kitty). Elsewhere it falls back to Unicode text.
 - **Lean is the source of truth** — goals and hypotheses come from Lean 4 and Mathlib, never from the AI.
 - **Voice tutor** — talk with Gemini Live in real time. It reads the screen and searches the lessons before answering, and you can talk over it to stop it.
 - **Write it yourself** — a practice editor checked by a resident Lean server.
@@ -27,7 +28,7 @@ Mathlib proofs are terse, and paper proofs skip steps. Lean Proof Lens puts the 
 - **Keyboard first** — vim keys (`hjkl`, `gg`, `G`) with the `Ctrl` shortcuts kept, plus mouse.
 
 <div align="center">
-<img src="docs/assets/follow-a-derivation.gif" alt="A formula page: the Wishart density derived step by step, opening the change-of-variables step and a term" width="880">
+<img src="docs/assets/follow-a-derivation.gif" alt="A formula page: the derivative of x² derived from the difference quotient, with the secant graph, a value table and the tangent" width="880">
 </div>
 
 ## Quick start
@@ -44,7 +45,7 @@ Optional extras, each explained in the [guide](docs/guide.md#setup):
 | | |
 | --- | --- |
 | Lean 4 + Mathlib | practice and verification: `npm run lean:build` |
-| [terminal-math](https://github.com/sodeyama/terminal-math) | typeset formulas as images in Ghostty or kitty |
+| [terminal-math](https://github.com/sodeyama/terminal-math) | formulas typeset from TeX, and graphs drawn as images (Ghostty, kitty) |
 | AI tutor | `claude` or `codex` on your PATH |
 | Voice | a Gemini API key in 1Password: `plens --gemini` |
 
