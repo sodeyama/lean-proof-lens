@@ -124,6 +124,8 @@ const initialLesson = arg
   : Math.max(0, lessons.findIndex((l) => l.content.id === "de-morgan"));
 
 const provider = providers.find((p) => p.id === initialProviderId)!;
+// 起動の案内は短く：あいさつと、声の会話の送り先、問題があったときの知らせだけ
+// （数式の出し方・読み上げ・チューターの送り先は、チューター欄の上と ? の操作一覧にいつも出ている）
 const startup = [
   tr(
     "ようこそ。声（Ctrl+R）か文字で、何でも質問してください。答えは左のステージ（数式・Lean・状態の変化）で見せます。",
@@ -137,16 +139,6 @@ const startup = [
         ),
       ]
     : []),
-  math.reason,
-  gemini
-    ? tr(`読み上げ: ${gemini.label}。Ctrl+O で ON / OFF。ON の間は${gemini.destination}。`, `Read aloud: ${gemini.label}. Ctrl+O turns it on or off. While on: ${gemini.destination}.`)
-    : voiceSupport.output
-      ? tr("読み上げ: macOS の say（手元で処理）。Gemini の声にするには plens --gemini。", "Read aloud: macOS say (runs locally). For the Gemini voice, run plens --gemini.")
-      : tr("読み上げは未設定。", "Read aloud is not set up."),
-  tr(
-    `チューター: ${provider.label}。${provider.external ? `送信先: ${provider.destination}。` : ""}会話は手元に保存します（${chatLog.dir}）。音声は保存しません。`,
-    `Tutor: ${provider.label}. ${provider.external ? `Sent to: ${provider.destination}. ` : ""}Chats are saved locally (${chatLog.dir}). Audio is not saved.`,
-  ),
   ...notes,
   ...errors,
 ];
