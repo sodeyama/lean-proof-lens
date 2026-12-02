@@ -40,14 +40,14 @@ plens                         # 教材ページから
 plens de-morgan               # 教材を指定して開く
 ```
 
-あると便利なもの（くわしくは[ガイド](docs/guide.ja.md#セットアップ)）：
+ほかはどれも無くても動く。無いときは、その機能だけが使えなくなる（くわしくは[ガイド](docs/guide.ja.md#セットアップ)）：
 
-| | |
-| --- | --- |
-| Lean 4 + Mathlib | 練習と検証：`npm run lean:build` |
-| [terminal-math](https://github.com/sodeyama/terminal-math) | 数式を TeX から組版し、グラフを画像で（Ghostty・kitty） |
-| AI のチューター | `claude` か `codex` が PATH にあること |
-| 声 | 1Password に Gemini の API キー：`plens --gemini` |
+| あれば使うもの | 足される機能 | 無いとき |
+| --- | --- | --- |
+| Lean 4 + Mathlib（`npm run lean:build`） | 自分で書いた証明の検査、AI の例の検証 | 教材は全部読める（手と状態は取り出し済み） |
+| [terminal-math](https://github.com/sodeyama/terminal-math) | 数式を TeX から組版、グラフを画像で（Ghostty・kitty） | 数式と図は Unicode の文字で出す |
+| `claude` か `codex`（PATH に） | AI のチューター、チャットから教材を作る | 教材に書いた固定ヒント。どこにも送らない |
+| Gemini の API キー（`plens --gemini`） | 声のチューター（Gemini Live）と Gemini の読み上げ | `Ctrl+R` は手元の音声認識で押して話す。読み上げは macOS の `say` |
 
 ## 操作
 

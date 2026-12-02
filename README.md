@@ -40,14 +40,14 @@ plens --lang en               # the lesson library, with English lessons
 plens de-morgan --lang en     # open a lesson directly
 ```
 
-Optional extras, each explained in the [guide](docs/guide.md#setup):
+Everything else is optional. Without it, the app still runs; you only lose that one feature (details in the [guide](docs/guide.md#setup)):
 
-| | |
-| --- | --- |
-| Lean 4 + Mathlib | practice and verification: `npm run lean:build` |
-| [terminal-math](https://github.com/sodeyama/terminal-math) | formulas typeset from TeX, and graphs drawn as images (Ghostty, kitty) |
-| AI tutor | `claude` or `codex` on your PATH |
-| Voice | a Gemini API key in 1Password: `plens --gemini` |
+| Optional | Adds | Without it |
+| --- | --- | --- |
+| Lean 4 + Mathlib (`npm run lean:build`) | checking proofs you write, verifying the AI's examples | every lesson still reads: steps and states are pre-extracted |
+| [terminal-math](https://github.com/sodeyama/terminal-math) | formulas typeset from TeX, graphs as images (Ghostty, kitty) | formulas and figures as Unicode text |
+| `claude` or `codex` on your PATH | an AI tutor, and making lessons from chat | fixed hints written in the lesson; nothing is sent anywhere |
+| a Gemini API key (`plens --gemini`) | the voice tutor (Gemini Live) and Gemini read-aloud | `Ctrl+R` is local push-to-talk, and read-aloud uses macOS `say` |
 
 ## Keys
 
