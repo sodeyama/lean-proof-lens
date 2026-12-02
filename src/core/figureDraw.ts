@@ -1,3 +1,4 @@
+import { tr } from "./i18n.ts";
 import type { Figure } from "./figures.ts";
 /**
  * 図を描く小さな道具（色・文字・点・矢印・SVG の枠）。figures.ts と figureKinds.ts で共有する。
@@ -33,5 +34,5 @@ export const arrow = (x1: number, y1: number, x2: number, y2: number, color: str
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.4" marker-end="url(#${id})"/>`;
 export const arrowDef = (id: string, color = P.dim) =>
   `<defs><marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${color}"/></marker></defs>`;
-export const fig = (key: string, w: number, h: number, body: string, caption = "図は直観の例（証明ではない）"): Figure => ({ key, svg: svg(w, h, body), w, h, caption });
+export const fig = (key: string, w: number, h: number, body: string, caption = tr("図は直観の例（証明ではない）", "The figure is an example for intuition, not a proof")): Figure => ({ key, svg: svg(w, h, body), w, h, caption });
 

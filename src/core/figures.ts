@@ -3,6 +3,7 @@
  * 端末では PNG にして Kitty の画像で出す（src/node/figureImages.ts）。Web では SVG をそのまま使える。
  * ここは表示にも実行環境にも依存しない（文字列の SVG を返すだけ）。
  */
+import { tr } from "./i18n.ts";
 import type { FigureContent, Lesson } from "./types.ts";
 import { arrow, arrowDef, dot, esc, fig, P, svg, text, uid } from "./figureDraw.ts";
 import { renderSpec } from "./figureKinds.ts";
@@ -79,7 +80,7 @@ export function barsFigure(edges: number[], samples: number[], unit: string, reg
     body += text(x - 6, y0 + 16, String(e), on ? P.pink : P.dim, 'font-size="11"');
   });
   body += text(W - 60, H - 6, unit, P.dim, 'font-size="11"');
-  return fig(`bars:${edges.join(",")}:${regions.sort().join(",")}`, W, H, body, "人工データの例（証明ではない）");
+  return fig(`bars:${edges.join(",")}:${regions.sort().join(",")}`, W, H, body, tr("人工データの例（証明ではない）", "synthetic data for illustration (not a proof)"));
 }
 
 // ---------------------------------------------------------------------------
@@ -116,21 +117,21 @@ function mapFigure(key: string, pairs: [number, number][], xs: number, ys: numbe
 export function definitionFigure(key: string): Figure | null {
   switch (key) {
     case "subset":
-      return fig("def:subset", 300, 160, `<rect x="12" y="12" width="276" height="136" rx="6" fill="none" stroke="${P.line}"/>${blob(150, 80, 110, 58, P.green)}${blob(125, 82, 52, 34, P.blue)}${text(255, 40, "B", P.green, 'font-weight="bold"')}${text(118, 60, "A", P.blue, 'font-weight="bold"')}${dot(130, 92, P.pink, 4.5)}${text(138, 98, "x", P.pink)}${text(20, 152, "A のどの x も B に入る", P.dim, 'font-size="11"')}`);
+      return fig("def:subset", 300, 160, `<rect x="12" y="12" width="276" height="136" rx="6" fill="none" stroke="${P.line}"/>${blob(150, 80, 110, 58, P.green)}${blob(125, 82, 52, 34, P.blue)}${text(255, 40, "B", P.green, 'font-weight="bold"')}${text(118, 60, "A", P.blue, 'font-weight="bold"')}${dot(130, 92, P.pink, 4.5)}${text(138, 98, "x", P.pink)}${text(20, 152, tr("A のどの x も B に入る", "every x in A is in B"), P.dim, 'font-size="11"')}`);
     case "compl":
       return fig("def:compl", 300, 160, `<defs><mask id="complm"><rect width="300" height="160" fill="white"/><circle cx="140" cy="80" r="50" fill="black"/></mask></defs><rect x="12" y="12" width="276" height="136" rx="6" fill="${P.pink}" fill-opacity="0.25" mask="url(#complm)" stroke="${P.line}"/><circle cx="140" cy="80" r="50" fill="none" stroke="${P.blue}" stroke-width="1.6"/>${text(132, 84, "A", P.blue, 'font-weight="bold"')}${text(220, 40, "Aᶜ", P.pink, 'font-weight="bold"')}${text(20, 140, "X", P.dim)}`);
     case "set-eq":
-      return fig("def:set-eq", 300, 150, `${blob(110, 75, 60, 50, P.blue)}${blob(190, 75, 60, 50, P.green)}${text(60, 30, "A ⊆ B", P.blue)}${text(190, 30, "B ⊆ A", P.green)}${text(80, 140, "両方向の包含 ⟺ A = B", P.dim, 'font-size="12"')}`);
+      return fig("def:set-eq", 300, 150, `${blob(110, 75, 60, 50, P.blue)}${blob(190, 75, 60, 50, P.green)}${text(60, 30, "A ⊆ B", P.blue)}${text(190, 30, "B ⊆ A", P.green)}${text(80, 140, tr("両方向の包含 ⟺ A = B", "inclusion both ways ⟺ A = B"), P.dim, 'font-size="12"')}`);
     case "image":
-      return mapFigure("def:image", [[0, 0], [1, 1], [2, 1], [3, 2], [4, 4]], 5, 5, { highlightX: [1, 2, 3], highlightY: [1, 2], title: "f(A)：A（黄）の元の行き先を集めたもの" });
+      return mapFigure("def:image", [[0, 0], [1, 1], [2, 1], [3, 2], [4, 4]], 5, 5, { highlightX: [1, 2, 3], highlightY: [1, 2], title: tr("f(A)：A（黄）の元の行き先を集めたもの", "f(A): where the elements of A (yellow) go") });
     case "preimage":
-      return mapFigure("def:preimage", [[0, 0], [1, 1], [2, 1], [3, 3], [4, 4]], 5, 5, { highlightX: [1, 2], highlightY: [1, 2], title: "f⁻¹(B)：B に送られてくる元" });
+      return mapFigure("def:preimage", [[0, 0], [1, 1], [2, 1], [3, 3], [4, 4]], 5, 5, { highlightX: [1, 2], highlightY: [1, 2], title: tr("f⁻¹(B)：B に送られてくる元", "f⁻¹(B): the elements sent into B") });
     case "injective":
-      return mapFigure("def:injective", [[0, 0], [1, 2], [2, 3]], 3, 4, { title: "違う元は違う元へ（行き先が重ならない）" });
+      return mapFigure("def:injective", [[0, 0], [1, 2], [2, 3]], 3, 4, { title: tr("違う元は違う元へ（行き先が重ならない）", "different elements go to different places (no shared targets)") });
     case "surjective":
-      return mapFigure("def:surjective", [[0, 0], [1, 1], [2, 1], [3, 2]], 4, 3, { title: "Y のどの元にも、矢印が届く" });
+      return mapFigure("def:surjective", [[0, 0], [1, 1], [2, 1], [3, 2]], 4, 3, { title: tr("Y のどの元にも、矢印が届く", "every element of Y receives an arrow") });
     case "bijective":
-      return mapFigure("def:bijective", [[0, 1], [1, 0], [2, 2]], 3, 3, { title: "1 対 1 で、もれなく対応する" });
+      return mapFigure("def:bijective", [[0, 1], [1, 0], [2, 2]], 3, 3, { title: tr("1 対 1 で、もれなく対応する", "one-to-one and onto") });
     case "partial-order": {
       const nodes: Record<string, [number, number]> = { "∅": [150, 140], "{1}": [80, 100], "{2}": [150, 100], "{3}": [220, 100], "{1,2}": [80, 55], "{1,3}": [150, 55], "{2,3}": [220, 55], "{1,2,3}": [150, 16] };
       const edges = [["∅", "{1}"], ["∅", "{2}"], ["∅", "{3}"], ["{1}", "{1,2}"], ["{1}", "{1,3}"], ["{2}", "{1,2}"], ["{2}", "{2,3}"], ["{3}", "{1,3}"], ["{3}", "{2,3}"], ["{1,2}", "{1,2,3}"], ["{1,3}", "{1,2,3}"], ["{2,3}", "{1,2,3}"]];
@@ -139,22 +140,22 @@ export function definitionFigure(key: string): Figure | null {
         const hot = k === "{1}" || k === "{2}";
         body += `<rect x="${x - 26}" y="${y - 10}" width="52" height="20" rx="4" fill="${P.bg}" stroke="${hot ? P.yellow : P.blue}"/>` + text(x - 3.5 * k.length, y + 4, k, hot ? P.yellow : P.fg, 'font-size="11"');
       }
-      return fig("def:partial-order", 300, 160, body + text(232, 150, "⊆ の例", P.dim, 'font-size="11"'), "{1} と {2} は比べられない（全順序とは限らない）");
+      return fig("def:partial-order", 300, 160, body + text(232, 150, tr("⊆ の例", "an example of ⊆"), P.dim, 'font-size="11"'), tr("{1} と {2} は比べられない（全順序とは限らない）", "{1} and {2} are not comparable (not necessarily a total order)"));
     }
     case "open":
-      return fig("def:open", 300, 160, `<path d="M60,80 C60,30 140,20 190,35 C250,52 260,110 210,130 C160,150 70,135 60,80 Z" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-width="1.6" stroke-dasharray="6 4"/>${dot(185, 95, P.pink, 4)}${text(192, 92, "y", P.pink)}<circle cx="185" cy="95" r="24" fill="none" stroke="${P.yellow}" stroke-width="1.5" stroke-dasharray="4 3"/>${text(200, 128, "B(y, ε) ⊆ U", P.yellow, 'font-size="11"')}${text(80, 60, "U", P.blue, 'font-weight="bold"')}${text(20, 152, "境界（点線）は含まない。どの点にも余裕がある", P.dim, 'font-size="11"')}`);
+      return fig("def:open", 300, 160, `<path d="M60,80 C60,30 140,20 190,35 C250,52 260,110 210,130 C160,150 70,135 60,80 Z" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-width="1.6" stroke-dasharray="6 4"/>${dot(185, 95, P.pink, 4)}${text(192, 92, "y", P.pink)}<circle cx="185" cy="95" r="24" fill="none" stroke="${P.yellow}" stroke-width="1.5" stroke-dasharray="4 3"/>${text(200, 128, "B(y, ε) ⊆ U", P.yellow, 'font-size="11"')}${text(80, 60, "U", P.blue, 'font-weight="bold"')}${text(20, 152, tr("境界（点線）は含まない。どの点にも余裕がある", "excludes the boundary (dotted); every point has room around it"), P.dim, 'font-size="11"')}`);
     case "closed":
-      return fig("def:closed", 300, 160, `<defs><mask id="closedm"><rect width="300" height="160" fill="white"/><circle cx="150" cy="78" r="50" fill="black"/></mask></defs><rect x="12" y="12" width="276" height="136" rx="6" fill="${P.pink}" fill-opacity="0.18" mask="url(#closedm)"/><circle cx="150" cy="78" r="50" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-width="2.4"/>${text(143, 82, "F", P.blue, 'font-weight="bold"')}${text(225, 36, "Fᶜ は開", P.pink)}${text(20, 152, "境界（実線）も含む。補集合が開集合", P.dim, 'font-size="11"')}`);
+      return fig("def:closed", 300, 160, `<defs><mask id="closedm"><rect width="300" height="160" fill="white"/><circle cx="150" cy="78" r="50" fill="black"/></mask></defs><rect x="12" y="12" width="276" height="136" rx="6" fill="${P.pink}" fill-opacity="0.18" mask="url(#closedm)"/><circle cx="150" cy="78" r="50" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-width="2.4"/>${text(143, 82, "F", P.blue, 'font-weight="bold"')}${text(225, 36, tr("Fᶜ は開", "Fᶜ is open"), P.pink)}${text(20, 152, tr("境界（実線）も含む。補集合が開集合", "includes the boundary (solid); its complement is open"), P.dim, 'font-size="11"')}`);
     case "ball":
-      return fig("def:ball", 300, 160, `<circle cx="150" cy="80" r="56" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-width="1.6" stroke-dasharray="6 4"/>${dot(150, 80)}${text(140, 98, "x", P.fg)}<line x1="150" y1="80" x2="206" y2="80" stroke="${P.yellow}" stroke-width="1.5"/>${text(172, 74, "r", P.yellow)}${dot(130, 60, P.green)}${text(112, 56, "y", P.green)}${text(20, 152, "B(x, r) = { y | d(y, x) < r }（境界は含まない）", P.dim, 'font-size="11"')}`);
+      return fig("def:ball", 300, 160, `<circle cx="150" cy="80" r="56" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-width="1.6" stroke-dasharray="6 4"/>${dot(150, 80)}${text(140, 98, "x", P.fg)}<line x1="150" y1="80" x2="206" y2="80" stroke="${P.yellow}" stroke-width="1.5"/>${text(172, 74, "r", P.yellow)}${dot(130, 60, P.green)}${text(112, 56, "y", P.green)}${text(20, 152, tr("B(x, r) = { y | d(y, x) < r }（境界は含まない）", "B(x, r) = { y | d(y, x) < r } (boundary excluded)"), P.dim, 'font-size="11"')}`);
     case "metric":
-      return fig("def:metric", 300, 160, `${dot(60, 120)}${dot(240, 120)}${dot(150, 30)}<line x1="60" y1="120" x2="240" y2="120" stroke="${P.yellow}" stroke-width="1.6"/><line x1="60" y1="120" x2="150" y2="30" stroke="${P.blue}" stroke-width="1.4"/><line x1="150" y1="30" x2="240" y2="120" stroke="${P.blue}" stroke-width="1.4"/>${text(44, 138, "x", P.fg)}${text(246, 138, "z", P.fg)}${text(146, 20, "y", P.fg)}${text(126, 138, "d(x, z)", P.yellow, 'font-size="12"')}${text(70, 70, "d(x, y)", P.blue, 'font-size="12"')}${text(196, 70, "d(y, z)", P.blue, 'font-size="12"')}${text(20, 154, "三角不等式 d(x, z) ≤ d(x, y) + d(y, z)", P.dim, 'font-size="11"')}`);
+      return fig("def:metric", 300, 160, `${dot(60, 120)}${dot(240, 120)}${dot(150, 30)}<line x1="60" y1="120" x2="240" y2="120" stroke="${P.yellow}" stroke-width="1.6"/><line x1="60" y1="120" x2="150" y2="30" stroke="${P.blue}" stroke-width="1.4"/><line x1="150" y1="30" x2="240" y2="120" stroke="${P.blue}" stroke-width="1.4"/>${text(44, 138, "x", P.fg)}${text(246, 138, "z", P.fg)}${text(146, 20, "y", P.fg)}${text(126, 138, "d(x, z)", P.yellow, 'font-size="12"')}${text(70, 70, "d(x, y)", P.blue, 'font-size="12"')}${text(196, 70, "d(y, z)", P.blue, 'font-size="12"')}${text(20, 154, tr("三角不等式 d(x, z) ≤ d(x, y) + d(y, z)", "triangle inequality d(x, z) ≤ d(x, y) + d(y, z)"), P.dim, 'font-size="11"')}`);
     case "continuous":
-      return fig("def:continuous", 320, 160, `${arrowDef("contar", P.dim)}${blob(80, 80, 55, 60, P.blue)}${blob(240, 80, 55, 60, P.green)}<ellipse cx="240" cy="70" rx="26" ry="22" fill="${P.yellow}" fill-opacity="0.3" stroke="${P.yellow}" stroke-dasharray="4 3"/><ellipse cx="80" cy="85" rx="30" ry="26" fill="${P.yellow}" fill-opacity="0.3" stroke="${P.yellow}" stroke-dasharray="4 3"/>${arrow(140, 40, 190, 40, P.dim, "contar")}${text(160, 34, "f", P.dim)}${text(232, 74, "U", P.yellow, 'font-weight="bold"')}${text(62, 90, "f⁻¹(U)", P.yellow, 'font-size="12"')}${text(70, 16, "X", P.blue)}${text(232, 16, "Y", P.green)}${text(40, 154, "開集合 U の逆像も開集合", P.dim, 'font-size="11"')}`);
+      return fig("def:continuous", 320, 160, `${arrowDef("contar", P.dim)}${blob(80, 80, 55, 60, P.blue)}${blob(240, 80, 55, 60, P.green)}<ellipse cx="240" cy="70" rx="26" ry="22" fill="${P.yellow}" fill-opacity="0.3" stroke="${P.yellow}" stroke-dasharray="4 3"/><ellipse cx="80" cy="85" rx="30" ry="26" fill="${P.yellow}" fill-opacity="0.3" stroke="${P.yellow}" stroke-dasharray="4 3"/>${arrow(140, 40, 190, 40, P.dim, "contar")}${text(160, 34, "f", P.dim)}${text(232, 74, "U", P.yellow, 'font-weight="bold"')}${text(62, 90, "f⁻¹(U)", P.yellow, 'font-size="12"')}${text(70, 16, "X", P.blue)}${text(232, 16, "Y", P.green)}${text(40, 154, tr("開集合 U の逆像も開集合", "the preimage of an open set U is open"), P.dim, 'font-size="11"')}`);
     case "hausdorff":
-      return fig("def:hausdorff", 300, 150, `<circle cx="100" cy="72" r="45" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-dasharray="5 4"/><circle cx="205" cy="72" r="45" fill="${P.green}" fill-opacity="0.18" stroke="${P.green}" stroke-dasharray="5 4"/>${dot(100, 72)}${dot(205, 72)}${text(92, 92, "x", P.fg)}${text(197, 92, "y", P.fg)}${text(70, 30, "U", P.blue)}${text(225, 30, "V", P.green)}${text(40, 140, "違う 2 点を、交わらない開集合で引き離せる", P.dim, 'font-size="11"')}`);
+      return fig("def:hausdorff", 300, 150, `<circle cx="100" cy="72" r="45" fill="${P.blue}" fill-opacity="0.18" stroke="${P.blue}" stroke-dasharray="5 4"/><circle cx="205" cy="72" r="45" fill="${P.green}" fill-opacity="0.18" stroke="${P.green}" stroke-dasharray="5 4"/>${dot(100, 72)}${dot(205, 72)}${text(92, 92, "x", P.fg)}${text(197, 92, "y", P.fg)}${text(70, 30, "U", P.blue)}${text(225, 30, "V", P.green)}${text(40, 140, tr("違う 2 点を、交わらない開集合で引き離せる", "two distinct points are separated by disjoint open sets"), P.dim, 'font-size="11"')}`);
     case "connected":
-      return fig("def:connected", 320, 150, `<path d="M30,75 C30,30 110,25 140,60 C160,90 120,125 70,120 C40,116 30,100 30,75 Z" fill="${P.blue}" fill-opacity="0.2" stroke="${P.blue}"/>${text(70, 80, "連結", P.blue)}<ellipse cx="205" cy="70" rx="30" ry="26" fill="${P.pink}" fill-opacity="0.2" stroke="${P.pink}"/><ellipse cx="270" cy="85" rx="26" ry="22" fill="${P.pink}" fill-opacity="0.2" stroke="${P.pink}"/>${text(190, 132, "連結でない", P.pink, 'font-size="11"')}`);
+      return fig("def:connected", 320, 150, `<path d="M30,75 C30,30 110,25 140,60 C160,90 120,125 70,120 C40,116 30,100 30,75 Z" fill="${P.blue}" fill-opacity="0.2" stroke="${P.blue}"/>${text(70, 80, tr("連結", "connected"), P.blue)}<ellipse cx="205" cy="70" rx="30" ry="26" fill="${P.pink}" fill-opacity="0.2" stroke="${P.pink}"/><ellipse cx="270" cy="85" rx="26" ry="22" fill="${P.pink}" fill-opacity="0.2" stroke="${P.pink}"/>${text(190, 132, tr("連結でない", "not connected"), P.pink, 'font-size="11"')}`);
     default:
       return null;
   }
@@ -182,8 +183,8 @@ function numberLine(key: string, segments: { from: number; to: number; closedL: 
 
 export function nameFigure(name: string): Figure | null {
   const n = name.replace(/^Set\./, "");
-  if (n === "Iio") return numberLine("name:Iio", [{ from: 0, to: 60, closedL: false, closedR: false, color: P.blue, label: "Iio a = (−∞, a)" }], [{ x: 60, label: "a", color: P.fg }], "a は含まない（< なので）");
-  if (n === "Iic") return numberLine("name:Iic", [{ from: 0, to: 60, closedL: false, closedR: true, color: P.blue, label: "Iic a = (−∞, a]" }], [], "a を含む（≤ なので）");
+  if (n === "Iio") return numberLine("name:Iio", [{ from: 0, to: 60, closedL: false, closedR: false, color: P.blue, label: "Iio a = (−∞, a)" }], [{ x: 60, label: "a", color: P.fg }], tr("a は含まない（< なので）", "excludes a (since <)"));
+  if (n === "Iic") return numberLine("name:Iic", [{ from: 0, to: 60, closedL: false, closedR: true, color: P.blue, label: "Iic a = (−∞, a]" }], [], tr("a を含む（≤ なので）", "contains a (since ≤)"));
   if (n === "Ioo" || n === "Icc" || n === "Ico" || n === "Ioc") {
     const L = n[1] === "c";
     const R = n[2] === "c";
@@ -196,8 +197,8 @@ export function nameFigure(name: string): Figure | null {
       upper
         ? [{ from: 15, to: 55, closedL: true, closedR: true, color: P.blue, label: "S" }, { from: 55, to: 100, closedL: true, closedR: false, color: P.green, label: "upperBounds S" }]
         : [{ from: 0, to: 40, closedL: false, closedR: true, color: P.green, label: "lowerBounds S" }, { from: 40, to: 80, closedL: true, closedR: true, color: P.blue, label: "S" }],
-      upper ? [{ x: 55, label: n === "IsGreatest" ? "a（最大元）" : "a", color: P.yellow }] : [{ x: 40, label: "a（最小元）", color: P.yellow }],
-      upper ? "上界は S のどの元よりも大きいか等しい。最大元は S の中にある上界" : "下界は S のどの元よりも小さいか等しい",
+      upper ? [{ x: 55, label: n === "IsGreatest" ? tr("a（最大元）", "a (maximum)") : "a", color: P.yellow }] : [{ x: 40, label: "a（最小元）", color: P.yellow }],
+      upper ? tr("上界は S のどの元よりも大きいか等しい。最大元は S の中にある上界", "an upper bound is ≥ every element of S; a maximum is an upper bound inside S") : tr("下界は S のどの元よりも小さいか等しい", "a lower bound is ≤ every element of S"),
     );
   }
   return null;
