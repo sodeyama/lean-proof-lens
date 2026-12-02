@@ -162,7 +162,7 @@ const instance = render(
     lessons={lessons}
     initialLesson={initialLesson}
     startInLibrary={!arg}
-    curricula={[...loadCurricula(`${CONTENT_DIR}/courses`), ...loadCurricula(PRIVATE_COURSES_DIR)]}
+    curricula={[...loadCurricula(`${CONTENT_DIR}/courses`), ...(process.env.LPL_PRIVATE === "0" ? [] : loadCurricula(PRIVATE_COURSES_DIR))]}
     startupMessages={startup}
     services={{
       providers,

@@ -35,7 +35,8 @@ export function readLessonContents(dir = LESSONS_DIR, lang: LessonLang = lessonL
 export function lessonSources(): { content: LessonContent; generatedDir: string }[] {
   return [
     ...readLessonContents(LESSONS_DIR).map((content) => ({ content, generatedDir: GENERATED_DIR })),
-    ...readLessonContents(PRIVATE_LESSONS_DIR).map((content) => ({ content, generatedDir: PRIVATE_GENERATED_DIR })),
+    // LPL_PRIVATE=0 なら git に入れない教材を読まない（公開する画面の録画などで、非公開の教材の題名を出さない）
+    ...(process.env.LPL_PRIVATE === "0" ? [] : readLessonContents(PRIVATE_LESSONS_DIR).map((content) => ({ content, generatedDir: PRIVATE_GENERATED_DIR }))),
   ].sort((a, b) => a.content.order - b.content.order);
 }
 
