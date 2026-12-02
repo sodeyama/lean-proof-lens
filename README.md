@@ -303,6 +303,8 @@ Most figures are written as a kind plus numbers; `src/core/figureGallery.ts` has
 | `mcmc` | a seeded Metropolis chain: the histogram of visited points over the target density (written as a formula, need not be normalised) |
 | `values` | a table of values: substitute values for a variable and compute the formulas (e.g. a difference quotient approaching 2); numbers are never typed by hand |
 | `linmap` | a 2×2 linear map: the grid before and after, and the parallelogram of two vectors |
+| `bartlett` | a check of the Bartlett decomposition: QR of seeded standard normal matrices, with the histogram of r_jj² over the chi-squared density |
+| `jacobian` | the Jacobian of R → RᵀR by numerical differentiation, in a table next to the formula 2^p ∏ r_jj^(p+1−j) |
 | `histogram` | a histogram from counts or samples |
 | `scatter` | a scatter plot with group means, a line, a direction arrow, or covariance ellipses |
 | `boxplot` | box plots of several groups |
@@ -515,27 +517,31 @@ The axiom check shows that `compl_union_eq` uses only `propext` and `Quot.sound`
 
 ### Formula pages (everything that is not a theorem: lessons for understanding a formula)
 
-Lessons come in two forms. If the goal is to prove a theorem, the theorem is proved step by step in Lean as before. If the goal is to understand what a formula means (much of statistics, calculus, linear algebra and optimization), the lesson is a formula page. Such a lesson adds `formulas` to `lesson.json`: one page per formula, split into parts (`factors`). The overview shows the formula, with the selected part coloured, and the parts with a mark that says how sure each one is. When rewriting the formula reveals its meaning (difference quotient → 2x + h → 2x, for instance), a route (`route`) goes under the parts: each line has its own mark, and opening a line proved in Lean shows its steps.
+Lessons come in two forms. If the goal is to prove a theorem, the theorem is proved step by step in Lean as before. If the goal is to understand what a formula means (much of statistics, calculus, linear algebra and optimization), the lesson is a formula page. Such a lesson adds `formulas` to `lesson.json`, one page per formula.
+
+The main axis of a formula page is the **derivation**: the steps that rewrite the construction or definition into the formula. The overview shows, from top to bottom:
+
+1. the formula, with the part made by the opened step or selected part coloured
+2. the derivation steps (`route`): each step's name, its certainty mark, and the formula it yields, one line each
+3. why this formula (`why`): a table of questions with one-line answers
+4. the parts table (`factors`)
+
+Opening a step shows a card at a readable width. It reads, in order: why the step is needed, the rewrite (one step per line, formulas on their own lines), the step in one sentence, numerical checks, certainty, and related parts and steps. On a step proved in Lean, the Lean steps open below it one by one. Opening a question shows the answer, its points one sentence each, and the steps it comes from.
 
 | Mark (`evidence`) | Meaning | What opens |
 | --- | --- | --- |
-| Proved in Lean (`proved`) | the part is a theorem in the Lean file (`decls`) | the statement and each step, Lean on the left and words on the right |
-| Checked numerically (`sampled`) | a seeded random experiment or a table of computed values matches the formula | the reading of the formula, a note that it is not proved, and the figure or table |
-| Definition (`definition`) | the part is tied to Mathlib names (`names`) | the reading, and the names to open with `#check` and `#print` |
+| Proved in Lean (`proved`) | a Lean theorem proves exactly that step or part (`decls`) | the step card and the theorem's steps |
+| Checked numerically (`sampled`) | a seeded random experiment, a value table, or a numerical derivative matches the formula | the step card with figures or tables, and a note that it is not proved |
+| Definition (`definition`) | tied to Mathlib names (`names`) | the reading, and the names to open with `#check` and `#print` |
 | Explanation only (`explained`) | words only | the reading and a note that it is not proved |
 
-- `formulas[].decls` lists the theorems gathered on that page; a formula page needs at least one.
-- `factors[].tex` must be a piece of the formula's TeX; it is the part that gets coloured.
-- `factors[].children` nests parts inside a part.
-- `formulas[].route` holds the route lines (same shape as parts; `expr` is a line such as "= 2x + h").
-- Do not skip steps.
-  - `formulas[].why` holds paragraphs on why the formula looks like this: what it measures, why this shape, what a naive alternative gets wrong, and a numeric example. They appear under the formula in the overview.
-  - Every part and route line has `why` (one line, shown under the row in the overview) and `explain` (paragraphs, shown when opened).
-  - A route line's `lines` holds the intermediate rewrites, one step per line. Even on a line proved in Lean, they come before the Lean steps when opened.
-  - Loading stops if any of these is missing.
-- The route on paper and the route of the Lean proof must match. When they differ, add a small lemma in Lean that follows the paper route.
-- Loading stops if a proved part has no theorem, a numerically checked part has no figure, or a part's TeX is not in the formula.
+- `route[]` (derivation steps, required): `title` (step name), `expr` (the formula it yields), `why` (why the step is needed), `steps` (`{ say }` and `{ eq }` lines, one step per line), `summary` (one sentence), `figureIds` (numerical checks), `refs` (related parts and steps). `tex` colours the part of the formula the step produces.
+- `why[]` (at least two questions): `{ q, a, points, refs }`, with answers pointing into the derivation.
+- `factors[]` (parts): `expr`, `tex`, `means`, `why` (one line). `refs` points to the steps that produce the part; `children` nests parts.
+- `formulas[].decls` lists the theorems on the page; each is referenced by a step or a part.
+- The paper derivation and the Lean proof must follow the same route. When they differ, add a small Lean lemma that follows the step. Steps too heavy to prove in Lean (matrix decompositions, Jacobians) are checked numerically, with the figure kinds `bartlett`, `jacobian`, `values`, `mcmc` and others.
+- Loading stops if there are no derivation steps, a step lacks title, why, steps or summary, there are fewer than two questions, a part lacks why, a ref points nowhere, a proved item has no theorem, a numerically checked item has no figure, or a part's TeX is not in the formula.
 
-`wishart` (parts only) and `deriv-square` (parts and a route) are the examples. The rules for making lessons are in `.claude/skills/lesson-authoring/SKILL.md`, and making a lesson from the chat follows the same rules. Lessons that follow a commercial book go in `content/private/`, which is not committed.
+`wishart` (ten steps from the construction to the density: QR, the Bartlett decomposition, and the Jacobian of the change of variables) and `deriv-square` (from the difference quotient to the derivative) are the examples. The rules for making lessons are in `.claude/skills/lesson-authoring/SKILL.md`, and making a lesson from the chat follows the same rules. Lessons that follow a commercial book go in `content/private/`, which is not committed.
 
 The TeX, diagrams, and prose are written by people and are not formally verified. On screen, only the before/after proof states are marked as Lean's output.
