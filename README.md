@@ -14,7 +14,11 @@ A terminal app for learning mathematics and Lean together, with a tutor you can 
 
 ## Why
 
-Mathlib proofs are terse, and paper proofs skip steps. Lean Proof Lens puts the two side by side, so you can say in your own words what every Lean step does on paper. It is not for having an AI write proofs for you.
+Mathematics is moving into Lean. More and more proofs are written in Lean and checked by it, and once AI writes proofs, Lean, not a human reader, decides whether they are right.
+
+So it pays to understand mathematics in Lean's form. Lean has no "clearly". Every step states what it assumes and what it proves, and the gaps a paper proof skips are all filled in.
+
+But Lean alone does not teach you the mathematics. Lean Proof Lens puts the paper proof and the Lean proof side by side, one step at a time, so you can say in your own words what each step does on paper. It is not for having an AI write proofs for you. It is for reading the proofs AI and people write, and judging them yourself.
 
 ## Features
 
